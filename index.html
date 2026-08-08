@@ -184,7 +184,7 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   <div class="sheet">
     <h2>¿Qué querés añadir?</h2>
     <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
-      <button class="primary" onclick="closeSheet('sheet-add-menu'); openSheet('sheet-sobre')">Nuevo sobre (con meta y fecha)</button>
+      <button class="primary" onclick="closeSheet('sheet-add-menu'); abrirNuevoSobre()">Nuevo sobre (con meta y fecha)</button>
       <button onclick="closeSheet('sheet-add-menu'); openSheet('sheet-categoria')">Nueva categoría simple</button>
       <button onclick="closeSheet('sheet-add-menu'); openGastoLibre()">Registrar gasto suelto</button>
     </div>
@@ -194,7 +194,7 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 <!-- SHEET: nuevo sobre -->
 <div class="sheet-overlay" id="sheet-sobre" onclick="closeSheetBg(event,'sheet-sobre')">
   <div class="sheet" onclick="event.stopPropagation()">
-    <h2>Nuevo sobre</h2>
+    <h2 id="sb-titulo">Nuevo sobre</h2>
     <label>Nombre</label>
     <input id="sb-nombre" placeholder="Ej: Alquiler, Cuota moto">
     <label>Ícono</label>
@@ -210,7 +210,7 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     </select>
     <label>Cuenta de reserva</label>
     <select id="sb-cuenta"></select>
-    <button class="primary" style="width:100%; margin-top:18px;" onclick="crearSobre()">Crear sobre</button>
+    <button class="primary" id="sb-submit-btn" style="width:100%; margin-top:18px;" onclick="guardarSobre()">Crear sobre</button>
   </div>
 </div>
 
@@ -258,6 +258,106 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     <label id="gasto-cat-label" style="display:none">Categoría</label>
     <select id="gasto-cat-select" style="display:none"></select>
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarGasto()">Registrar</button>
+  </div>
+</div>
+
+<!-- SHEET: opciones de sobre -->
+<div class="sheet-overlay" id="sheet-sobre-opciones" onclick="closeSheetBg(event,'sheet-sobre-opciones')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2 id="so-titulo">Sobre</h2>
+    <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+      <button onclick="closeSheet('sheet-sobre-opciones'); abrirEditarSobre(opcSobreId)">Editar sobre</button>
+      <button id="so-retirar-btn" onclick="closeSheet('sheet-sobre-opciones'); abrirRetirarSobre(opcSobreId)">Quitar dinero (corregir error)</button>
+      <button style="color:var(--red)" onclick="eliminarSobreConfirm(opcSobreId)">Eliminar sobre</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: quitar dinero de sobre -->
+<div class="sheet-overlay" id="sheet-retirar" onclick="closeSheetBg(event,'sheet-retirar')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2>Quitar dinero</h2>
+    <div class="helper" id="retirar-info"></div>
+    <label>Monto a quitar</label>
+    <input id="retirar-monto" type="number" placeholder="0">
+    <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarRetiro()">Quitar</button>
+  </div>
+</div>
+
+<!-- SHEET: detalle / acciones de cuenta -->
+<div class="sheet-overlay" id="sheet-cuenta-detalle" onclick="closeSheetBg(event,'sheet-cuenta-detalle')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2 id="cd-nombre">Cuenta</h2>
+    <div style="text-align:center; margin:6px 0 18px;">
+      <div style="font-size:12px; color:var(--text-3);">Saldo actual</div>
+      <div style="font-size:26px; font-weight:600; margin-top:2px;" id="cd-saldo">$0</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button class="primary" onclick="closeSheet('sheet-cuenta-detalle'); abrirIngresoCuenta(opcCuentaId)">+ Agregar dinero (ingreso)</button>
+      <button onclick="closeSheet('sheet-cuenta-detalle'); abrirTransferencia(opcCuentaId)">Transferir a otra cuenta</button>
+      <button onclick="closeSheet('sheet-cuenta-detalle'); abrirEditarCuenta(opcCuentaId)">Editar cuenta</button>
+      <button style="color:var(--red)" onclick="eliminarCuentaConfirm(opcCuentaId)">Eliminar cuenta</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: agregar ingreso a cuenta -->
+<div class="sheet-overlay" id="sheet-ingreso-cuenta" onclick="closeSheetBg(event,'sheet-ingreso-cuenta')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2 id="ic-titulo">Agregar dinero</h2>
+    <label>Monto</label>
+    <input id="ic-monto" type="number" placeholder="0">
+    <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarIngresoCuenta()">Registrar ingreso</button>
+  </div>
+</div>
+
+<!-- SHEET: transferir entre cuentas -->
+<div class="sheet-overlay" id="sheet-transferencia" onclick="closeSheetBg(event,'sheet-transferencia')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2 id="tr-titulo">Transferir</h2>
+    <label>Hacia</label>
+    <select id="tr-destino"></select>
+    <label>Monto</label>
+    <input id="tr-monto" type="number" placeholder="0">
+    <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarTransferencia()">Transferir</button>
+  </div>
+</div>
+
+<!-- SHEET: editar cuenta -->
+<div class="sheet-overlay" id="sheet-editar-cuenta" onclick="closeSheetBg(event,'sheet-editar-cuenta')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2>Editar cuenta</h2>
+    <label>Nombre</label>
+    <input id="ec-nombre">
+    <label>Corregir saldo manualmente</label>
+    <input id="ec-saldo" type="number">
+    <p class="helper">Solo tocá el saldo si necesitás corregirlo a mano, no para registrar un ingreso normal.</p>
+    <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarEditarCuenta()">Guardar cambios</button>
+  </div>
+</div>
+
+<!-- SHEET: teclado numérico rápido para gasto en categoría -->
+<div class="sheet-overlay" id="sheet-keypad" onclick="closeSheetBg(event,'sheet-keypad')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div style="text-align:center;">
+      <div style="font-size:13px; color:var(--text-2);" id="kp-label">Gasto</div>
+      <div style="font-size:38px; font-weight:600; margin:10px 0 18px;" id="kp-display">$0</div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
+      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('1')">1</button>
+      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('2')">2</button>
+      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('3')">3</button>
+      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('4')">4</button>
+      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('5')">5</button>
+      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('6')">6</button>
+      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('7')">7</button>
+      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('8')">8</button>
+      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('9')">9</button>
+      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('000')">000</button>
+      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('0')">0</button>
+      <button style="font-size:18px; padding:16px 0;" onclick="kpBackspace()">⌫</button>
+    </div>
+    <button class="primary" style="width:100%; margin-top:14px;" onclick="kpConfirm()">Registrar gasto</button>
   </div>
 </div>
 
