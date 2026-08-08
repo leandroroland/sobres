@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Sobres</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d0f12">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --bg:#0d0f12; --surface:#16191d; --surface-2:#1e2126; --border:#282c32;
+  --text:#eceef0; --text-2:#9aa0a8; --text-3:#666c74;
+  --green:#3ecf8e; --green-bg:#12261d; --green-border:#1f4a37;
+  --red:#f0625f; --red-bg:#2a1616; --red-border:#4a2323;
+  --blue:#5b9df0; --blue-bg:#132234; --blue-border:#22405e;
+  --amber:#e8b04b; --amber-bg:#2a2211; --amber-border:#4a3d1f;
+  --purple:#a78bf0; --purple-bg:#20182e; --purple-border:#3a2c54;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  overscroll-behavior:none; height:100%;}
+body{padding-bottom:76px;}
+button, input, select{font-family:inherit; color:inherit;}
+button{background:var(--surface-2); border:1px solid var(--border); border-radius:10px;
+  padding:10px 14px; font-size:14px; cursor:pointer;}
+button:active{transform:scale(0.97);}
+button.primary{background:var(--green); color:#06231a; border:none; font-weight:600;}
+button.ghost{background:transparent; border:1px solid var(--border);}
+input, select{background:var(--surface-2); border:1px solid var(--border); border-radius:10px;
+  padding:10px 12px; font-size:15px; width:100%;}
+input:focus, select:focus{outline:none; border-color:var(--green);}
+label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
+.screen{display:none; padding:18px 16px 8px; max-width:480px; margin:0 auto;}
+.screen.active{display:block;}
+.topbar{display:flex; align-items:center; justify-content:center; position:relative; margin-bottom:14px;}
+.topbar .back{position:absolute; left:0; background:none; border:none; font-size:20px; padding:6px;}
+.topbar h1{font-size:16px; font-weight:600; margin:0;}
+.balance{text-align:center; margin:6px 0 16px;}
+.balance .label{font-size:12px; color:var(--text-3);}
+.balance .amount{font-size:28px; font-weight:600; margin-top:2px;}
+.summary-row{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;}
+.summary-card{background:var(--surface); border-radius:12px; padding:12px 14px;}
+.summary-card .lbl{font-size:12px; color:var(--text-3);}
+.summary-card .val{font-size:18px; font-weight:600; margin-top:2px;}
+.min-today{background:var(--green-bg); border:1px solid var(--green-border); border-radius:14px;
+  padding:14px 16px; margin-bottom:18px;}
+.min-today .row{display:flex; align-items:center; gap:8px; margin-bottom:4px;}
+.min-today .row .ico{color:var(--green); font-size:16px;}
+.min-today .row .txt{font-size:13px; color:var(--green);}
+.min-today .amt{font-size:26px; font-weight:600; color:var(--green);}
+.min-today .sub{font-size:12px; color:var(--text-2); margin-top:4px;}
+.min-today.rest{background:var(--surface); border-color:var(--border);}
+.min-today.rest .row .ico, .min-today.rest .row .txt, .min-today.rest .amt{color:var(--text-2);}
+.section-title{font-size:13px; font-weight:600; color:var(--text-2); margin:18px 0 8px;}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px;
+  margin-bottom:10px;}
+.card.overdue{border-color:var(--red-border);}
+.card-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+.card-left{display:flex; align-items:center; gap:10px;}
+.icon-box{width:34px; height:34px; border-radius:9px; display:flex; align-items:center;
+  justify-content:center; font-size:16px; flex-shrink:0;}
+.card-name{font-size:14px; font-weight:600;}
+.card-sub{font-size:12px; color:var(--text-3); margin-top:1px;}
+.badge{font-size:10px; padding:3px 8px; border-radius:20px; font-weight:600;}
+.badge.active{background:var(--blue-bg); color:var(--blue);}
+.badge.overdue{background:var(--red-bg); color:var(--red);}
+.badge.done{background:var(--green-bg); color:var(--green);}
+.progress{height:6px; background:var(--surface-2); border-radius:4px; overflow:hidden; margin-bottom:6px;}
+.progress .fill{height:100%; background:var(--green);}
+.progress .fill.danger{background:var(--red);}
+.progress-row{display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-2);}
+.card-actions{display:flex; gap:8px; margin-top:10px;}
+.card-actions button{flex:1; font-size:12.5px; padding:9px;}
+.cat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.cat-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px;
+  text-align:left;}
+.cat-card .icon-box{margin-bottom:8px;}
+.cat-card .name{font-size:13px; font-weight:600;}
+.cat-card .amt{font-size:12px; color:var(--text-3); margin-top:2px;}
+.fab{position:fixed; bottom:84px; right:18px; width:52px; height:52px; border-radius:50%;
+  background:var(--green); color:#06231a; font-size:24px; border:none; display:flex;
+  align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,0.4); z-index:50;}
+.tabbar{position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border);
+  display:flex; padding:8px 0 max(8px, env(safe-area-inset-bottom)); z-index:40;}
+.tab{flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center;
+  gap:3px; font-size:10.5px; color:var(--text-3); padding:4px;}
+.tab.active{color:var(--green);}
+.tab .ic{font-size:19px;}
+.empty{text-align:center; padding:40px 20px; color:var(--text-3); font-size:13px;}
+.sheet-overlay{position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none; align-items:flex-end;
+  justify-content:center; z-index:100;}
+.sheet-overlay.open{display:flex;}
+.sheet{background:var(--surface); width:100%; max-width:480px; border-radius:18px 18px 0 0;
+  padding:18px 18px max(18px, env(safe-area-inset-bottom)); max-height:88vh; overflow-y:auto;}
+.sheet h2{font-size:16px; margin:0 0 4px;}
+.sheet .close{position:absolute; right:20px; font-size:20px; background:none; border:none; color:var(--text-2);}
+.chip-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
+.chip{padding:8px 12px; border-radius:20px; border:1px solid var(--border); background:var(--surface-2);
+  font-size:13px;}
+.chip.sel{background:var(--green-bg); border-color:var(--green-border); color:var(--green);}
+.icon-picker{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:6px;}
+.icon-picker button{padding:10px 0; font-size:17px;}
+.icon-picker button.sel{border-color:var(--green); background:var(--green-bg);}
+.toast{position:fixed; bottom:100px; left:50%; transform:translateX(-50%); background:var(--surface-2);
+  border:1px solid var(--border); padding:10px 18px; border-radius:20px; font-size:13px; z-index:200;
+  opacity:0; transition:opacity .25s;}
+.toast.show{opacity:1;}
+.helper{font-size:11.5px; color:var(--text-3); margin-top:4px;}
+.field-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.day-picker{display:flex; gap:6px; margin-top:6px;}
+.day-picker button{flex:1; padding:9px 0; font-size:12px;}
+.day-picker button.sel{background:var(--green-bg); border-color:var(--green-border); color:var(--green);}
+.list-row{display:flex; justify-content:space-between; align-items:center; padding:10px 0;
+  border-bottom:1px solid var(--border); font-size:13px;}
+.list-row:last-child{border-bottom:none;}
+.list-row .l-name{font-weight:500;}
+.list-row .l-sub{font-size:11.5px; color:var(--text-3);}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="balance">
+    <div class="label">Disponible libre</div>
+    <div class="amount" id="home-free">$0</div>
+  </div>
+  <div class="summary-row">
+    <div class="summary-card"><div class="lbl">Gastos del mes</div><div class="val" id="home-gastos" style="color:var(--red)">$0</div></div>
+    <div class="summary-card"><div class="lbl">Ingresos del mes</div><div class="val" id="home-ingresos" style="color:var(--green)">$0</div></div>
+  </div>
+
+  <div class="min-today" id="min-today-card">
+    <div class="row"><span class="ico">●</span><span class="txt" id="min-today-label">Mínimo a guardar hoy</span></div>
+    <div class="amt" id="min-today-amt">$0</div>
+    <div class="sub" id="min-today-sub">Sin sobres activos</div>
+  </div>
+
+  <div class="section-title">Sobres</div>
+  <div id="home-sobres"></div>
+
+  <div class="section-title">Categorías</div>
+  <div class="cat-grid" id="home-categorias"></div>
+</div>
+
+<!-- CUENTAS -->
+<div class="screen" id="screen-cuentas">
+  <div class="topbar"><h1>Cuentas</h1></div>
+  <div id="cuentas-list"></div>
+  <button class="ghost" style="width:100%; margin-top:10px;" onclick="openSheet('sheet-cuenta')">+ Añadir cuenta de reserva</button>
+</div>
+
+<!-- HISTORIAL -->
+<div class="screen" id="screen-historial">
+  <div class="topbar"><h1>Historial</h1></div>
+  <div id="historial-list"></div>
+</div>
+
+<!-- AJUSTES -->
+<div class="screen" id="screen-ajustes">
+  <div class="topbar"><h1>Ajustes</h1></div>
+  <label>Días con ingresos (para calcular el mínimo diario)</label>
+  <div class="day-picker" id="dias-ingreso-picker"></div>
+  <p class="helper">Los días que no marques no te van a pedir un mínimo, aunque siempre podés aportar si querés.</p>
+  <button class="ghost" style="width:100%; margin-top:20px; color:var(--red)" onclick="resetAll()">Borrar todos los datos</button>
+</div>
+
+<button class="fab" onclick="openAddMenu()">+</button>
+
+<div class="tabbar">
+  <button class="tab active" data-screen="screen-home" onclick="showScreen('screen-home')"><span class="ic">⌂</span>Inicio</button>
+  <button class="tab" data-screen="screen-cuentas" onclick="showScreen('screen-cuentas')"><span class="ic">▤</span>Cuentas</button>
+  <button class="tab" data-screen="screen-historial" onclick="showScreen('screen-historial')"><span class="ic">≡</span>Historial</button>
+  <button class="tab" data-screen="screen-ajustes" onclick="showScreen('screen-ajustes')"><span class="ic">⚙</span>Ajustes</button>
+</div>
+
+<!-- SHEET: menu añadir -->
+<div class="sheet-overlay" id="sheet-add-menu" onclick="closeSheetBg(event,'sheet-add-menu')">
+  <div class="sheet">
+    <h2>¿Qué querés añadir?</h2>
+    <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+      <button class="primary" onclick="closeSheet('sheet-add-menu'); openSheet('sheet-sobre')">Nuevo sobre (con meta y fecha)</button>
+      <button onclick="closeSheet('sheet-add-menu'); openSheet('sheet-categoria')">Nueva categoría simple</button>
+      <button onclick="closeSheet('sheet-add-menu'); openGastoLibre()">Registrar gasto suelto</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: nuevo sobre -->
+<div class="sheet-overlay" id="sheet-sobre" onclick="closeSheetBg(event,'sheet-sobre')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2>Nuevo sobre</h2>
+    <label>Nombre</label>
+    <input id="sb-nombre" placeholder="Ej: Alquiler, Cuota moto">
+    <label>Ícono</label>
+    <div class="icon-picker" id="sb-icons"></div>
+    <label>Monto objetivo</label>
+    <input id="sb-monto" type="number" placeholder="100000">
+    <label>Fecha en que necesitás tener el dinero listo</label>
+    <input id="sb-fecha-objetivo" type="date">
+    <label>Vencimiento de pago</label>
+    <select id="sb-recurrencia">
+      <option value="unico">Único (no se repite)</option>
+      <option value="mensual">Mensual (todos los meses)</option>
+    </select>
+    <label>Cuenta de reserva</label>
+    <select id="sb-cuenta"></select>
+    <button class="primary" style="width:100%; margin-top:18px;" onclick="crearSobre()">Crear sobre</button>
+  </div>
+</div>
+
+<!-- SHEET: nueva categoria -->
+<div class="sheet-overlay" id="sheet-categoria" onclick="closeSheetBg(event,'sheet-categoria')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2>Nueva categoría</h2>
+    <label>Nombre</label>
+    <input id="cat-nombre" placeholder="Ej: Comida, Nafta">
+    <label>Ícono</label>
+    <div class="icon-picker" id="cat-icons"></div>
+    <button class="primary" style="width:100%; margin-top:18px;" onclick="crearCategoria()">Crear categoría</button>
+  </div>
+</div>
+
+<!-- SHEET: nueva cuenta -->
+<div class="sheet-overlay" id="sheet-cuenta" onclick="closeSheetBg(event,'sheet-cuenta')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2>Nueva cuenta de reserva</h2>
+    <label>Nombre</label>
+    <input id="cu-nombre" placeholder="Ej: Banco, Efectivo guardado">
+    <label>Saldo inicial</label>
+    <input id="cu-saldo" type="number" placeholder="0">
+    <button class="primary" style="width:100%; margin-top:18px;" onclick="crearCuenta()">Crear cuenta</button>
+  </div>
+</div>
+
+<!-- SHEET: aportar a sobre -->
+<div class="sheet-overlay" id="sheet-aportar" onclick="closeSheetBg(event,'sheet-aportar')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2 id="aportar-titulo">Aportar</h2>
+    <div class="helper" id="aportar-info"></div>
+    <label>Monto</label>
+    <input id="aportar-monto" type="number" placeholder="0">
+    <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarAporte()">Guardar</button>
+  </div>
+</div>
+
+<!-- SHEET: gasto rapido categoria -->
+<div class="sheet-overlay" id="sheet-gasto" onclick="closeSheetBg(event,'sheet-gasto')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2 id="gasto-titulo">Registrar gasto</h2>
+    <label>Monto</label>
+    <input id="gasto-monto" type="number" placeholder="0">
+    <label id="gasto-cat-label" style="display:none">Categoría</label>
+    <select id="gasto-cat-select" style="display:none"></select>
+    <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarGasto()">Registrar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
