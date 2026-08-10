@@ -21,10 +21,11 @@
   --purple:#a78bf0; --purple-bg:#20182e; --purple-border:#3a2c54;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html{overflow-y:auto;}
 html,body{margin:0; padding:0; background:var(--bg); color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  overscroll-behavior:none; height:100%;}
-body{padding-bottom:76px;}
+  overscroll-behavior-y:contain;}
+body{padding-bottom:84px; min-height:100dvh; min-height:100vh; overflow-x:hidden;}
 button, input, select{font-family:inherit; color:inherit;}
 button{background:var(--surface-2); border:1px solid var(--border); border-radius:10px;
   padding:10px 14px; font-size:14px; cursor:pointer;}
@@ -40,23 +41,22 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 .topbar{display:flex; align-items:center; justify-content:center; position:relative; margin-bottom:14px;}
 .topbar .back{position:absolute; left:0; background:none; border:none; font-size:20px; padding:6px;}
 .topbar h1{font-size:16px; font-weight:600; margin:0;}
-.balance{text-align:center; margin:6px 0 16px;}
+.balance{text-align:center; margin:6px 0 14px;}
 .balance .label{font-size:12px; color:var(--text-3);}
-.balance .amount{font-size:28px; font-weight:600; margin-top:2px;}
-.summary-row{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;}
+.balance .amount{font-size:26px; font-weight:600; margin-top:2px;}
+.summary-row{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;}
 .summary-card{background:var(--surface); border-radius:12px; padding:12px 14px;}
 .summary-card .lbl{font-size:12px; color:var(--text-3);}
 .summary-card .val{font-size:18px; font-weight:600; margin-top:2px;}
-.min-today{background:var(--green-bg); border:1px solid var(--green-border); border-radius:14px;
-  padding:14px 16px; margin-bottom:18px;}
-.min-today .row{display:flex; align-items:center; gap:8px; margin-bottom:4px;}
-.min-today .row .ico{color:var(--green); font-size:16px;}
-.min-today .row .txt{font-size:13px; color:var(--green);}
-.min-today .amt{font-size:26px; font-weight:600; color:var(--green);}
-.min-today .sub{font-size:12px; color:var(--text-2); margin-top:4px;}
-.min-today.rest{background:var(--surface); border-color:var(--border);}
-.min-today.rest .row .ico, .min-today.rest .row .txt, .min-today.rest .amt{color:var(--text-2);}
-.section-title{font-size:13px; font-weight:600; color:var(--text-2); margin:18px 0 8px;}
+.summary-card.sm{padding:9px 12px;}
+.summary-card.sm .lbl{font-size:10.5px;}
+.summary-card.sm .val{font-size:14.5px;}
+.section-header{display:flex; align-items:center; justify-content:space-between; margin:16px 0 8px;}
+.section-title{font-size:13px; font-weight:600; color:var(--text-2); margin:0;}
+.seg-control{display:flex; background:var(--surface-2); border-radius:10px; padding:3px; gap:2px;}
+.seg{flex:1; background:none; border:none; padding:6px 12px; font-size:12px; border-radius:8px;
+  color:var(--text-3);}
+.seg.active{background:var(--surface); color:var(--text); font-weight:500;}
 .card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px;
   margin-bottom:10px;}
 .card.overdue{border-color:var(--red-border);}
@@ -70,10 +70,13 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 .badge.active{background:var(--blue-bg); color:var(--blue);}
 .badge.overdue{background:var(--red-bg); color:var(--red);}
 .badge.done{background:var(--green-bg); color:var(--green);}
+.badge.reserva{background:var(--purple-bg); color:var(--purple);}
+.badge.ingresobadge{background:var(--blue-bg); color:var(--blue);}
 .progress{height:6px; background:var(--surface-2); border-radius:4px; overflow:hidden; margin-bottom:6px;}
 .progress .fill{height:100%; background:var(--green);}
 .progress .fill.danger{background:var(--red);}
 .progress-row{display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-2);}
+.faltante-row{font-size:11px; color:var(--text-3); margin-top:4px;}
 .card-actions{display:flex; gap:8px; margin-top:10px;}
 .card-actions button{flex:1; font-size:12.5px; padding:9px;}
 .cat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
@@ -98,28 +101,24 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 .sheet{background:var(--surface); width:100%; max-width:480px; border-radius:18px 18px 0 0;
   padding:18px 18px max(18px, env(safe-area-inset-bottom)); max-height:88vh; overflow-y:auto;}
 .sheet h2{font-size:16px; margin:0 0 4px;}
-.sheet .close{position:absolute; right:20px; font-size:20px; background:none; border:none; color:var(--text-2);}
-.chip-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
-.chip{padding:8px 12px; border-radius:20px; border:1px solid var(--border); background:var(--surface-2);
-  font-size:13px;}
-.chip.sel{background:var(--green-bg); border-color:var(--green-border); color:var(--green);}
 .icon-picker{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:6px;}
 .icon-picker button{padding:10px 0; font-size:17px;}
 .icon-picker button.sel{border-color:var(--green); background:var(--green-bg);}
 .toast{position:fixed; bottom:100px; left:50%; transform:translateX(-50%); background:var(--surface-2);
   border:1px solid var(--border); padding:10px 18px; border-radius:20px; font-size:13px; z-index:200;
-  opacity:0; transition:opacity .25s;}
+  opacity:0; transition:opacity .25s; max-width:85vw; text-align:center;}
 .toast.show{opacity:1;}
 .helper{font-size:11.5px; color:var(--text-3); margin-top:4px;}
-.field-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
 .day-picker{display:flex; gap:6px; margin-top:6px;}
 .day-picker button{flex:1; padding:9px 0; font-size:12px;}
 .day-picker button.sel{background:var(--green-bg); border-color:var(--green-border); color:var(--green);}
 .list-row{display:flex; justify-content:space-between; align-items:center; padding:10px 0;
-  border-bottom:1px solid var(--border); font-size:13px;}
+  border-bottom:1px solid var(--border); font-size:13px; gap:10px;}
 .list-row:last-child{border-bottom:none;}
 .list-row .l-name{font-weight:500;}
 .list-row .l-sub{font-size:11.5px; color:var(--text-3);}
+.list-row .l-right{display:flex; align-items:center; gap:8px; flex-shrink:0;}
+.del-btn{padding:2px 8px; font-size:13px; border:none; background:none; color:var(--text-3);}
 </style>
 </head>
 <body>
@@ -128,31 +127,35 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 <div class="screen active" id="screen-home">
   <div class="balance">
     <div class="label">Disponible libre</div>
-    <div class="amount" id="home-free">$0</div>
+    <div class="amount" id="home-free">$0,00</div>
   </div>
   <div class="summary-row">
-    <div class="summary-card"><div class="lbl">Gastos del mes</div><div class="val" id="home-gastos" style="color:var(--red)">$0</div></div>
-    <div class="summary-card"><div class="lbl">Ingresos del mes</div><div class="val" id="home-ingresos" style="color:var(--green)">$0</div></div>
+    <div class="summary-card"><div class="lbl">Gastos del mes</div><div class="val" id="home-gastos" style="color:var(--red)">$0,00</div></div>
+    <div class="summary-card"><div class="lbl">Ingresos del mes</div><div class="val" id="home-ingresos" style="color:var(--green)">$0,00</div></div>
+  </div>
+  <div class="summary-row">
+    <div class="summary-card sm"><div class="lbl">Mínimo a guardar hoy</div><div class="val" id="home-min" style="color:var(--blue)">$0,00</div></div>
+    <div class="summary-card sm"><div class="lbl">Guardado en sobres</div><div class="val" id="home-guardado" style="color:var(--purple)">$0,00</div></div>
   </div>
 
-  <div class="min-today" id="min-today-card">
-    <div class="row"><span class="ico">●</span><span class="txt" id="min-today-label">Mínimo a guardar hoy</span></div>
-    <div class="amt" id="min-today-amt">$0</div>
-    <div class="sub" id="min-today-sub">Sin sobres activos</div>
+  <div class="section-header">
+    <div class="section-title">Categorías</div>
+    <div class="seg-control">
+      <button class="seg active" id="seg-gasto" onclick="setCatTab('gasto')">Gastos</button>
+      <button class="seg" id="seg-ingreso" onclick="setCatTab('ingreso')">Ingresos</button>
+    </div>
   </div>
-
-  <div class="section-title">Sobres</div>
-  <div id="home-sobres"></div>
-
-  <div class="section-title">Categorías</div>
   <div class="cat-grid" id="home-categorias"></div>
+
+  <div class="section-title" style="margin-top:20px;">Sobres</div>
+  <div id="home-sobres"></div>
 </div>
 
 <!-- CUENTAS -->
 <div class="screen" id="screen-cuentas">
   <div class="topbar"><h1>Cuentas</h1></div>
   <div id="cuentas-list"></div>
-  <button class="ghost" style="width:100%; margin-top:10px;" onclick="openSheet('sheet-cuenta')">+ Añadir cuenta de reserva</button>
+  <button class="ghost" style="width:100%; margin-top:10px;" onclick="openSheet('sheet-cuenta')">+ Añadir cuenta</button>
 </div>
 
 <!-- HISTORIAL -->
@@ -181,17 +184,19 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 
 <!-- SHEET: menu añadir -->
 <div class="sheet-overlay" id="sheet-add-menu" onclick="closeSheetBg(event,'sheet-add-menu')">
-  <div class="sheet">
+  <div class="sheet" onclick="event.stopPropagation()">
     <h2>¿Qué querés añadir?</h2>
     <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
-      <button class="primary" onclick="closeSheet('sheet-add-menu'); abrirNuevoSobre()">Nuevo sobre (con meta y fecha)</button>
-      <button onclick="closeSheet('sheet-add-menu'); openSheet('sheet-categoria')">Nueva categoría simple</button>
-      <button onclick="closeSheet('sheet-add-menu'); openGastoLibre()">Registrar gasto suelto</button>
+      <button class="primary" onclick="abrirNuevoSobre()">Nuevo sobre (con meta y fecha)</button>
+      <button onclick="abrirIngresoRapido()">Ingreso rápido</button>
+      <button onclick="abrirNuevaCategoria('gasto')">Nueva categoría de gasto</button>
+      <button onclick="abrirNuevaCategoria('ingreso')">Nueva categoría de ingreso</button>
+      <button onclick="abrirGastoLibre()">Registrar gasto suelto</button>
     </div>
   </div>
 </div>
 
-<!-- SHEET: nuevo sobre -->
+<!-- SHEET: nuevo / editar sobre -->
 <div class="sheet-overlay" id="sheet-sobre" onclick="closeSheetBg(event,'sheet-sobre')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="sb-titulo">Nuevo sobre</h2>
@@ -210,14 +215,15 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     </select>
     <label>Cuenta de reserva</label>
     <select id="sb-cuenta"></select>
+    <p class="helper">Esta cuenta pasa a ser exclusiva para este sobre. Para aportarle vas a necesitar plata de otra cuenta.</p>
     <button class="primary" id="sb-submit-btn" style="width:100%; margin-top:18px;" onclick="guardarSobre()">Crear sobre</button>
   </div>
 </div>
 
-<!-- SHEET: nueva categoria -->
+<!-- SHEET: nueva categoria (gasto o ingreso) -->
 <div class="sheet-overlay" id="sheet-categoria" onclick="closeSheetBg(event,'sheet-categoria')">
   <div class="sheet" onclick="event.stopPropagation()">
-    <h2>Nueva categoría</h2>
+    <h2 id="cat-titulo">Nueva categoría</h2>
     <label>Nombre</label>
     <input id="cat-nombre" placeholder="Ej: Comida, Nafta">
     <label>Ícono</label>
@@ -229,11 +235,12 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 <!-- SHEET: nueva cuenta -->
 <div class="sheet-overlay" id="sheet-cuenta" onclick="closeSheetBg(event,'sheet-cuenta')">
   <div class="sheet" onclick="event.stopPropagation()">
-    <h2>Nueva cuenta de reserva</h2>
+    <h2>Nueva cuenta</h2>
     <label>Nombre</label>
-    <input id="cu-nombre" placeholder="Ej: Banco, Efectivo guardado">
+    <input id="cu-nombre" placeholder="Ej: Banco, Efectivo">
     <label>Saldo inicial</label>
     <input id="cu-saldo" type="number" placeholder="0">
+    <p class="helper">Se crea como cuenta de ingreso. Si más adelante la vinculás a un sobre, pasa a ser de reserva automáticamente.</p>
     <button class="primary" style="width:100%; margin-top:18px;" onclick="crearCuenta()">Crear cuenta</button>
   </div>
 </div>
@@ -243,20 +250,26 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="aportar-titulo">Aportar</h2>
     <div class="helper" id="aportar-info"></div>
+    <label>Cuenta de origen</label>
+    <select id="aportar-origen"></select>
     <label>Monto</label>
     <input id="aportar-monto" type="number" placeholder="0">
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarAporte()">Guardar</button>
   </div>
 </div>
 
-<!-- SHEET: gasto rapido categoria -->
+<!-- SHEET: gasto suelto -->
 <div class="sheet-overlay" id="sheet-gasto" onclick="closeSheetBg(event,'sheet-gasto')">
   <div class="sheet" onclick="event.stopPropagation()">
-    <h2 id="gasto-titulo">Registrar gasto</h2>
+    <h2>Registrar gasto suelto</h2>
     <label>Monto</label>
     <input id="gasto-monto" type="number" placeholder="0">
-    <label id="gasto-cat-label" style="display:none">Categoría</label>
-    <select id="gasto-cat-select" style="display:none"></select>
+    <label>Categoría (opcional)</label>
+    <select id="gasto-cat-select"></select>
+    <label>Cuenta</label>
+    <select id="gasto-cuenta"></select>
+    <label>Fecha y hora</label>
+    <input id="gasto-fecha" type="datetime-local">
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarGasto()">Registrar</button>
   </div>
 </div>
@@ -266,8 +279,8 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="so-titulo">Sobre</h2>
     <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
-      <button onclick="closeSheet('sheet-sobre-opciones'); abrirEditarSobre(opcSobreId)">Editar sobre</button>
-      <button id="so-retirar-btn" onclick="closeSheet('sheet-sobre-opciones'); abrirRetirarSobre(opcSobreId)">Quitar dinero (corregir error)</button>
+      <button onclick="abrirEditarSobre(opcSobreId)">Editar sobre</button>
+      <button id="so-retirar-btn" onclick="abrirRetirarSobre(opcSobreId)">Quitar dinero (corregir error)</button>
       <button style="color:var(--red)" onclick="eliminarSobreConfirm(opcSobreId)">Eliminar sobre</button>
     </div>
   </div>
@@ -278,6 +291,8 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   <div class="sheet" onclick="event.stopPropagation()">
     <h2>Quitar dinero</h2>
     <div class="helper" id="retirar-info"></div>
+    <label>Devolver a la cuenta</label>
+    <select id="retirar-destino"></select>
     <label>Monto a quitar</label>
     <input id="retirar-monto" type="number" placeholder="0">
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarRetiro()">Quitar</button>
@@ -289,13 +304,13 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="cd-nombre">Cuenta</h2>
     <div style="text-align:center; margin:6px 0 18px;">
-      <div style="font-size:12px; color:var(--text-3);">Saldo actual</div>
-      <div style="font-size:26px; font-weight:600; margin-top:2px;" id="cd-saldo">$0</div>
+      <div style="font-size:12px; color:var(--text-3);" id="cd-tipo">Saldo actual</div>
+      <div style="font-size:26px; font-weight:600; margin-top:2px;" id="cd-saldo">$0,00</div>
     </div>
     <div style="display:flex; flex-direction:column; gap:10px;">
-      <button class="primary" onclick="closeSheet('sheet-cuenta-detalle'); abrirIngresoCuenta(opcCuentaId)">+ Agregar dinero (ingreso)</button>
-      <button onclick="closeSheet('sheet-cuenta-detalle'); abrirTransferencia(opcCuentaId)">Transferir a otra cuenta</button>
-      <button onclick="closeSheet('sheet-cuenta-detalle'); abrirEditarCuenta(opcCuentaId)">Editar cuenta</button>
+      <button class="primary" onclick="abrirIngresoCuenta(opcCuentaId)">+ Agregar dinero (ingreso)</button>
+      <button onclick="abrirTransferencia(opcCuentaId)">Transferir a otra cuenta</button>
+      <button onclick="abrirEditarCuenta(opcCuentaId)">Editar cuenta</button>
       <button style="color:var(--red)" onclick="eliminarCuentaConfirm(opcCuentaId)">Eliminar cuenta</button>
     </div>
   </div>
@@ -304,7 +319,9 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 <!-- SHEET: agregar ingreso a cuenta -->
 <div class="sheet-overlay" id="sheet-ingreso-cuenta" onclick="closeSheetBg(event,'sheet-ingreso-cuenta')">
   <div class="sheet" onclick="event.stopPropagation()">
-    <h2 id="ic-titulo">Agregar dinero</h2>
+    <h2>Ingreso rápido</h2>
+    <label>Cuenta destino</label>
+    <select id="ic-cuenta"></select>
     <label>Monto</label>
     <input id="ic-monto" type="number" placeholder="0">
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarIngresoCuenta()">Registrar ingreso</button>
@@ -336,14 +353,18 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   </div>
 </div>
 
-<!-- SHEET: teclado numérico rápido para gasto en categoría -->
+<!-- SHEET: teclado numérico rápido para gasto / ingreso por categoría -->
 <div class="sheet-overlay" id="sheet-keypad" onclick="closeSheetBg(event,'sheet-keypad')">
   <div class="sheet" onclick="event.stopPropagation()">
     <div style="text-align:center;">
       <div style="font-size:13px; color:var(--text-2);" id="kp-label">Gasto</div>
-      <div style="font-size:38px; font-weight:600; margin:10px 0 18px;" id="kp-display">$0</div>
+      <div style="font-size:34px; font-weight:600; margin:8px 0 14px;" id="kp-display">$0,00</div>
     </div>
-    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
+    <label style="margin-top:0;">Cuenta</label>
+    <select id="kp-cuenta"></select>
+    <label>Fecha y hora</label>
+    <input id="kp-fecha" type="datetime-local">
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px;">
       <button style="font-size:20px; padding:16px 0;" onclick="kpPress('1')">1</button>
       <button style="font-size:20px; padding:16px 0;" onclick="kpPress('2')">2</button>
       <button style="font-size:20px; padding:16px 0;" onclick="kpPress('3')">3</button>
@@ -357,7 +378,7 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
       <button style="font-size:20px; padding:16px 0;" onclick="kpPress('0')">0</button>
       <button style="font-size:18px; padding:16px 0;" onclick="kpBackspace()">⌫</button>
     </div>
-    <button class="primary" style="width:100%; margin-top:14px;" onclick="kpConfirm()">Registrar gasto</button>
+    <button class="primary" id="kp-confirm-btn" style="width:100%; margin-top:14px;" onclick="kpConfirm()">Registrar gasto</button>
   </div>
 </div>
 

@@ -1,4 +1,4 @@
-const CACHE = 'sobres-v1';
+const CACHE = 'sobres-v2';
 const FILES = ['./', './index.html', './app.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
