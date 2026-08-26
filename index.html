@@ -21,11 +21,10 @@
   --purple:#a78bf0; --purple-bg:#20182e; --purple-border:#3a2c54;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-html{overflow-y:auto;}
-html,body{margin:0; padding:0; background:var(--bg); color:var(--text);
+html{-webkit-text-size-adjust:100%;}
+body{margin:0; padding:0 0 84px; background:var(--bg); color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  overscroll-behavior-y:contain;}
-body{padding-bottom:84px; min-height:100dvh; min-height:100vh; overflow-x:hidden;}
+  min-height:100vh; overflow-x:hidden; -webkit-overflow-scrolling:touch;}
 button, input, select{font-family:inherit; color:inherit;}
 button{background:var(--surface-2); border:1px solid var(--border); border-radius:10px;
   padding:10px 14px; font-size:14px; cursor:pointer;}
@@ -39,7 +38,6 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 .screen{display:none; padding:18px 16px 8px; max-width:480px; margin:0 auto;}
 .screen.active{display:block;}
 .topbar{display:flex; align-items:center; justify-content:center; position:relative; margin-bottom:14px;}
-.topbar .back{position:absolute; left:0; background:none; border:none; font-size:20px; padding:6px;}
 .topbar h1{font-size:16px; font-weight:600; margin:0;}
 .balance{text-align:center; margin:6px 0 14px;}
 .balance .label{font-size:12px; color:var(--text-3);}
@@ -51,12 +49,16 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 .summary-card.sm{padding:9px 12px;}
 .summary-card.sm .lbl{font-size:10.5px;}
 .summary-card.sm .val{font-size:14.5px;}
-.section-header{display:flex; align-items:center; justify-content:space-between; margin:16px 0 8px;}
-.section-title{font-size:13px; font-weight:600; color:var(--text-2); margin:0;}
-.seg-control{display:flex; background:var(--surface-2); border-radius:10px; padding:3px; gap:2px;}
-.seg{flex:1; background:none; border:none; padding:6px 12px; font-size:12px; border-radius:8px;
-  color:var(--text-3);}
-.seg.active{background:var(--surface); color:var(--text); font-weight:500;}
+.seg-control{display:flex; background:var(--surface-2); border-radius:12px; padding:3px; gap:3px;
+  width:100%; margin:18px 0 10px;}
+.seg{flex:1; background:none; border:none; padding:11px 0; font-size:13px; font-weight:500;
+  border-radius:9px; color:var(--text-3);}
+.seg.tab-gasto.active{background:var(--red-bg); color:var(--red);}
+.seg.tab-ingreso.active{background:var(--green-bg); color:var(--green);}
+.edit-bar{display:flex; align-items:center; justify-content:space-between; gap:10px;
+  background:var(--surface-2); border-radius:10px; padding:8px 8px 8px 12px; margin-bottom:10px;
+  font-size:11.5px; color:var(--text-2);}
+.edit-bar button{padding:5px 12px; font-size:12px; flex-shrink:0;}
 .card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px;
   margin-bottom:10px;}
 .card.overdue{border-color:var(--red-border);}
@@ -69,7 +71,6 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 .badge{font-size:10px; padding:3px 8px; border-radius:20px; font-weight:600;}
 .badge.active{background:var(--blue-bg); color:var(--blue);}
 .badge.overdue{background:var(--red-bg); color:var(--red);}
-.badge.done{background:var(--green-bg); color:var(--green);}
 .badge.reserva{background:var(--purple-bg); color:var(--purple);}
 .badge.ingresobadge{background:var(--blue-bg); color:var(--blue);}
 .progress{height:6px; background:var(--surface-2); border-radius:4px; overflow:hidden; margin-bottom:6px;}
@@ -80,16 +81,23 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 .card-actions{display:flex; gap:8px; margin-top:10px;}
 .card-actions button{flex:1; font-size:12.5px; padding:9px;}
 .cat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.cat-grid.reorder-mode .cat-card{animation:wiggle .22s infinite alternate; touch-action:none;}
+.cuentas-list.reorder-mode .acc-card{animation:wiggle .22s infinite alternate; touch-action:none;}
+@keyframes wiggle{from{transform:rotate(-0.7deg);} to{transform:rotate(0.7deg);}}
 .cat-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px;
-  text-align:left;}
+  text-align:left; position:relative;}
 .cat-card .icon-box{margin-bottom:8px;}
 .cat-card .name{font-size:13px; font-weight:600;}
 .cat-card .amt{font-size:12px; color:var(--text-3); margin-top:2px;}
-.fab{position:fixed; bottom:84px; right:18px; width:52px; height:52px; border-radius:50%;
+.cat-del-badge{position:absolute; top:-7px; right:-7px; width:23px; height:23px; border-radius:50%;
+  background:var(--red); color:#fff; border:2px solid var(--bg); font-size:13px; display:flex;
+  align-items:center; justify-content:center; line-height:1; cursor:pointer;}
+.chrome-fixed{position:fixed; inset:0; max-width:480px; margin:0 auto; pointer-events:none; z-index:45;}
+.fab{position:absolute; bottom:84px; right:18px; width:52px; height:52px; border-radius:50%;
   background:var(--green); color:#06231a; font-size:24px; border:none; display:flex;
-  align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,0.4); z-index:50;}
-.tabbar{position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border);
-  display:flex; padding:8px 0 max(8px, env(safe-area-inset-bottom)); z-index:40;}
+  align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,0.4); pointer-events:auto;}
+.tabbar{position:absolute; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border);
+  display:flex; padding:8px 0 max(8px, env(safe-area-inset-bottom)); pointer-events:auto;}
 .tab{flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center;
   gap:3px; font-size:10.5px; color:var(--text-3); padding:4px;}
 .tab.active{color:var(--green);}
@@ -99,7 +107,9 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   justify-content:center; z-index:100;}
 .sheet-overlay.open{display:flex;}
 .sheet{background:var(--surface); width:100%; max-width:480px; border-radius:18px 18px 0 0;
-  padding:18px 18px max(18px, env(safe-area-inset-bottom)); max-height:88vh; overflow-y:auto;}
+  padding:10px 18px max(18px, env(safe-area-inset-bottom)); max-height:88vh; overflow-y:auto;
+  overscroll-behavior:contain;}
+.sheet-handle{width:36px; height:4px; border-radius:3px; background:var(--border); margin:0 auto 14px;}
 .sheet h2{font-size:16px; margin:0 0 4px;}
 .icon-picker{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:6px;}
 .icon-picker button{padding:10px 0; font-size:17px;}
@@ -112,13 +122,35 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 .day-picker{display:flex; gap:6px; margin-top:6px;}
 .day-picker button{flex:1; padding:9px 0; font-size:12px;}
 .day-picker button.sel{background:var(--green-bg); border-color:var(--green-border); color:var(--green);}
-.list-row{display:flex; justify-content:space-between; align-items:center; padding:10px 0;
+.list-row{display:flex; justify-content:space-between; align-items:center; padding:9px 2px;
   border-bottom:1px solid var(--border); font-size:13px; gap:10px;}
 .list-row:last-child{border-bottom:none;}
 .list-row .l-name{font-weight:500;}
 .list-row .l-sub{font-size:11.5px; color:var(--text-3);}
 .list-row .l-right{display:flex; align-items:center; gap:8px; flex-shrink:0;}
 .del-btn{padding:2px 8px; font-size:13px; border:none; background:none; color:var(--text-3);}
+.hist-filters{display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; margin-bottom:10px;}
+.hist-filters .chip{flex-shrink:0; padding:7px 14px; border-radius:20px; font-size:12.5px;
+  background:var(--surface-2); border:1px solid var(--border); color:var(--text-2); white-space:nowrap;}
+.hist-filters .chip.active{background:var(--green-bg); border-color:var(--green-border); color:var(--green);}
+.hist-range{display:none; gap:8px; margin-bottom:14px;}
+.hist-range input{font-size:13px;}
+.day-block{margin-bottom:6px;}
+.day-header{position:sticky; top:0; background:var(--bg); padding:9px 2px; font-size:12px; font-weight:600;
+  color:var(--text-2); z-index:5; display:flex; justify-content:space-between; border-bottom:1px solid var(--border);
+  margin-bottom:2px;}
+.cal-row{display:flex; justify-content:space-between; padding:8px 10px; border-radius:8px;
+  font-size:12.5px; margin-bottom:6px;}
+.cal-past{opacity:.55; color:var(--text-2);}
+.cal-past.cal-miss{color:var(--red); background:var(--red-bg); opacity:.75;}
+.cal-today{background:var(--blue-bg); border:1px solid var(--blue-border); color:var(--blue); font-weight:600; opacity:1;}
+.cal-future{border:1px dashed var(--border); color:var(--text-2); opacity:.85;}
+.cal-section-title{font-size:11.5px; color:var(--text-3); text-transform:uppercase; letter-spacing:.03em;
+  margin:14px 0 6px;}
+@media (min-width:560px){
+  html{background:#000;}
+  body{max-width:480px; margin:0 auto; box-shadow:0 0 0 1px var(--border), 0 20px 60px rgba(0,0,0,.6);}
+}
 </style>
 </head>
 <body>
@@ -138,29 +170,39 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     <div class="summary-card sm"><div class="lbl">Guardado en sobres</div><div class="val" id="home-guardado" style="color:var(--purple)">$0,00</div></div>
   </div>
 
-  <div class="section-header">
-    <div class="section-title">Categorías</div>
-    <div class="seg-control">
-      <button class="seg active" id="seg-gasto" onclick="setCatTab('gasto')">Gastos</button>
-      <button class="seg" id="seg-ingreso" onclick="setCatTab('ingreso')">Ingresos</button>
-    </div>
+  <div class="seg-control">
+    <button class="seg tab-gasto active" id="seg-gasto" onclick="setCatTab('gasto')">Gastos</button>
+    <button class="seg tab-ingreso" id="seg-ingreso" onclick="setCatTab('ingreso')">Ingresos</button>
   </div>
+  <div id="cat-edit-bar-slot"></div>
   <div class="cat-grid" id="home-categorias"></div>
 
-  <div class="section-title" style="margin-top:20px;">Sobres</div>
+  <div class="section-title" style="font-size:13px;font-weight:600;color:var(--text-2);margin:20px 0 8px;">Sobres</div>
   <div id="home-sobres"></div>
 </div>
 
 <!-- CUENTAS -->
 <div class="screen" id="screen-cuentas">
   <div class="topbar"><h1>Cuentas</h1></div>
-  <div id="cuentas-list"></div>
+  <div id="acc-edit-bar-slot"></div>
+  <div id="cuentas-list" class="cuentas-list"></div>
   <button class="ghost" style="width:100%; margin-top:10px;" onclick="openSheet('sheet-cuenta')">+ Añadir cuenta</button>
 </div>
 
 <!-- HISTORIAL -->
 <div class="screen" id="screen-historial">
   <div class="topbar"><h1>Historial</h1></div>
+  <div class="hist-filters" id="hist-filters">
+    <button class="chip" data-f="hoy" onclick="setHistFilter('hoy')">Hoy</button>
+    <button class="chip" data-f="7d" onclick="setHistFilter('7d')">7 días</button>
+    <button class="chip" data-f="mes" onclick="setHistFilter('mes')">Este mes</button>
+    <button class="chip active" data-f="todo" onclick="setHistFilter('todo')">Todo</button>
+    <button class="chip" data-f="custom" onclick="toggleHistRango()">Rango 📅</button>
+  </div>
+  <div class="hist-range" id="hist-range">
+    <input id="hist-desde" type="date" onchange="applyHistRange()">
+    <input id="hist-hasta" type="date" onchange="applyHistRange()">
+  </div>
   <div id="historial-list"></div>
 </div>
 
@@ -173,13 +215,14 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   <button class="ghost" style="width:100%; margin-top:20px; color:var(--red)" onclick="resetAll()">Borrar todos los datos</button>
 </div>
 
-<button class="fab" onclick="openAddMenu()">+</button>
-
-<div class="tabbar">
-  <button class="tab active" data-screen="screen-home" onclick="showScreen('screen-home')"><span class="ic">⌂</span>Inicio</button>
-  <button class="tab" data-screen="screen-cuentas" onclick="showScreen('screen-cuentas')"><span class="ic">▤</span>Cuentas</button>
-  <button class="tab" data-screen="screen-historial" onclick="showScreen('screen-historial')"><span class="ic">≡</span>Historial</button>
-  <button class="tab" data-screen="screen-ajustes" onclick="showScreen('screen-ajustes')"><span class="ic">⚙</span>Ajustes</button>
+<div class="chrome-fixed">
+  <button class="fab" onclick="openAddMenu()">+</button>
+  <div class="tabbar">
+    <button class="tab active" data-screen="screen-home" onclick="showScreen('screen-home')"><span class="ic">⌂</span>Inicio</button>
+    <button class="tab" data-screen="screen-cuentas" onclick="showScreen('screen-cuentas')"><span class="ic">▤</span>Cuentas</button>
+    <button class="tab" data-screen="screen-historial" onclick="showScreen('screen-historial')"><span class="ic">≡</span>Historial</button>
+    <button class="tab" data-screen="screen-ajustes" onclick="showScreen('screen-ajustes')"><span class="ic">⚙</span>Ajustes</button>
+  </div>
 </div>
 
 <!-- SHEET: menu añadir -->
@@ -283,6 +326,14 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
       <button id="so-retirar-btn" onclick="abrirRetirarSobre(opcSobreId)">Quitar dinero (corregir error)</button>
       <button style="color:var(--red)" onclick="eliminarSobreConfirm(opcSobreId)">Eliminar sobre</button>
     </div>
+  </div>
+</div>
+
+<!-- SHEET: calendario de sobre -->
+<div class="sheet-overlay" id="sheet-calendario" onclick="closeSheetBg(event,'sheet-calendario')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2 id="cal-titulo">Calendario</h2>
+    <div id="cal-content"></div>
   </div>
 </div>
 

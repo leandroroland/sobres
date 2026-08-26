@@ -19,10 +19,15 @@ function colorFor(id){
   return COLOR_KEYS[h % COLOR_KEYS.length];
 }
 function monthKey(dateStr){ return (dateStr||todayStr()).slice(0,7); }
+function addDaysStr(dateStr, n){
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0,10);
+}
 
 function defaultState(){
   return {
-    diasIngreso: [2,3,4,5,6], // martes(2) a sábado(6). 0=domingo,1=lunes
+    diasIngreso: [2,3,4,5,6],
     cuentas: [{id: uid(), nombre: 'Efectivo', saldo: 0}],
     sobres: [],
     categorias: [],
@@ -42,33 +47,36 @@ function load(){
 }
 function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
-/* ---------- Cuentas: ingreso vs reserva (calculado, no guardado) ---------- */
+/* ---------- Cuentas: ingreso vs reserva (calculado) ---------- */
 function cuentaEsReserva(cuentaId){
   return state.sobres.some(s => s.cuentaId === cuentaId && s.estado === 'activo');
 }
 function cuentasIngreso(){ return state.cuentas.filter(c => !cuentaEsReserva(c.id)); }
-function cuentasReserva(){ return state.cuentas.filter(c => cuentaEsReserva(c.id)); }
 
 /* ---------- Fechas / cálculo de mínimo diario ---------- */
-function countIncomeDays(fromStr, toStr){
+function incomeDaysList(fromStr, toStr){
   const from = new Date(fromStr + 'T00:00:00');
   const to = new Date(toStr + 'T00:00:00');
-  if (to < from) return 0;
-  let count = 0;
+  const out = [];
+  if (to < from) return out;
   const d = new Date(from);
   while (d <= to){
-    if (state.diasIngreso.includes(d.getDay())) count++;
+    if (state.diasIngreso.includes(d.getDay())) out.push(d.toISOString().slice(0,10));
     d.setDate(d.getDate() + 1);
   }
-  return count;
+  return out;
 }
-function isIncomeDayToday(){
-  return state.diasIngreso.includes(new Date().getDay());
-}
+function countIncomeDays(fromStr, toStr){ return incomeDaysList(fromStr, toStr).length; }
+function isIncomeDayToday(){ return state.diasIngreso.includes(new Date().getDay()); }
 function aportadoHoy(sobreId){
   const hoy = todayStr();
   return state.movimientos
     .filter(m => m.tipo === 'aporte' && m.sobreId === sobreId && m.fecha === hoy)
+    .reduce((a,m) => a + m.monto, 0);
+}
+function aportadoEnFecha(sobreId, fecha){
+  return state.movimientos
+    .filter(m => m.tipo === 'aporte' && m.sobreId === sobreId && m.fecha === fecha)
     .reduce((a,m) => a + m.monto, 0);
 }
 
@@ -92,29 +100,33 @@ function diffDays(a, b){
 
 /* ---------- Navegación de pantallas ---------- */
 let catTab = 'gasto';
+let catEditMode = false;
+let cuentaEditMode = false;
+
 function showScreen(id){
+  catEditMode = false; cuentaEditMode = false;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.screen === id));
   renderAll();
 }
 function setCatTab(tab){
-  catTab = tab;
+  catTab = tab; catEditMode = false;
   document.getElementById('seg-gasto').classList.toggle('active', tab==='gasto');
   document.getElementById('seg-ingreso').classList.toggle('active', tab==='ingreso');
   renderHome();
 }
+function exitCatEditMode(){ catEditMode = false; renderHome(); }
+function exitCuentaEditMode(){ cuentaEditMode = false; renderCuentas(); }
 
-/* ---------- Sheets + gestos nativos (botón atrás cierra el modal) ---------- */
+/* ---------- Sheets + gestos (atrás / Esc / swipe cierran el modal) ---------- */
 let openSheetsCount = 0;
 let fromPopstate = false;
 
 function openSheet(id){
   fillSheetExtras(id);
   document.getElementById(id).classList.add('open');
-  if (openSheetsCount === 0){
-    history.pushState({modal:true}, '');
-  }
+  if (openSheetsCount === 0) history.pushState({modal:true}, '');
   openSheetsCount++;
 }
 function showSheetOnly(id){
@@ -131,9 +143,7 @@ function closeSheet(id){
   el.classList.remove('open');
   if (openSheetsCount > 0){
     openSheetsCount--;
-    if (openSheetsCount === 0 && !fromPopstate){
-      history.back();
-    }
+    if (openSheetsCount === 0 && !fromPopstate) history.back();
   }
 }
 function closeSheetBg(ev, id){ if (ev.target.id === id) closeSheet(id); }
@@ -144,6 +154,12 @@ window.addEventListener('popstate', () => {
   document.querySelectorAll('.sheet-overlay.open').forEach(el => el.classList.remove('open'));
   openSheetsCount = 0;
   setTimeout(() => { fromPopstate = false; }, 0);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){
+    const openEl = document.querySelector('.sheet-overlay.open');
+    if (openEl) closeSheet(openEl.id);
+  }
 });
 
 function toast(msg){
@@ -158,7 +174,6 @@ let editingSobreId = null;
 let opcSobreId = null;
 let opcCuentaId = null;
 let catCreateMode = 'gasto';
-let gastoLibreCtx = {};
 
 function fillSheetExtras(id){
   if (id === 'sheet-sobre'){
@@ -186,7 +201,6 @@ function fillSheetExtras(id){
     buildIconPicker('sb-icons', 'sb-icon-sel');
   }
   if (id === 'sheet-categoria'){
-    buildIconPicker('cat-icons', 'cat-icon-sel');
     iconSelState['cat-icon-sel'] = ICONS[0];
     buildIconPicker('cat-icons', 'cat-icon-sel');
     document.getElementById('cat-nombre').value = '';
@@ -223,7 +237,6 @@ function fillSheetExtras(id){
     document.getElementById('cd-tipo').textContent = cuentaEsReserva(c.id) ? 'Cuenta de reserva · Saldo actual' : 'Cuenta de ingreso · Saldo actual';
   }
   if (id === 'sheet-aportar'){
-    const s = state.sobres.find(x => x.id === opcSobreId);
     const origenes = cuentasIngreso();
     document.getElementById('aportar-origen').innerHTML = origenes.length
       ? origenes.map(c => `<option value="${c.id}">${c.nombre} · ${fmt(c.saldo)}</option>`).join('')
@@ -244,6 +257,11 @@ function fillSheetExtras(id){
       ? cuentas.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('')
       : '<option value="">No hay cuentas de ingreso</option>';
     document.getElementById('gasto-fecha').value = nowDatetimeLocal();
+  }
+  if (id === 'sheet-calendario'){
+    const sobre = state.sobres.find(s => s.id === opcSobreId);
+    document.getElementById('cal-titulo').textContent = 'Calendario · ' + sobre.nombre;
+    document.getElementById('cal-content').innerHTML = buildCalendarioHTML(sobre);
   }
 }
 function buildIconPicker(containerId, key){
@@ -280,7 +298,7 @@ function guardarSobre(){
   } else {
     state.sobres.push({
       id: uid(), nombre, icon, monto, fechaObjetivo: fecha, recurrencia, cuentaId,
-      guardado: 0, estado: 'activo'
+      guardado: 0, estado: 'activo', creadoEn: todayStr()
     });
     toast('Sobre creado');
   }
@@ -395,7 +413,7 @@ function pagarSobre(sobreId){
     state.sobres.push({
       id: uid(), nombre: sobre.nombre, icon: sobre.icon, monto: sobre.monto,
       fechaObjetivo: next.toISOString().slice(0,10), recurrencia: 'mensual',
-      cuentaId: sobre.cuentaId, guardado: deuda > 0 ? -deuda : 0, estado: 'activo'
+      cuentaId: sobre.cuentaId, guardado: deuda > 0 ? -deuda : 0, estado: 'activo', creadoEn: todayStr()
     });
   }
   save(); renderAll();
@@ -410,6 +428,58 @@ function extenderSobre(sobreId){
   save(); renderAll(); toast('Fecha extendida');
 }
 
+/* ---------- Calendario de sobre (pasado / hoy / futuro) ---------- */
+function diaLabel(fecha){
+  const hoy = todayStr();
+  if (fecha === hoy) return 'Hoy';
+  const ayer = addDaysStr(hoy, -1);
+  if (fecha === ayer) return 'Ayer';
+  const manana = addDaysStr(hoy, 1);
+  if (fecha === manana) return 'Mañana';
+  const d = new Date(fecha + 'T00:00:00');
+  const dias = ['dom','lun','mar','mié','jue','vie','sáb'];
+  const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return `${dias[d.getDay()]} ${d.getDate()} ${meses[d.getMonth()]}`;
+}
+function buildCalendarioHTML(sobre){
+  const hoy = todayStr();
+  const c = sobreCalc(sobre);
+  let html = `<div class="helper" style="margin-bottom:10px;">${fmt(sobre.guardado)} guardado de ${fmt(sobre.monto)} · falta ${fmt(c.faltante)}</div>`;
+
+  const inicio = sobre.creadoEn || null;
+  if (inicio && inicio < hoy){
+    const pasados = incomeDaysList(inicio, addDaysStr(hoy, -1));
+    if (pasados.length){
+      html += `<div class="cal-section-title">Días pasados</div>`;
+      html += pasados.map(f => {
+        const monto = aportadoEnFecha(sobre.id, f);
+        const ok = monto > 0;
+        return `<div class="cal-row cal-past ${ok ? '' : 'cal-miss'}"><span>${diaLabel(f)}</span><span>${ok ? '✓ ' + fmt(monto) : 'sin aporte'}</span></div>`;
+      }).join('');
+    }
+  }
+
+  html += `<div class="cal-section-title">Hoy</div>`;
+  if (!isIncomeDayToday()){
+    html += `<div class="cal-row cal-today"><span>Hoy</span><span>No es día de ingreso</span></div>`;
+  } else if (c.vencido){
+    html += `<div class="cal-row cal-today" style="background:var(--red-bg); border-color:var(--red-border); color:var(--red);"><span>Hoy</span><span>Vencido</span></div>`;
+  } else {
+    html += `<div class="cal-row cal-today"><span>Hoy</span><span>${c.cubiertoHoy ? '✓ cubierto' : 'mín ' + fmt(c.minimoHoy)}</span></div>`;
+  }
+
+  if (!c.vencido && sobre.fechaObjetivo > hoy){
+    const futuros = incomeDaysList(addDaysStr(hoy, 1), sobre.fechaObjetivo);
+    if (futuros.length){
+      html += `<div class="cal-section-title">Próximos (estimado)</div>`;
+      html += futuros.map(f => `<div class="cal-row cal-future"><span>${diaLabel(f)}</span><span>~ ${fmt(c.minimoHoy)}</span></div>`).join('');
+      html += `<div class="helper" style="margin-top:6px;">El monto estimado se recalcula solo cada día según lo que ya hayas guardado.</div>`;
+    }
+  }
+  return html;
+}
+function abrirCalendarioSobre(sobreId){ opcSobreId = sobreId; openSheet('sheet-calendario'); }
+
 /* ---------- Categorías (gasto e ingreso) ---------- */
 function crearCategoria(){
   const nombre = document.getElementById('cat-nombre').value.trim();
@@ -422,6 +492,15 @@ function crearCategoria(){
   }
   save(); closeSheet('sheet-categoria'); renderAll(); toast('Categoría creada');
 }
+function eliminarCategoriaConfirm(tipo, catId){
+  const list = tipo === 'gasto' ? state.categorias : state.categoriasIngreso;
+  const cat = list.find(c => c.id === catId);
+  if (!cat) return;
+  if (!confirm(`Eliminar "${cat.nombre}"? Los movimientos ya registrados se mantienen en el historial, pero quedan sin esta categoría.`)) return;
+  if (tipo === 'gasto') state.categorias = state.categorias.filter(c => c.id !== catId);
+  else state.categoriasIngreso = state.categoriasIngreso.filter(c => c.id !== catId);
+  save(); renderHome(); toast('Categoría eliminada');
+}
 function totalCategoria(tipo, catId){
   const mk = monthKey();
   return state.movimientos
@@ -432,6 +511,7 @@ function totalCategoria(tipo, catId){
 /* ---------- Teclado numérico rápido (gasto o ingreso por categoría) ---------- */
 let kpMode = 'gasto', kpCatId = null, kpValue = '';
 function abrirCategoriaKeypad(mode, catId){
+  if (catEditMode) return;
   kpMode = mode; kpCatId = catId; kpValue = '';
   const list = mode === 'gasto' ? state.categorias : state.categoriasIngreso;
   const cat = list.find(c => c.id === catId);
@@ -501,6 +581,7 @@ function crearCuenta(){
   save(); closeSheet('sheet-cuenta'); renderAll(); toast('Cuenta creada');
 }
 function abrirOpcionesCuenta(cuentaId){
+  if (cuentaEditMode) return;
   opcCuentaId = cuentaId;
   openSheet('sheet-cuenta-detalle');
 }
@@ -654,9 +735,10 @@ function sobreCardHTML(sobre){
           <div class="card-sub">${sub}</div>
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:4px;">
         ${badge}
-        <button style="padding:4px 8px; border:none; background:none; font-size:16px; color:var(--text-3);" onclick="abrirOpcionesSobre('${sobre.id}')" aria-label="Opciones del sobre">⋮</button>
+        <button style="padding:4px 7px; border:none; background:none; font-size:15px; color:var(--text-3);" onclick="abrirCalendarioSobre('${sobre.id}')" aria-label="Calendario del sobre">📅</button>
+        <button style="padding:4px 7px; border:none; background:none; font-size:16px; color:var(--text-3);" onclick="abrirOpcionesSobre('${sobre.id}')" aria-label="Opciones del sobre">⋮</button>
       </div>
     </div>
     <div class="progress"><div class="fill ${c.vencido?'danger':''}" style="width:${pctClamped}%"></div></div>
@@ -686,12 +768,19 @@ function renderHome(){
     ? sobresHtml.map(sobreCardHTML).join('')
     : `<div class="empty">Todavía no creaste ningún sobre.<br>Tocá + para armar el primero.</div>`;
 
+  const editSlot = document.getElementById('cat-edit-bar-slot');
+  editSlot.innerHTML = catEditMode
+    ? `<div class="edit-bar"><span>Mantené presionado y arrastrá para reordenar</span><button onclick="exitCatEditMode()">Listo</button></div>` : '';
+
   const list = catTab === 'gasto' ? state.categorias : state.categoriasIngreso;
-  document.getElementById('home-categorias').innerHTML = list.length
+  const grid = document.getElementById('home-categorias');
+  grid.classList.toggle('reorder-mode', catEditMode);
+  grid.innerHTML = list.length
     ? list.map(cat => {
         const color = colorFor(cat.id);
         const total = totalCategoria(catTab, cat.id);
-        return `<button class="cat-card" onclick="abrirCategoriaKeypad('${catTab}','${cat.id}')">
+        return `<button class="cat-card" data-cat-id="${cat.id}" onclick="abrirCategoriaKeypad('${catTab}','${cat.id}')">
+          ${catEditMode ? `<span class="cat-del-badge" onclick="event.stopPropagation(); eliminarCategoriaConfirm('${catTab}','${cat.id}')">✕</span>` : ''}
           <div class="icon-box" style="background:var(--${color}-bg); color:var(--${color})">${cat.icon}</div>
           <div class="name">${cat.nombre}</div>
           <div class="amt">${fmt(total)} este mes</div>
@@ -701,10 +790,15 @@ function renderHome(){
 }
 
 function renderCuentas(){
-  document.getElementById('cuentas-list').innerHTML = state.cuentas.map(c => {
+  const editSlot = document.getElementById('acc-edit-bar-slot');
+  editSlot.innerHTML = cuentaEditMode
+    ? `<div class="edit-bar"><span>Mantené presionado y arrastrá para reordenar</span><button onclick="exitCuentaEditMode()">Listo</button></div>` : '';
+  const list = document.getElementById('cuentas-list');
+  list.classList.toggle('reorder-mode', cuentaEditMode);
+  list.innerHTML = state.cuentas.map(c => {
     const reserva = cuentaEsReserva(c.id);
     return `
-    <button class="card" style="display:block; width:100%; text-align:left;" onclick="abrirOpcionesCuenta('${c.id}')">
+    <button class="card acc-card" data-cuenta-id="${c.id}" style="display:block; width:100%; text-align:left;" onclick="abrirOpcionesCuenta('${c.id}')">
       <div class="card-top" style="margin-bottom:0">
         <div>
           <div class="card-name">${c.nombre}</div>
@@ -716,42 +810,97 @@ function renderCuentas(){
   }).join('');
 }
 
+/* ---------- Historial: filtros + agrupado por día ---------- */
+let histFilter = 'todo';
+function setHistFilter(f){
+  histFilter = f;
+  document.getElementById('hist-range').style.display = 'none';
+  updateHistChips();
+  renderHistorial();
+}
+function toggleHistRango(){
+  const el = document.getElementById('hist-range');
+  const show = el.style.display !== 'flex';
+  el.style.display = show ? 'flex' : 'none';
+  if (show){ histFilter = 'custom'; updateHistChips(); renderHistorial(); }
+}
+function applyHistRange(){ histFilter = 'custom'; updateHistChips(); renderHistorial(); }
+function updateHistChips(){
+  document.querySelectorAll('#hist-filters .chip').forEach(b => b.classList.toggle('active', b.dataset.f === histFilter));
+}
+function montoSigno(m){
+  if (m.tipo === 'aporte' || m.tipo === 'ingreso') return m.monto;
+  if (m.tipo === 'transferencia') return 0;
+  return -m.monto;
+}
+function movimientosFiltrados(){
+  const hoy = todayStr();
+  let desde = null, hasta = null;
+  if (histFilter === 'hoy'){ desde = hoy; hasta = hoy; }
+  else if (histFilter === '7d'){ desde = addDaysStr(hoy, -6); hasta = hoy; }
+  else if (histFilter === 'mes'){ desde = hoy.slice(0,7) + '-01'; hasta = hoy; }
+  else if (histFilter === 'custom'){
+    desde = document.getElementById('hist-desde').value || null;
+    hasta = document.getElementById('hist-hasta').value || null;
+  }
+  return state.movimientos
+    .filter(m => (!desde || m.fecha >= desde) && (!hasta || m.fecha <= hasta))
+    .sort((a,b) => (b.fecha+(b.hora||'')).localeCompare(a.fecha+(a.hora||'')));
+}
+function movRowHTML(m){
+  let nombre = '', signo = '', color = 'var(--text)';
+  if (m.tipo === 'aporte'){
+    nombre = 'Aporte · ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado');
+    signo = '+'; color = 'var(--blue)';
+  } else if (m.tipo === 'pago_sobre'){
+    nombre = 'Pago · ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado');
+    signo = '-'; color = 'var(--red)';
+  } else if (m.tipo === 'retiro_sobre'){
+    nombre = 'Retiro · ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado');
+    signo = '-'; color = 'var(--amber)';
+  } else if (m.tipo === 'ingreso'){
+    nombre = 'Ingreso' + (m.catNombre ? ' · ' + m.catNombre : '') + ' · ' + (m.cuentaNombre || 'cuenta');
+    signo = '+'; color = 'var(--green)';
+  } else if (m.tipo === 'transferencia'){
+    nombre = `Transferencia · ${m.origenNombre || ''} → ${m.destinoNombre || ''}`;
+    signo = ''; color = 'var(--text-2)';
+  } else {
+    nombre = (m.catNombre || (state.categorias.find(c => c.id === m.catId)||{}).nombre || 'Gasto suelto') + (m.cuentaNombre ? ' · ' + m.cuentaNombre : '');
+    signo = '-'; color = 'var(--red)';
+  }
+  const horaTxt = m.hora ? m.hora : '';
+  return `<div class="list-row">
+    <div><div class="l-name">${nombre}</div><div class="l-sub">${horaTxt}</div></div>
+    <div class="l-right">
+      <span style="color:${color}; font-weight:600">${signo}${fmt(m.monto)}</span>
+      <button class="del-btn" onclick="eliminarMovimiento('${m.id}')" aria-label="Eliminar movimiento">✕</button>
+    </div>
+  </div>`;
+}
 function renderHistorial(){
-  const movs = [...state.movimientos].sort((a,b) => (b.fecha+((b.hora)||'')).localeCompare(a.fecha+((a.hora)||''))).slice(0,80);
+  const movs = movimientosFiltrados();
   if (!movs.length){
-    document.getElementById('historial-list').innerHTML = `<div class="empty">Todavía no hay movimientos.</div>`;
+    document.getElementById('historial-list').innerHTML = `<div class="empty">No hay movimientos en este período.</div>`;
     return;
   }
-  document.getElementById('historial-list').innerHTML = movs.map(m => {
-    let nombre = '', signo = '', color = 'var(--text)';
-    if (m.tipo === 'aporte'){
-      nombre = 'Aporte · ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado');
-      signo = '+'; color = 'var(--blue)';
-    } else if (m.tipo === 'pago_sobre'){
-      nombre = 'Pago · ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado');
-      signo = '-'; color = 'var(--red)';
-    } else if (m.tipo === 'retiro_sobre'){
-      nombre = 'Retiro · ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado');
-      signo = '-'; color = 'var(--amber)';
-    } else if (m.tipo === 'ingreso'){
-      nombre = 'Ingreso' + (m.catNombre ? ' · ' + m.catNombre : '') + ' · ' + (m.cuentaNombre || 'cuenta');
-      signo = '+'; color = 'var(--green)';
-    } else if (m.tipo === 'transferencia'){
-      nombre = `Transferencia · ${m.origenNombre || ''} → ${m.destinoNombre || ''}`;
-      signo = ''; color = 'var(--text-2)';
-    } else {
-      nombre = (m.catNombre || (state.categorias.find(c => c.id === m.catId)||{}).nombre || 'Gasto suelto') + (m.cuentaNombre ? ' · ' + m.cuentaNombre : '');
-      signo = '-'; color = 'var(--red)';
-    }
-    const fechaTxt = m.fecha + (m.hora ? ' · ' + m.hora : '');
-    return `<div class="list-row">
-      <div><div class="l-name">${nombre}</div><div class="l-sub">${fechaTxt}</div></div>
-      <div class="l-right">
-        <span style="color:${color}; font-weight:600">${signo}${fmt(m.monto)}</span>
-        <button class="del-btn" onclick="eliminarMovimiento('${m.id}')" aria-label="Eliminar movimiento">✕</button>
-      </div>
+  let html = '';
+  let curDate = null, block = [];
+  const flush = () => {
+    if (!curDate) return;
+    const net = block.reduce((a,m) => a + montoSigno(m), 0);
+    const netColor = net > 0 ? 'var(--green)' : (net < 0 ? 'var(--red)' : 'var(--text-3)');
+    const netTxt = net === 0 ? '' : (net > 0 ? '+' : '-') + fmt(Math.abs(net));
+    html += `<div class="day-block">
+      <div class="day-header"><span>${diaLabel(curDate)}</span><span style="color:${netColor}">${netTxt}</span></div>
+      ${block.map(movRowHTML).join('')}
     </div>`;
-  }).join('');
+  };
+  movs.forEach(m => {
+    if (m.fecha !== curDate){ flush(); curDate = m.fecha; block = []; }
+    block.push(m);
+  });
+  flush();
+  document.getElementById('historial-list').innerHTML = html;
 }
 
 function renderAjustes(){
@@ -770,7 +919,110 @@ function resetAll(){
   state = defaultState(); save(); renderAll(); toast('Datos borrados');
 }
 
+/* ---------- Reordenar con press-and-hold (mouse y touch, vía Pointer Events) ---------- */
+function setupReorder(containerId, itemSelector, idAttr, getArray, onEnterEdit, onChanged){
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  let timer = null, dragging = false, startX = 0, startY = 0, draggedId = null, pointerId = null;
+
+  function onMove(e){
+    if (e.pointerId !== pointerId) return;
+    if (!dragging) return;
+    e.preventDefault();
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const overItem = el && el.closest(itemSelector);
+    if (overItem){
+      const overId = overItem.getAttribute(idAttr);
+      if (overId && overId !== draggedId){
+        const arr = getArray();
+        const fromIdx = arr.findIndex(x => x.id === draggedId);
+        const toIdx = arr.findIndex(x => x.id === overId);
+        if (fromIdx > -1 && toIdx > -1){
+          const [moved] = arr.splice(fromIdx, 1);
+          arr.splice(toIdx, 0, moved);
+          onChanged();
+        }
+      }
+    }
+  }
+  function onUp(e){
+    if (e.pointerId !== pointerId) return;
+    if (timer){ clearTimeout(timer); timer = null; }
+    if (dragging){ dragging = false; save(); }
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+  }
+  container.addEventListener('pointerdown', e => {
+    const item = e.target.closest(itemSelector);
+    if (!item) return;
+    if (e.target.closest('.cat-del-badge')) return;
+    startX = e.clientX; startY = e.clientY; pointerId = e.pointerId;
+    draggedId = item.getAttribute(idAttr);
+    timer = setTimeout(() => {
+      dragging = true;
+      onEnterEdit();
+      if (navigator.vibrate) navigator.vibrate(15);
+      window.addEventListener('pointermove', onMove, {passive:false});
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }, 450);
+  });
+  container.addEventListener('pointermove', e => {
+    if (timer && !dragging){
+      if (Math.abs(e.clientX-startX) > 10 || Math.abs(e.clientY-startY) > 10){
+        clearTimeout(timer); timer = null;
+      }
+    }
+  });
+  container.addEventListener('pointerup', () => { if (timer){ clearTimeout(timer); timer = null; } });
+  container.addEventListener('pointercancel', () => { if (timer){ clearTimeout(timer); timer = null; } });
+}
+
+/* ---------- Cerrar sheets con swipe hacia abajo (gesto nativo mobile) ---------- */
+function attachSwipeToClose(){
+  document.querySelectorAll('.sheet-overlay .sheet').forEach(sheetEl => {
+    let startY = null, isDragging = false;
+    sheetEl.addEventListener('touchstart', e => {
+      if (sheetEl.scrollTop <= 0){ startY = e.touches[0].clientY; isDragging = true; }
+    }, {passive:true});
+    sheetEl.addEventListener('touchmove', e => {
+      if (!isDragging || startY === null) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy > 0){ sheetEl.style.transition = 'none'; sheetEl.style.transform = `translateY(${dy}px)`; }
+    }, {passive:true});
+    sheetEl.addEventListener('touchend', e => {
+      if (!isDragging) return;
+      const dy = e.changedTouches[0].clientY - startY;
+      sheetEl.style.transition = 'transform .2s ease';
+      sheetEl.style.transform = '';
+      if (dy > 90){
+        const overlay = sheetEl.closest('.sheet-overlay');
+        if (overlay) closeSheet(overlay.id);
+      }
+      isDragging = false; startY = null;
+    });
+  });
+}
+
 /* ---------- Init ---------- */
+document.querySelectorAll('.sheet-overlay .sheet').forEach(sheetEl => {
+  if (!sheetEl.querySelector('.sheet-handle')){
+    const h = document.createElement('div');
+    h.className = 'sheet-handle';
+    sheetEl.insertBefore(h, sheetEl.firstChild);
+  }
+});
+attachSwipeToClose();
+setupReorder('home-categorias', '.cat-card', 'data-cat-id',
+  () => (catTab === 'gasto' ? state.categorias : state.categoriasIngreso),
+  () => { catEditMode = true; renderHome(); },
+  () => renderHome());
+setupReorder('cuentas-list', '.acc-card', 'data-cuenta-id',
+  () => state.cuentas,
+  () => { cuentaEditMode = true; renderCuentas(); },
+  () => renderCuentas());
+
 renderAll();
 if ('serviceWorker' in navigator){
   window.addEventListener('load', () => {
