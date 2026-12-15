@@ -4,7 +4,22 @@ const ICONS = ['🏠','🛵','💇','🛒','🍔','⛽','📱','💳','🎓','�
 const COLOR_KEYS = ['blue','purple','amber','green','red'];
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
-function todayStr(){ return new Date().toISOString().slice(0,10); }
+// Fecha local (no UTC) como 'YYYY-MM-DD'. toISOString() usa UTC y en Argentina
+// después de las 21:00 devolvía el día siguiente.
+function localDateStr(d){
+  const pad = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function todayStr(){ return localDateStr(new Date()); }
+// Suma meses manteniendo el día pedido, pero limitado al último día del mes
+// (31/1 -> 28/2 o 29/2, en vez de saltar a marzo).
+function addMonthsClamped(dateStr, n, dia){
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const target = new Date(y, m - 1 + n, 1);
+  const ultimo = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(dia || d, ultimo));
+  return localDateStr(target);
+}
 function nowDatetimeLocal(){
   const d = new Date();
   const pad = n => String(n).padStart(2,'0');
@@ -22,7 +37,7 @@ function monthKey(dateStr){ return (dateStr||todayStr()).slice(0,7); }
 function addDaysStr(dateStr, n){
   const d = new Date(dateStr + 'T00:00:00');
   d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0,10);
+  return localDateStr(d);
 }
 
 function defaultState(){
@@ -61,7 +76,7 @@ function incomeDaysList(fromStr, toStr){
   if (to < from) return out;
   const d = new Date(from);
   while (d <= to){
-    if (state.diasIngreso.includes(d.getDay())) out.push(d.toISOString().slice(0,10));
+    if (state.diasIngreso.includes(d.getDay())) out.push(localDateStr(d));
     d.setDate(d.getDate() + 1);
   }
   return out;
@@ -293,6 +308,7 @@ function guardarSobre(){
   const icon = iconSelState['sb-icon-sel'] || ICONS[0];
   if (editingSobreId){
     const s = state.sobres.find(x => x.id === editingSobreId);
+    if (s.fechaObjetivo !== fecha) delete s.diaMes; // nueva fecha = nuevo día de renovación
     Object.assign(s, { nombre, icon, monto, fechaObjetivo: fecha, recurrencia, cuentaId });
     toast('Sobre actualizado');
   } else {
@@ -408,11 +424,11 @@ function pagarSobre(sobreId){
   sobre.estado = 'pagado';
   state.movimientos.push({ id: uid(), fecha: todayStr(), tipo: 'pago_sobre', sobreId: sobre.id, sobreNombre: sobre.nombre, reservaCuentaId: sobre.cuentaId, monto: pagado, deuda });
   if (sobre.recurrencia === 'mensual'){
-    const next = new Date(sobre.fechaObjetivo + 'T00:00:00');
-    next.setMonth(next.getMonth() + 1);
+    // diaMes guarda el día original (ej. 31) para que después de febrero vuelva a 31/3.
+    const diaMes = sobre.diaMes || Number(sobre.fechaObjetivo.slice(8,10));
     state.sobres.push({
       id: uid(), nombre: sobre.nombre, icon: sobre.icon, monto: sobre.monto,
-      fechaObjetivo: next.toISOString().slice(0,10), recurrencia: 'mensual',
+      fechaObjetivo: addMonthsClamped(sobre.fechaObjetivo, 1, diaMes), diaMes, recurrencia: 'mensual',
       cuentaId: sobre.cuentaId, guardado: deuda > 0 ? -deuda : 0, estado: 'activo', creadoEn: todayStr()
     });
   }
@@ -425,6 +441,7 @@ function extenderSobre(sobreId){
   if (!nueva) return;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(nueva)){ toast('Formato de fecha inválido'); return; }
   sobre.fechaObjetivo = nueva;
+  delete sobre.diaMes; // la próxima renovación toma el día de la fecha extendida
   save(); renderAll(); toast('Fecha extendida');
 }
 
