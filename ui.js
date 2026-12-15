@@ -98,8 +98,8 @@
     return isFinite(n) ? n : 0;
   };
   function pintar(n){
-    const [ent, dec] = fmt(n).split(',');
-    hero.innerHTML = `${ent}<span class="cents">,${dec || '00'}</span>`;
+    const [ent, dec] = fmt(Math.round(n)).split(',');
+    hero.innerHTML = dec ? `${ent}<span class="cents">,${dec}</span>` : ent;
   }
   function actualizarHero(){
     if (!hero) return;
@@ -138,15 +138,23 @@
   /* ---------- Aviso: reinicia el temporizador si llegan varios seguidos ---------- */
   if (typeof window.toast === 'function'){
     let timer = null;
-    window.toast = function(msg){
+    // toast(msg, { label, fn }): con acción (p. ej. Deshacer) queda 5 s y se puede tocar.
+    window.toast = function(msg, accion){
       const t = document.getElementById('toast');
       if (!t) return;
       t.textContent = msg;
+      t.classList.toggle('con-accion', !!accion);
+      if (accion){
+        const b = document.createElement('button');
+        b.className = 'toast-accion'; b.textContent = accion.label;
+        b.onclick = () => { clearTimeout(timer); t.classList.remove('show'); accion.fn(); };
+        t.append(b);
+      }
       t.classList.remove('show');
       void t.offsetWidth; // reinicia la transición
       t.classList.add('show');
       clearTimeout(timer);
-      timer = setTimeout(() => t.classList.remove('show'), 2200);
+      timer = setTimeout(() => t.classList.remove('show'), accion ? 5000 : 2200);
     };
   }
 })();

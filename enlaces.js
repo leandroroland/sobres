@@ -27,7 +27,7 @@ function llenarFuentes(pref, catId){
   const sel = document.getElementById(pref + '-fuente');
   if (!sel) return;
   const sobres = sobresParaGastar();
-  sel.innerHTML = `<option value="">La cuenta (plata libre)</option>` +
+  sel.innerHTML = `<option value="">Plata libre</option>` +
     sobres.map(s => `<option value="${s.id}">Sobre ${escHtml(s.icon || '')} ${escHtml(s.nombre)} · tiene ${fmt(Math.max(0, s.guardado))}</option>`).join('') +
     `<option value="${FUENTE_CUOTAS}">En cuotas (tarjeta, Go Cuotas): crea la deuda</option>`;
   const auto = fuentePreferida || (sobreDeCategoria(catId) || {}).id || '';

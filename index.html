@@ -18,6 +18,10 @@
 
 <!-- HOME -->
 <main class="screen active" id="screen-home" aria-label="Inicio">
+  <header class="home-top">
+    <span class="home-fecha" id="home-fecha"></span>
+    <button class="sync-pill" id="home-sync" onclick="showScreen('screen-ajustes')"></button>
+  </header>
   <section class="hero" aria-labelledby="home-hoy-lbl">
     <div class="hero-lbl" id="home-hoy-lbl">Podés gastar hoy</div>
     <div class="hero-amt" id="home-hoy" aria-live="polite">$0,00</div>
@@ -28,11 +32,8 @@
       <div><dt>En sobres</dt><dd id="home-guardado">$0,00</dd></div>
     </dl>
   </section>
-  <div id="home-avisos"></div>
-  <div class="summary-row">
-    <div class="summary-card"><div class="lbl">Ingresos del mes</div><div class="val" id="home-ingresos" style="color:var(--green)">$0,00</div></div>
-    <div class="summary-card"><div class="lbl">Gastos del mes</div><div class="val" id="home-gastos" style="color:var(--red)">$0,00</div></div>
-  </div>
+  <div id="home-empezar"></div>
+  <h2 class="section-title" id="home-anotar-titulo">Anotar</h2>
   <div class="seg-control" role="tablist" aria-label="Categorías">
     <button class="seg tab-gasto active" id="seg-gasto" role="tab" onclick="setCatTab('gasto')">Gastos</button>
     <button class="seg tab-ingreso" id="seg-ingreso" role="tab" onclick="setCatTab('ingreso')">Ingresos</button>
@@ -40,7 +41,17 @@
   <div id="cat-edit-bar-slot"></div>
   <div class="cat-grid" id="home-categorias"></div>
 
-  <h2 class="section-title">Sobres</h2>
+  <div id="home-avisos"></div>
+  <div id="home-ultimos"></div>
+  <span id="home-ingresos" hidden></span><span id="home-gastos" hidden></span>
+  <div id="home-plan-resumen"></div>
+</main>
+
+<!-- PLAN: sobres, deudas y cómo viene el mes -->
+<main class="screen" id="screen-plan" aria-label="Plan">
+  <div class="topbar"><h1>Plan</h1></div>
+  <div id="plan-resumen"></div>
+  <h2 class="section-title" id="plan-sobres-titulo">Sobres</h2>
   <div id="home-deficits"></div>
   <div id="home-sobres"></div>
 
@@ -66,15 +77,18 @@
   <div class="hist-filters" id="hist-filters">
     <button class="chip" data-f="hoy" onclick="setHistFilter('hoy')">Hoy</button>
     <button class="chip" data-f="7d" onclick="setHistFilter('7d')">7 días</button>
-    <button class="chip" data-f="mes" onclick="setHistFilter('mes')">Este mes</button>
-    <button class="chip active" data-f="todo" onclick="setHistFilter('todo')">Todo</button>
+    <button class="chip active" data-f="mes" onclick="setHistFilter('mes')">Este mes</button>
+    <button class="chip" data-f="todo" onclick="setHistFilter('todo')">Todo</button>
     <button class="chip" data-f="custom" onclick="toggleHistRango()">Elegir fechas</button>
   </div>
   <div class="hist-range" id="hist-range">
     <input id="hist-desde" type="date" aria-label="Desde" onchange="applyHistRange()">
     <input id="hist-hasta" type="date" aria-label="Hasta" onchange="applyHistRange()">
   </div>
-  <div class="hist-extra">
+  <div class="hist-herr">
+    <details class="mas hist-mas" id="hist-mas-filtros">
+      <summary>Filtros <span class="cuenta-filtros" id="hf-cuenta-activos"></span></summary>
+      <div class="hist-extra">
     <select id="hf-tipo" aria-label="Tipo de movimiento" onchange="aplicarFiltrosHist()">
       <option value="">Todos los tipos</option>
       <option value="ingreso">Ingreso</option>
@@ -88,14 +102,19 @@
     <select id="hf-cuenta" aria-label="Cuenta" onchange="aplicarFiltrosHist()"></select>
     <select id="hf-cat" aria-label="Categoría" onchange="aplicarFiltrosHist()"></select>
     <input id="hf-texto" type="search" aria-label="Buscar en notas" placeholder="Buscar en notas…" oninput="aplicarFiltrosHist()">
+      </div>
+      <button class="ghost hist-limpiar" onclick="limpiarFiltrosHist()">Limpiar filtros</button>
+    </details>
+    <details class="mas hist-mas" id="hist-mas-exportar">
+      <summary>Exportar</summary>
+      <div class="hist-acciones">
+        <button class="ghost" onclick="exportarCSV()">CSV (planilla)</button>
+        <button class="ghost" onclick="exportarJSONMovs()">JSON</button>
+        <button class="ghost" onclick="compartirResumen()">Compartir resumen</button>
+      </div>
+    </details>
   </div>
-  <div class="helper" id="hist-resumen" style="margin:8px 0"></div>
-  <div class="hist-acciones">
-    <button class="ghost" onclick="exportarCSV()">CSV</button>
-    <button class="ghost" onclick="exportarJSONMovs()">JSON</button>
-    <button class="ghost" onclick="compartirResumen()">Resumen</button>
-    <button class="ghost" onclick="limpiarFiltrosHist()">Limpiar</button>
-  </div>
+  <div class="hist-totales" id="hist-resumen"></div>
   <button class="ghost" id="hf-anulados-btn" style="width:100%; margin-bottom:10px; font-size:12.5px" onclick="toggleVerAnulados()"></button>
   <div id="historial-list"></div>
 </main>
@@ -151,8 +170,9 @@
   <button class="fab" onclick="openAddMenu()" aria-label="Añadir"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></button>
   <nav class="tabbar" aria-label="Secciones">
     <button class="tab active" data-screen="screen-home" onclick="showScreen('screen-home')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg></span>Inicio</button>
-    <button class="tab" data-screen="screen-cuentas" onclick="showScreen('screen-cuentas')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wallet"/></svg></span>Cuentas</button>
+    <button class="tab" data-screen="screen-plan" onclick="showScreen('screen-plan')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-envelope"/></svg></span>Plan</button>
     <button class="tab" data-screen="screen-historial" onclick="showScreen('screen-historial')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg></span>Historial</button>
+    <button class="tab" data-screen="screen-cuentas" onclick="showScreen('screen-cuentas')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wallet"/></svg></span>Cuentas</button>
     <button class="tab" data-screen="screen-ajustes" onclick="showScreen('screen-ajustes')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg></span>Ajustes</button>
   </nav>
 </div>
@@ -488,16 +508,21 @@
   <div class="sheet" onclick="event.stopPropagation()">
     <div style="text-align:center;">
       <div style="font-size:13px; color:var(--text-2);" id="kp-label">Gasto</div>
-      <div style="font-size:34px; font-weight:600; margin:8px 0 14px;" id="kp-display">$0,00</div>
+      <div style="font-size:34px; font-weight:600; margin:8px 0 14px;" id="kp-display">$0</div>
     </div>
-    <label style="margin-top:0;" for="kp-cuenta">Cuenta</label>
-    <select id="kp-cuenta" onchange="actualizarHintFuente('kp')"></select>
-    <label for="kp-fuente">Sale de</label>
-    <select id="kp-fuente" onchange="actualizarHintFuente('kp')"></select>
+    <div class="kp-opciones">
+      <div><label style="margin-top:0;" for="kp-cuenta">Cuenta</label>
+      <select id="kp-cuenta" onchange="actualizarHintFuente('kp')"></select></div>
+      <div><label style="margin-top:0;" for="kp-fuente">Sale de</label>
+      <select id="kp-fuente" onchange="actualizarHintFuente('kp')"></select></div>
+    </div>
     <p class="helper" id="kp-fuente-hint"></p>
-    <label>Fecha y hora</label>
-    <input id="kp-fecha" type="datetime-local">
-    <input id="kp-nota" placeholder="Nota (opcional)" aria-label="Nota" style="margin-top:8px">
+    <input id="kp-nota" placeholder="Nota: dónde o qué (opcional)" aria-label="Nota" style="margin-top:8px">
+    <details class="mas kp-mas" id="kp-mas-fecha">
+      <summary>Fecha: <span id="kp-fecha-txt">ahora</span></summary>
+      <label for="kp-fecha" class="sr-only">Fecha y hora</label>
+      <input id="kp-fecha" type="datetime-local" onchange="kpFechaTxt()">
+    </details>
     <div class="keypad">
       <button onclick="kpPress('1')">1</button>
       <button onclick="kpPress('2')">2</button>
@@ -516,11 +541,19 @@
   </div>
 </div>
 
+<div class="sheet-overlay" id="sheet-reparto" onclick="closeSheetBg(event,'sheet-reparto')">
+  <div class="sheet" onclick="event.stopPropagation()" role="dialog" aria-labelledby="reparto-sheet-titulo">
+    <h2 id="reparto-sheet-titulo">Reparto de hoy</h2>
+    <div id="reparto-sheet-body"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <g id="i-home" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 21v-6h4v6"/></g>
+    <g id="i-envelope" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/></g>
     <g id="i-wallet" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><path d="M17 14h.01"/></g>
     <g id="i-history" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></g>
     <g id="i-settings" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></g>
@@ -547,6 +580,7 @@
 <script src="cloud.js"></script>
 <script src="cortly-hist.js"></script>
 <script src="reparto.js"></script>
+<script src="pulido.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>
