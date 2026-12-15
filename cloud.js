@@ -9,6 +9,9 @@
 const SB_URL = 'https://qsauayznayzxeaapstio.supabase.co';
 const SB_KEY = 'sb_publishable_Wy_Vfb46w7SH3PKrLkDcHw_Qvsg6OG8'; // clave pública, protegida por RLS
 const CLOUD_KEY = 'sobres_cloud_v1';
+// Partes del estado que no tienen tabla propia: viajan en ajustes.datos.
+const AJUSTES_EXTRA = ['diasSinIngreso', 'deficits'];
+function ajustesExtra(){ const d = {}; AJUSTES_EXTRA.forEach(k => { if (state[k] !== undefined) d[k] = state[k]; }); return d; }
 
 const sb = (typeof supabase !== 'undefined') ? supabase.createClient(SB_URL, SB_KEY) : null;
 let cloudUser = null;
@@ -125,13 +128,13 @@ async function cloudPush(){
   for (const [i, c] of state.cuentas.entries()){
     if (!ids.cuentas[c.id]){
       const saldoInicial = Math.round((c.saldo - efectoEnCuenta(state.movimientos, c.id)) * 100) / 100;
-      const row = await q(sb.from('cuentas').upsert({ user_id: uid_, legacy_id: c.id, nombre: c.nombre, orden: i, saldo_inicial: saldoInicial, archivada_at: null },
+      const row = await q(sb.from('cuentas').upsert({ user_id: uid_, legacy_id: c.id, nombre: c.nombre, funcion: c.funcion || null, orden: i, saldo_inicial: saldoInicial, archivada_at: null },
         { onConflict: 'user_id,legacy_id' }).select('id').single());
       ids.cuentas[c.id] = row.id;
     } else {
       const p = cuentasPrev[c.id];
-      if (!p || p.nombre !== c.nombre || p.orden !== i)
-        await q(sb.from('cuentas').update({ nombre: c.nombre, orden: i, archivada_at: null }).eq('id', ids.cuentas[c.id]));
+      if (!p || p.nombre !== c.nombre || p.orden !== i || (p.funcion || null) !== (c.funcion || null))
+        await q(sb.from('cuentas').update({ nombre: c.nombre, funcion: c.funcion || null, orden: i, archivada_at: null }).eq('id', ids.cuentas[c.id]));
     }
   }
   for (const c of antes.cuentas){
@@ -200,14 +203,16 @@ async function cloudPush(){
     rows.forEach(r => { ids.mov[r.origen_ref] = r.id; });
   }
   // Movimientos borrados en la app → anulados en la nube
-  const anular = borradosMov.map(m => ids.mov[m.id]).filter(Boolean);
-  if (anular.length){
-    await q(sb.from('movimientos').update({ anulado_at: new Date().toISOString(), anulado_motivo: 'Eliminado desde la app' })
-      .in('id', anular));
+  // (con el motivo que se cargó al anular, si hay)
+  for (const m of borradosMov){
+    if (!ids.mov[m.id]) continue;
+    const a = (state.anulados || []).find(x => x.id === m.id);
+    await q(sb.from('movimientos').update({ anulado_at: a?.anuladoEn || new Date().toISOString(),
+      anulado_motivo: a?.motivoAnulacion || 'Eliminado desde la app' }).eq('id', ids.mov[m.id]));
   }
 
   // Ajustes
-  await q(sb.from('ajustes').upsert({ user_id: uid_, dias_ingreso: state.diasIngreso,
+  await q(sb.from('ajustes').upsert({ user_id: uid_, dias_ingreso: state.diasIngreso, datos: ajustesExtra(),
     ...(S ? {} : { migrado_local_at: new Date().toISOString() }) }, { onConflict: 'user_id' }));
 
   cloud.snapshot = clone(state);
@@ -216,7 +221,7 @@ async function cloudPush(){
 
 /* ---------- Bajar todo de la nube ---------- */
 async function cloudPull(){
-  const [cuentas, saldos, categorias, sobres, deudas, movs, ajustes] = await Promise.all([
+  const [cuentas, saldos, categorias, sobres, deudas, movs, ajustes, anuladosRows] = await Promise.all([
     q(sb.from('cuentas').select('*').is('archivada_at', null).order('orden')),
     q(sb.from('cuentas_saldo').select('id, saldo')),
     q(sb.from('categorias').select('*').is('archivada_at', null).order('orden')),
@@ -224,6 +229,7 @@ async function cloudPull(){
     q(sb.from('deudas').select('*').neq('estado', 'cancelada').order('created_at')),
     q(sb.from('movimientos').select('*').is('anulado_at', null).eq('historico', false).order('fecha').order('hora').limit(20000)),
     q(sb.from('ajustes').select('*').maybeSingle()),
+    q(sb.from('movimientos').select('*').not('anulado_at', 'is', null).order('anulado_at', { ascending: false }).limit(1000)),
   ]);
   const ids = { cuentas:{}, categorias:{}, sobres:{}, deudas:{}, mov:{} };
   const appId = (r) => r.legacy_id || r.id;
@@ -237,7 +243,8 @@ async function cloudPull(){
   const nombreCat = Object.fromEntries(categorias.map(c => [c.id, c.nombre]));
 
   const nuevo = defaultState();
-  nuevo.cuentas = cuentas.map(r => ({ id: appId(r), nombre: r.nombre, saldo: saldoDe[r.id] ?? Number(r.saldo_inicial) }));
+  nuevo.cuentas = cuentas.map(r => ({ id: appId(r), nombre: r.nombre, saldo: saldoDe[r.id] ?? Number(r.saldo_inicial),
+    ...(r.funcion ? { funcion: r.funcion } : {}) }));
   nuevo.categorias = categorias.filter(r => r.tipo === 'gasto').map(r => ({ id: appId(r), nombre: r.nombre, icon: r.icon }));
   nuevo.categoriasIngreso = categorias.filter(r => r.tipo === 'ingreso').map(r => ({ id: appId(r), nombre: r.nombre, icon: r.icon }));
   nuevo.sobres = sobres.map(r => {
@@ -270,7 +277,14 @@ async function cloudPull(){
       monto: Number(r.monto), descripcion: r.descripcion || '', metodo: r.metodo || '', origen: r.origen,
     };
   });
+  nuevo.anulados = anuladosRows.map(r => ({
+    ...(r.datos?.app || { tipo: r.tipo, fecha: r.fecha, hora: r.hora ? r.hora.slice(0,5) : '', monto: Number(r.monto),
+      descripcion: r.descripcion || '', origen: r.origen, cuentaNombre: nombreCuenta[r.cuenta_id] || '' }),
+    id: r.origen === 'cortly' ? r.id : (r.origen_ref || r.id),
+    anuladoEn: r.anulado_at, motivoAnulacion: r.anulado_motivo || '',
+  }));
   if (ajustes?.dias_ingreso) nuevo.diasIngreso = ajustes.dias_ingreso;
+  AJUSTES_EXTRA.forEach(k => { if (ajustes?.datos && ajustes.datos[k] !== undefined) nuevo[k] = ajustes.datos[k]; });
   return { nuevo, ids };
 }
 
