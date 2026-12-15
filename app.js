@@ -919,6 +919,46 @@ function resetAll(){
   state = defaultState(); save(); renderAll(); toast('Datos borrados');
 }
 
+/* ---------- Exportar / importar ---------- */
+function exportarDatos(){
+  const d = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  const fecha = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const payload = { app: 'sobres', storageKey: STORAGE_KEY, exportadoEn: d.toISOString(), data: state };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `sobres-backup-${fecha}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Datos exportados');
+}
+function datosValidos(d){
+  return d && typeof d === 'object' && !Array.isArray(d) &&
+    ['cuentas','sobres','movimientos'].every(k => Array.isArray(d[k]));
+}
+function importarDatos(input){
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let parsed;
+    try { parsed = JSON.parse(reader.result); }
+    catch(e){ toast('El archivo no es un JSON válido'); return; }
+    // Acepta el formato exportado ({app, data}) o el estado crudo de localStorage
+    const data = (parsed && parsed.app === 'sobres' && parsed.data) ? parsed.data : parsed;
+    if (!datosValidos(data)){ toast('El archivo no tiene datos de Sobres'); return; }
+    const resumen = `${data.cuentas.length} cuentas, ${data.sobres.length} sobres y ${data.movimientos.length} movimientos`;
+    if (!confirm(`¿Importar ${resumen}? Esto reemplaza todos los datos actuales y no se puede deshacer.`)) return;
+    state = Object.assign(defaultState(), data);
+    if (!state.cuentas.length) state.cuentas = defaultState().cuentas;
+    save(); renderAll(); toast('Datos importados');
+  };
+  reader.onerror = () => toast('No se pudo leer el archivo');
+  reader.readAsText(file);
+}
+
 /* ---------- Reordenar con press-and-hold (mouse y touch, vía Pointer Events) ---------- */
 function setupReorder(containerId, itemSelector, idAttr, getArray, onEnterEdit, onChanged){
   const container = document.getElementById(containerId);

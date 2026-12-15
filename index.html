@@ -212,6 +212,11 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   <label>Días con ingresos (para calcular el mínimo diario)</label>
   <div class="day-picker" id="dias-ingreso-picker"></div>
   <p class="helper">Los días que no marques no te van a pedir un mínimo, aunque siempre podés aportar si querés.</p>
+  <label style="margin-top:24px">Copia de seguridad</label>
+  <button class="ghost" style="width:100%" onclick="exportarDatos()">Exportar datos (JSON)</button>
+  <button class="ghost" style="width:100%; margin-top:8px" onclick="document.getElementById('importar-input').click()">Importar datos</button>
+  <input type="file" id="importar-input" accept="application/json,.json" style="display:none" onchange="importarDatos(this)">
+  <p class="helper">Tus datos se guardan solo en este dispositivo. Exportá una copia para no perderlos o para pasarlos a otro dispositivo. Importar reemplaza todo lo que hay ahora.</p>
   <button class="ghost" style="width:100%; margin-top:20px; color:var(--red)" onclick="resetAll()">Borrar todos los datos</button>
 </div>
 
