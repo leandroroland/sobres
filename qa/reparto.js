@@ -32,6 +32,7 @@ const SEED = require('./seed');
   h.note('vivir aprendido: ' + JSON.stringify(await h.ev(() => vivirDelDia())));
   h.note('INV antes: ' + (await h.invariants()).join(' | '));
   await h.snap('reparto-card', true);
+  await h.ev(() => document.querySelectorAll('#home-reparto details.mas').forEach(d => { d.open = true; repartoMasAbierto = true; }));
   await h.fill('#reparto-vivir', 13000); await page.dispatchEvent('#reparto-vivir', 'change'); await page.waitForTimeout(200);
   const plan2 = await h.ev(() => planReparto().lineas.map(l => `${l.nombre}=${l.monto}`).join(', '));
   h.note('con estimado 13000: ' + plan2);

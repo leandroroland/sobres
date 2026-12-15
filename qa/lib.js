@@ -56,7 +56,13 @@ async function start(opts = {}) {
       }, [sel, labelOrValue]);
       if (!ok) throw new Error(`opción "${labelOrValue}" no encontrada en ${sel}`);
     },
-    async click(sel) { await page.click(sel); await page.waitForTimeout(200); },
+    async click(sel) {
+      // Si el botón está en otra pestaña (p. ej. sobres y deudas viven en Plan), ir a esa pestaña primero.
+      const loc = page.locator(sel).first();
+      const pantalla = (await loc.count()) && await loc.evaluate(el => { const sc = el.closest('.screen'); return sc && !sc.classList.contains('active') ? sc.getAttribute('aria-label') : ''; });
+      if (pantalla) await h.tab(pantalla);
+      await page.click(sel); await page.waitForTimeout(200);
+    },
     async setTime(t) { await page.clock.setFixedTime(new Date(t)); },
     async reload() { await page.reload(); await page.waitForTimeout(400); },
     async closeSheets() { await page.evaluate(() => document.querySelectorAll('.sheet-overlay.open').forEach(el => closeSheet(el.id))); await page.waitForTimeout(250); },

@@ -28,7 +28,9 @@ function nowDatetimeLocal(){
 }
 function fmt(n){
   n = n || 0;
-  return '$' + n.toLocaleString('es-AR', {minimumFractionDigits:2, maximumFractionDigits:2});
+  // Pesos enteros: los centavos no cambian ninguna decisión y hacen ruido (los montos guardados no se redondean).
+  const r = Math.round(n);
+  return (r < 0 ? '-$' : '$') + Math.abs(r).toLocaleString('es-AR', {maximumFractionDigits:0});
 }
 // '2026-12-30' -> '30 dic' (con año si no es el actual).
 const MESES_CORTOS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];

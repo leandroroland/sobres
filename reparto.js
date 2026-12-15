@@ -434,11 +434,12 @@ function guardarVivirDiario(){
 }
 
 /* ---------- Pantalla ---------- */
+let repartoMasAbierto = false; // el plegable sigue abierto aunque se vuelva a dibujar
 const NOMBRES_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 function renderReparto(){
   let box = document.getElementById('home-reparto');
   if (!box){
-    const ancla = document.querySelector('#screen-home .seg-control');
+    const ancla = document.getElementById('home-anotar-titulo');
     if (!ancla) return;
     box = document.createElement('section');
     box.id = 'home-reparto';
@@ -464,38 +465,70 @@ function renderReparto(){
   const botonColchon = plan.delColchon > 0 ? `<button class="primary" style="width:100%; margin-top:10px" onclick="repartirHoy()">Usar ${fmt(plan.delColchon)} del colchón para vivir hoy</button>` : '';
   let cuerpo;
   if (plan.ingreso <= 0 && plan.inicial <= 0){
-    cuerpo = `<div class="lbl" style="margin-top:6px">Todavía no entró nada hoy. Cuando entre, te digo cómo repartirlo.${plan.delColchon ? ' Si hoy es flojo, el colchón de vida te cubre.' : ''}</div>` + botonColchon;
+    cuerpo = `<p class="reparto-bajada">Cuando entre plata te digo cómo repartirla.${plan.delColchon ? ' Si hoy es flojo, el colchón de vida te cubre.' : ''}</p>` + botonColchon;
   } else if (plan.inicial <= 0){
-    cuerpo = `<div class="lbl" style="margin-top:6px">${plan.yaRepartido > 0 ? `Ya repartiste lo de hoy (${fmt(plan.yaRepartido)} a sobres).` : 'Lo de hoy ya no está libre en tus cuentas.'} Si entra más, te aviso cómo repartirlo.</div>` + botonColchon;
+    cuerpo = `<p class="reparto-bajada">${plan.yaRepartido > 0 ? `Ya repartiste lo de hoy (${fmt(plan.yaRepartido)} a sobres).` : 'Lo de hoy ya no está libre en tus cuentas.'} Si entra más, te aviso cómo repartirlo.</p>` + botonColchon;
   } else {
     const aSobres = plan.lineas.filter(l => l.sobreId).reduce((a, l) => a + l.monto, 0);
-    cuerpo = plan.lineas.filter(l => l.monto > 0 || l.clave === 'vivir').map(l => `<div class="progress-row">
-        <span>${l.icon ? escHtml(l.icon) + ' ' : ''}${escHtml(l.nombre)}${l.nota ? `<br><small style="color:var(--text-3)">${escHtml(l.nota)}</small>` : ''}</span>
-        <span>${fmt(l.monto)}</span></div>`).join('')
-      + `<div class="progress-row"><span><b>Libre para gastar</b></span><span><b>${fmt(plan.libre)}</b></span></div>`
+    cuerpo = plan.lineas.filter(l => l.monto > 0 || l.clave === 'vivir').map(l => `<div class="r-linea">
+        <span class="r-ic" aria-hidden="true">${l.icon ? escHtml(l.icon) : '•'}</span>
+        <span class="r-txt">${escHtml(l.nombre)}${l.nota ? `<small>${escHtml(l.nota)}</small>` : ''}</span>
+        <span class="r-monto">${fmt(l.monto)}</span></div>`).join('')
+      + `<div class="r-linea r-total"><span class="r-ic" aria-hidden="true"></span><span class="r-txt">Libre para gastar</span><span class="r-monto">${fmt(plan.libre)}</span></div>`
       + `<button class="primary" style="width:100%; margin-top:10px" onclick="repartirHoy()">${aSobres > 0 ? 'Repartir ' + fmt(aSobres) + ' a sobres' + (plan.delColchon ? ' y usar el colchón' : '') : plan.delColchon ? `Usar ${fmt(plan.delColchon)} del colchón para vivir hoy` : 'Listo, queda libre'}</button>`;
   }
-  const faseHtml = `<div class="lbl" style="margin-top:8px"><b>Fase ${fase.n} de 4 · ${escHtml(fase.nombre)}.</b> ${escHtml(fase.meta)}</div>`
-    + (fase.progreso != null ? `<div class="progress" style="margin-top:6px" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(fase.progreso * 100)}"><div class="fill" style="width:${Math.round(Math.min(1, fase.progreso) * 100)}%"></div></div>` : '')
-    + (fase.n >= 3 && !colchon ? `<button style="width:100%; margin-top:8px" onclick="crearColchonVida()">Crear colchón de vida (${fmt(metaColchon())})</button>` : '');
-  box.innerHTML = `<div class="summary-card" style="margin-bottom:10px">
-    <div class="lbl">Reparto de hoy</div>
-    <div class="val" style="color:var(--green)">${plan.ingreso > 0 ? 'Hoy entraron ' + fmt(plan.ingreso) : 'Hoy no entró nada'}</div>
-    ${plan.arrastre > 0 && plan.inicial > 0 ? `<div class="lbl">También reparto ${fmt(plan.arrastre)} que quedaron libres de días anteriores (te dejo un día de vivir).</div>` : ''}
-    <div class="lbl" style="margin-top:2px">${pronostico}</div>
-    ${cuerpo}
-    ${proy ? `<div class="progress-row" style="margin-top:8px"><span>Este mes cerrarías cerca de</span><span><b>${fmt(proy.total)}</b></span></div>
-    <div class="lbl">${fmt(proy.yaEntro)} ya entraron + ${fmt(proy.resto)} esperados${repartoPerfil.crecimientoMensual != null ? ` · venís ${repartoPerfil.crecimientoMensual >= 0 ? 'creciendo' : 'bajando'} ${Math.abs(Math.round(repartoPerfil.crecimientoMensual * 100))}% por mes` : ''}</div>` : ''}
-    ${prec && prec.error != null ? `<div class="lbl" style="margin-top:4px">Últimas 4 semanas: esperaba ${fmt(prec.pred)}, entraron ${fmt(prec.real)} (${Math.round(prec.error * 100)}% de diferencia).</div>` : ''}
-    ${faseHtml}
-    <div class="progress-row" style="margin-top:8px; align-items:center">
-      <label for="reparto-vivir" class="lbl">Para vivir por día de trabajo (tu estimado)</label>
-      <span><input id="reparto-vivir" type="number" inputmode="numeric" min="0" step="500" value="${cfg.vivirDiario || ''}" placeholder="0" style="width:110px" onchange="guardarVivirDiario()"></span>
+  const titulo = plan.ingreso > 0 ? `Hoy entraron ${fmt(plan.ingreso)}`
+    : plan.inicial > 0 ? `Tenés ${fmt(plan.inicial)} libres para repartir`
+    : 'Hoy todavía no entró nada';
+  const bajada = plan.ingreso > 0 && plan.arrastre > 0 && plan.inicial > 0 ? `Más ${fmt(plan.arrastre)} que quedaron libres de días anteriores.`
+    : plan.ingreso <= 0 && plan.inicial > 0 ? 'Quedaron libres de días anteriores. Te dejo un día de vivir y reparto el resto.'
+    : '';
+  const vivirInput = `<div class="reparto-vivir">
+      <label for="reparto-vivir">Para vivir por día de trabajo</label>
+      <input id="reparto-vivir" type="number" inputmode="numeric" min="0" step="500" value="${cfg.vivirDiario || ''}" placeholder="Ej: 16000" onchange="guardarVivirDiario()">
     </div>
-    <div class="lbl">${vd.fuente === 'nada' ? 'Poné un estimado o cargá gastos: con 1 semana de gastos empiezo a calcularlo.'
-      : vd.fuente === 'estimado' ? 'Cuando cargues 1 semana de gastos lo empiezo a ajustar con lo real.'
+    <p class="helper">${vd.fuente === 'nada' ? 'Poné un estimado o cargá gastos: con 1 semana de gastos empiezo a calcularlo.'
+      : vd.fuente === 'estimado' ? 'Es tu estimado. Cuando cargues 1 semana de gastos lo ajusto con lo real.'
       : vd.fuente === 'aprendido' ? `Calculado con tus gastos: ${fmt(vd.monto)} por día de trabajo.`
-      : `Usando ${fmt(vd.monto)}: tu estimado ${fmt(vd.base)} y tus gastos reales ${fmt(vd.real)} (lo real pesa ${Math.round(vd.peso * 100)}%).`}</div>
+      : `Uso ${fmt(vd.monto)}: tu estimado ${fmt(vd.base)} y tus gastos reales ${fmt(vd.real)} (lo real pesa ${Math.round(vd.peso * 100)}%).`}</p>`;
+  const detalle = [
+    `<p>${pronostico}</p>`,
+    proy ? `<div class="progress-row"><span>Este mes cerrarías cerca de</span><span><b>${fmt(proy.total)}</b></span></div>
+      <p>${fmt(proy.yaEntro)} ya entraron + ${fmt(proy.resto)} esperados${repartoPerfil.crecimientoMensual != null ? ` · venís ${repartoPerfil.crecimientoMensual >= 0 ? 'creciendo' : 'bajando'} ${Math.abs(Math.round(repartoPerfil.crecimientoMensual * 100))}% por mes` : ''}.</p>` : '',
+    prec && prec.error != null ? `<p>Últimas 4 semanas: esperaba ${fmt(prec.pred)} y entraron ${fmt(prec.real)} (${Math.round(prec.error * 100)}% de diferencia).</p>` : '',
+    `<p>Orden: primero lo vencido, después lo que vence en 7 días, lo de vivir y el resto según la fase.</p>`,
+    vd.fuente !== 'nada' ? vivirInput : '',
+  ].join('');
+  box.innerHTML = `<div class="card reparto-card">
+    <div class="reparto-head">
+      <span class="eyebrow">Reparto de hoy</span>
+      <button class="fase-chip" onclick="showScreen('screen-plan')" aria-label="Fase ${fase.n} de 4: ${escHtml(fase.nombre)}. Ver el plan">Fase ${fase.n} · ${escHtml(fase.nombre)}</button>
+    </div>
+    <div class="reparto-titulo">${titulo}</div>
+    ${bajada ? `<p class="reparto-bajada">${bajada}</p>` : ''}
+    <div class="reparto-lineas">${cuerpo}</div>
+    ${vd.fuente === 'nada' ? vivirInput : ''}
+    <details class="mas" ${repartoMasAbierto ? 'open' : ''} ontoggle="repartoMasAbierto = this.open">
+      <summary>Cómo lo calculo</summary>
+      <div class="mas-cuerpo">${detalle}</div>
+    </details>
+  </div>`;
+}
+
+/* La fase es el camino largo: vive en Plan, no en el reparto del día. */
+function faseCardHTML(){
+  const plan = planReparto();
+  const fase = plan.fase;
+  const colchon = colchonVida();
+  const pasos = ['Poner al día', 'Cubrir el mes', 'Colchón de vida', 'Reservas y metas'];
+  return `<div class="card camino-card">
+    <div class="reparto-head"><span class="eyebrow">Tu camino</span><span class="eyebrow">Fase ${fase.n} de 4</span></div>
+    <ol class="camino" aria-label="Fases">
+      ${pasos.map((p, i) => `<li class="${i + 1 < fase.n ? 'hecho' : i + 1 === fase.n ? 'actual' : ''}"${i + 1 === fase.n ? ' aria-current="step"' : ''}><span class="dot" aria-hidden="true"></span><span>${p}</span></li>`).join('')}
+    </ol>
+    <p class="camino-meta">${escHtml(fase.meta)}</p>
+    ${fase.progreso != null ? `<div class="progress" role="progressbar" aria-label="Avance de la fase" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(fase.progreso * 100)}"><div class="fill" style="width:${Math.round(Math.min(1, fase.progreso) * 100)}%"></div></div>` : ''}
+    ${fase.n >= 3 && !colchon ? `<button style="width:100%; margin-top:8px" onclick="crearColchonVida()">Crear colchón de vida (${fmt(metaColchon())})</button>` : ''}
   </div>`;
 }
 

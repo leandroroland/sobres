@@ -98,8 +98,8 @@
     return isFinite(n) ? n : 0;
   };
   function pintar(n){
-    const [ent, dec] = fmt(n).split(',');
-    hero.innerHTML = `${ent}<span class="cents">,${dec || '00'}</span>`;
+    const [ent, dec] = fmt(Math.round(n)).split(',');
+    hero.innerHTML = dec ? `${ent}<span class="cents">,${dec}</span>` : ent;
   }
   function actualizarHero(){
     if (!hero) return;
