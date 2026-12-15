@@ -128,13 +128,13 @@ async function cloudPush(){
   for (const [i, c] of state.cuentas.entries()){
     if (!ids.cuentas[c.id]){
       const saldoInicial = Math.round((c.saldo - efectoEnCuenta(state.movimientos, c.id)) * 100) / 100;
-      const row = await q(sb.from('cuentas').upsert({ user_id: uid_, legacy_id: c.id, nombre: c.nombre, orden: i, saldo_inicial: saldoInicial, archivada_at: null },
+      const row = await q(sb.from('cuentas').upsert({ user_id: uid_, legacy_id: c.id, nombre: c.nombre, funcion: c.funcion || null, orden: i, saldo_inicial: saldoInicial, archivada_at: null },
         { onConflict: 'user_id,legacy_id' }).select('id').single());
       ids.cuentas[c.id] = row.id;
     } else {
       const p = cuentasPrev[c.id];
-      if (!p || p.nombre !== c.nombre || p.orden !== i)
-        await q(sb.from('cuentas').update({ nombre: c.nombre, orden: i, archivada_at: null }).eq('id', ids.cuentas[c.id]));
+      if (!p || p.nombre !== c.nombre || p.orden !== i || (p.funcion || null) !== (c.funcion || null))
+        await q(sb.from('cuentas').update({ nombre: c.nombre, funcion: c.funcion || null, orden: i, archivada_at: null }).eq('id', ids.cuentas[c.id]));
     }
   }
   for (const c of antes.cuentas){
@@ -240,7 +240,8 @@ async function cloudPull(){
   const nombreCat = Object.fromEntries(categorias.map(c => [c.id, c.nombre]));
 
   const nuevo = defaultState();
-  nuevo.cuentas = cuentas.map(r => ({ id: appId(r), nombre: r.nombre, saldo: saldoDe[r.id] ?? Number(r.saldo_inicial) }));
+  nuevo.cuentas = cuentas.map(r => ({ id: appId(r), nombre: r.nombre, saldo: saldoDe[r.id] ?? Number(r.saldo_inicial),
+    ...(r.funcion ? { funcion: r.funcion } : {}) }));
   nuevo.categorias = categorias.filter(r => r.tipo === 'gasto').map(r => ({ id: appId(r), nombre: r.nombre, icon: r.icon }));
   nuevo.categoriasIngreso = categorias.filter(r => r.tipo === 'ingreso').map(r => ({ id: appId(r), nombre: r.nombre, icon: r.icon }));
   nuevo.sobres = sobres.map(r => {

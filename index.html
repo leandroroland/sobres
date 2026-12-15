@@ -189,6 +189,7 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   <div id="home-sobres"></div>
 
   <div class="section-title" id="home-deudas-titulo" style="font-size:13px;font-weight:600;color:var(--text-2);margin:20px 0 8px;">Deudas</div>
+  <div id="home-mes-que-viene"></div>
   <div id="home-deudas"></div>
 </div>
 
@@ -304,14 +305,23 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     <datalist id="dd-acreedores">
       <option value="Tarjeta mamá"><option value="Tarjeta hermano"><option value="Go Cuotas">
     </datalist>
+    <label>Fecha de compra (si es con tarjeta)</label>
+    <input id="dd-compra" type="date" onchange="actualizarPreviewTarjeta()">
+    <div style="display:flex; gap:10px">
+      <div style="flex:1"><label>Día de cierre</label><input id="dd-cierre" type="number" min="1" max="31" placeholder="25" oninput="actualizarPreviewTarjeta()"></div>
+      <div style="flex:1"><label>Día de vencimiento</label><input id="dd-dia-vence" type="number" min="1" max="31" placeholder="5" oninput="actualizarPreviewTarjeta()"></div>
+    </div>
+    <label>Monto total de la compra (opcional)</label>
+    <input id="dd-monto-total" type="number" placeholder="150000" oninput="actualizarPreviewTarjeta()">
     <label>Valor de cada cuota</label>
     <input id="dd-cuota" type="number" placeholder="25000">
     <div style="display:flex; gap:10px">
-      <div style="flex:1"><label>Cuotas en total</label><input id="dd-total" type="number" placeholder="6"></div>
+      <div style="flex:1"><label>Cuotas en total</label><input id="dd-total" type="number" placeholder="6" oninput="actualizarPreviewTarjeta()"></div>
       <div style="flex:1"><label>Ya pagadas</label><input id="dd-pagadas" type="number" placeholder="0"></div>
     </div>
     <label>Próximo vencimiento</label>
     <input id="dd-vence" type="date">
+    <p class="helper" id="dd-preview"></p>
     <label>Cuenta donde se guarda la plata de la cuota</label>
     <select id="dd-cuenta"></select>
     <p class="helper">Se crea un sobre mensual con el valor de la cuota, así la app te avisa cuánto guardar cada día. Al pagarlo se descuenta una cuota.</p>
@@ -339,7 +349,13 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     <input id="cu-nombre" placeholder="Ej: Banco, Efectivo">
     <label>Saldo inicial</label>
     <input id="cu-saldo" type="number" placeholder="0">
-    <p class="helper">Se crea como cuenta de ingreso. Si más adelante la vinculás a un sobre, pasa a ser de reserva automáticamente.</p>
+    <label>¿Para qué es?</label>
+    <select id="cu-funcion">
+      <option value="efectivo">Caja / efectivo del local</option>
+      <option value="digital">Banco / billetera (transferencias, QR, débito)</option>
+      <option value="reserva">Reserva (plata comprometida en sobres)</option>
+    </select>
+    <p class="helper">Las cuentas de reserva no cuentan como plata libre. Si vinculás una cuenta a un sobre, pasa a ser de reserva sola.</p>
     <button class="primary" style="width:100%; margin-top:18px;" onclick="crearCuenta()">Crear cuenta</button>
   </div>
 </div>
@@ -473,9 +489,18 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     <h2>Editar cuenta</h2>
     <label>Nombre</label>
     <input id="ec-nombre">
-    <label>Corregir saldo manualmente</label>
+    <label>¿Para qué es?</label>
+    <select id="ec-funcion">
+      <option value="efectivo">Caja / efectivo del local</option>
+      <option value="digital">Banco / billetera (transferencias, QR, débito)</option>
+      <option value="reserva">Reserva (plata comprometida en sobres)</option>
+    </select>
+    <label>Corregir saldo (lo que hay de verdad)</label>
     <input id="ec-saldo" type="number">
-    <p class="helper">Solo tocá el saldo si necesitás corregirlo a mano, no para registrar un ingreso normal.</p>
+    <p class="helper" id="ec-saldo-actual"></p>
+    <label>Motivo de la corrección</label>
+    <input id="ec-motivo" placeholder="Ej: conté la caja y había menos">
+    <p class="helper">La diferencia queda en el Historial como ajuste, con fecha, motivo y saldo de antes y después.</p>
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarEditarCuenta()">Guardar cambios</button>
   </div>
 </div>
@@ -515,6 +540,7 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 <script src="app.js"></script>
 <script src="deudas.js"></script>
 <script src="sobres.js"></script>
+<script src="cuentas.js"></script>
 <script src="cloud.js"></script>
 </body>
 </html>
