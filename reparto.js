@@ -1,7 +1,7 @@
 /* ---------- Reparto inteligente del ingreso del día ----------
  * 1. Pronóstico: cuánto se espera cobrar cada día de la semana, aprendido del historial
  *    (cobros de Cortly, incluidos los históricos, o los ingresos cargados en la app).
- *    Pesa más lo reciente y ajusta por suba de precios (ticket promedio reciente).
+ *    Pesa más lo reciente y la chance de no tener cortes ese día.
  * 2. Cascada: lo que entró hoy se reparte en orden de prioridad, no por porcentajes fijos:
  *    vivir hoy → vencimientos (fijos y cuotas, por fecha) → reservas de operación →
  *    colchón con lo que entró de más → adelantar vencimientos → metas → libre.
@@ -12,11 +12,13 @@
  * Se carga después de los demás módulos de funciones y antes de ui.js.
  */
 const REPARTO_PERFIL_KEY = 'sobres_perfil_ingresos';
-const REPARTO_SEMANAS = 12;          // ventana del pronóstico
-const REPARTO_VIDA_MEDIA = 4;        // semanas: lo de hace 4 semanas pesa la mitad que lo de esta
+let REPARTO_SEMANAS = 12;          // ventana del pronóstico
+let REPARTO_VIDA_MEDIA = 8;          // semanas: lo de hace 8 semanas pesa la mitad que lo de esta
 const REPARTO_COLCHON_PARTE = 0.5;   // del extra sobre lo esperado, cuánto va al colchón
+let REPARTO_TOPE_PRECIO = 1;         // ajuste por suba de precios: apagado, contra el historial real sobreestimaba
 let repartoPerfil = null;
 let repartoCargando = false;
+try { repartoPerfil = JSON.parse(localStorage.getItem(REPARTO_PERFIL_KEY) || 'null'); } catch { repartoPerfil = null; }
 
 /* ---------- Pronóstico ---------- */
 function repartoConfig(){ return state.reparto || (state.reparto = { vivirDiario: 0 }); }
@@ -28,12 +30,12 @@ function calcularPerfilIngresos(dias, hoyStr){
   const ventana = dias.filter(d => d.fecha >= desde && d.fecha < hoy && d.total > 0);
   const porFecha = new Map(ventana.map(d => [d.fecha, d]));
   const dows = Array.from({ length: 7 }, () => ({ sumaPeso: 0, sumaMonto: 0, trabajados: 0, posibles: 0, montos: [] }));
-  // Días posibles: cada fecha de la ventana que es día de ingreso (o que tuvo cobros aunque no lo sea).
+  // Cada fecha de la ventana cuenta como posible, salvo los días sin ingreso marcados a propósito
+  // (vacaciones, feriados): así un domingo que trabajás de vez en cuando pesa poco.
   for (let f = desde; f < hoy; f = addDaysStr(f, 1)){
     const dow = new Date(f + 'T00:00:00').getDay();
     const d = porFecha.get(f);
-    const esDia = state.diasIngreso.includes(dow) && !(state.diasSinIngreso || []).includes(f);
-    if (!esDia && !d) continue;
+    if (!d && (state.diasSinIngreso || []).includes(f)) continue;
     const peso = Math.pow(0.5, diffDays(f, hoy) / (7 * REPARTO_VIDA_MEDIA));
     const b = dows[dow];
     b.posibles += peso;
@@ -46,7 +48,7 @@ function calcularPerfilIngresos(dias, hoyStr){
   const ticket = arr => { const c = arr.reduce((a, d) => a + (d.cortes || 1), 0); return c ? arr.reduce((a, d) => a + d.total, 0) / c : 0; };
   const recientes = ventana.filter(d => d.fecha >= addDaysStr(hoy, -14));
   const tVentana = ticket(ventana), tReciente = ticket(recientes);
-  const factorPrecio = (recientes.length >= 3 && tVentana > 0) ? Math.min(1.25, Math.max(1, tReciente / tVentana)) : 1;
+  const factorPrecio = (recientes.length >= 3 && tVentana > 0) ? Math.min(REPARTO_TOPE_PRECIO, Math.max(1, tReciente / tVentana)) : 1;
   const porDia = dows.map((b, dow) => {
     const promedio = b.sumaPeso ? b.sumaMonto / b.sumaPeso : promGeneral;
     const probTrabajo = b.posibles ? b.trabajados / b.posibles : (state.diasIngreso.includes(dow) ? 0.8 : 0);
@@ -70,6 +72,56 @@ function calcularPerfilIngresos(dias, hoyStr){
   }
   return { calculadoEl: hoy, diasUsados: ventana.length, factorPrecio, crecimientoMensual, porDia,
     mesPromedio: lista.length ? Math.round(lista.slice(-6).reduce((a, b) => a + b, 0) / Math.min(6, lista.length)) : null };
+}
+
+// Qué tan bien le pega: pronóstico armado hace 4 semanas contra lo que entró de verdad en esas 4 semanas.
+function evaluarPronostico(dias, hoy){
+  const desde = addDaysStr(hoy, -28);
+  if (!dias.some(d => d.fecha < addDaysStr(desde, -28))) return { precision: null };
+  const viejo = calcularPerfilIngresos(dias, desde);
+  let pred = 0, real = 0;
+  for (let f = desde; f < hoy; f = addDaysStr(f, 1)){
+    pred += viejo.porDia[new Date(f + 'T00:00:00').getDay()].esperado;
+  }
+  for (const d of dias) if (d.fecha >= desde && d.fecha < hoy) real += d.total;
+  return { precision: { pred: Math.round(pred), real: Math.round(real), error: real ? Math.abs(pred - real) / real : null } };
+}
+
+// Proyección del mes: lo que ya entró + lo que se espera los días de trabajo que quedan.
+function proyeccionMes(){
+  if (!repartoPerfil || !repartoPerfil.diasUsados) return null;
+  const hoy = todayStr();
+  const fin = addDaysStr(addMonthsClamped(hoy.slice(0, 7) + '-01', 1, 1), -1);
+  const ingresoHoy = ingresoDeHoy(hoy);
+  let resto = 0;
+  for (let f = addDaysStr(hoy, ingresoHoy > 0 ? 1 : 0); f <= fin; f = addDaysStr(f, 1)){
+    if (!(state.diasSinIngreso || []).includes(f)) resto += repartoPerfil.porDia[new Date(f + 'T00:00:00').getDay()].esperado;
+  }
+  const yaEntro = (repartoPerfil.mesHastaAyer || 0) + ingresoHoy;
+  return { yaEntro, resto: Math.round(resto), total: Math.round(yaEntro + resto) };
+}
+
+/* ---------- Piso para vivir aprendido de tus gastos ----------
+ * Gastos del día a día de las últimas 4 semanas (sin los que salen de un sobre o de una deuda),
+ * divididos por los días de trabajo de ese período. Necesita 2 semanas de gastos cargados.
+ */
+function vivirSugerido(){
+  const hoy = todayStr(), desde = addDaysStr(hoy, -28);
+  const gastos = state.movimientos.filter(m => m.tipo === 'gasto' && !m.anulado && !m.sobreId && !m.deudaId && m.fecha < hoy);
+  if (!gastos.length) return null;
+  const primero = gastos.reduce((a, m) => m.fecha < a ? m.fecha : a, hoy);
+  if (diffDays(primero, hoy) < 14) return null;
+  const inicio = primero > desde ? primero : desde;
+  const total = gastos.filter(m => m.fecha >= inicio).reduce((a, m) => a + m.monto, 0);
+  const dias = incomeDaysList(inicio, addDaysStr(hoy, -1)).length;
+  return dias ? Math.round(total / dias / 500) * 500 : null;
+}
+function vivirDelDia(){
+  const cfg = repartoConfig();
+  if (cfg.vivirManual) return { monto: cfg.vivirDiario || 0, fuente: 'manual' };
+  const sug = vivirSugerido();
+  if (sug) return { monto: sug, fuente: 'aprendido' };
+  return { monto: cfg.vivirDiario || 0, fuente: 'manual' };
 }
 
 function diasDesdeMovimientos(){
@@ -99,7 +151,8 @@ async function cargarPerfilIngresos(forzar){
     repartoCargando = false;
   }
   if (!dias) dias = diasDesdeMovimientos();
-  repartoPerfil = { ...calcularPerfilIngresos(dias, hoy), fuente };
+  repartoPerfil = { ...calcularPerfilIngresos(dias, hoy), fuente, ...evaluarPronostico(dias, hoy) };
+  repartoPerfil.mesHastaAyer = dias.filter(d => d.fecha >= hoy.slice(0, 7) + '-01' && d.fecha < hoy).reduce((a, d) => a + d.total, 0);
   try { localStorage.setItem(REPARTO_PERFIL_KEY, JSON.stringify(repartoPerfil)); } catch {}
   return repartoPerfil;
 }
@@ -110,19 +163,40 @@ function esperadoEnFecha(fecha){
   return p && p.esperado > 0 ? p.esperado : 1; // sin historial: todos los días pesan igual
 }
 
+/* ---------- Mínimo de hoy pesado por día de la semana ----------
+ * Reemplaza el mínimo parejo: lo que falta × (lo que se espera cobrar hoy / lo que se espera en los
+ * días de trabajo que quedan). Así un sábado pide más y un martes menos, y el total igual cierra a tiempo.
+ * Se aplica a las tarjetas, a "Guardar hoy" y al reparto. Sin historial queda el cálculo parejo.
+ */
+function parteDeHoy(hoy, hasta){
+  const dias = incomeDaysList(hoy, hasta);
+  if (!dias.includes(hoy)) return null;
+  const total = dias.reduce((a, f) => a + esperadoEnFecha(f), 0);
+  return { parte: total > 0 ? esperadoEnFecha(hoy) / total : 1 / dias.length, dias: dias.length };
+}
+const sobreCalcReparto = sobreCalc;
+sobreCalc = function(sobre){
+  const c = sobreCalcReparto(sobre);
+  if (!repartoPerfil || !repartoPerfil.diasUsados || c.vencido || !(c.minimoHoy > 0) || !sobre.fechaObjetivo) return c;
+  const hoy = todayStr();
+  const p = parteDeHoy(hoy, sobre.fechaObjetivo);
+  if (!p || p.dias < 2) return c;
+  const ap = c.aportadoHoy != null ? c.aportadoHoy : aportadoHoy(sobre.id);
+  const faltabaAlEmpezar = c.faltante + ap;
+  const parejo = faltabaAlEmpezar / p.dias;
+  c.minimoHoy = Math.min(Math.ceil(faltabaAlEmpezar * p.parte - 0.005), Math.ceil(faltabaAlEmpezar));
+  c.cubiertoHoy = c.minimoHoy > 0 && ap >= c.minimoHoy - 0.01;
+  // El aviso de "el mínimo subió por días sin aportar" compara contra el ritmo de hoy, no contra el parejo.
+  if (c.ritmoParejo && parejo > 0) c.ritmoParejo = Math.ceil(c.ritmoParejo * (faltabaAlEmpezar * p.parte) / parejo);
+  return c;
+};
+
 /* ---------- Cascada ---------- */
-// Lo que le toca hoy a un sobre: lo que le falta × (peso de hoy / suma de pesos de los días de trabajo que quedan).
 function pedidoPonderado(sobre, hoy){
   const c = sobreCalc(sobre);
-  const faltabaAlEmpezar = Math.max(0, sobre.monto - (sobre.guardado - aportadoHoy(sobre.id)));
-  if (faltabaAlEmpezar <= 0) return { pedido: 0, c };
+  if (c.faltante <= 0) return { pedido: 0, c };
   if (c.vencido || !sobre.fechaObjetivo || sobre.fechaObjetivo < hoy) return { pedido: c.faltante, c, urgente: true };
-  const dias = incomeDaysList(hoy, sobre.fechaObjetivo);
-  if (!dias.includes(hoy)) return { pedido: 0, c };
-  const total = dias.reduce((a, f) => a + esperadoEnFecha(f), 0);
-  const parte = total > 0 ? esperadoEnFecha(hoy) / total : 1;
-  const objetivo = Math.min(faltabaAlEmpezar, Math.ceil(faltabaAlEmpezar * parte - 0.005));
-  return { pedido: Math.max(0, objetivo - aportadoHoy(sobre.id)), c };
+  return { pedido: Math.max(0, Math.ceil((c.minimoHoy || 0) - aportadoHoy(sobre.id) - 0.005)), c };
 }
 
 function ingresoDeHoy(hoy){
@@ -146,14 +220,18 @@ function planReparto(){
   const porFecha = (a, b) => (a.fechaObjetivo || '9999').localeCompare(b.fechaObjetivo || '9999');
 
   // 1. Vivir hoy: se aparta (queda libre en tu cuenta, no va a un sobre).
-  const vivir = tomar(Math.max(0, (cfg.vivirDiario || 0) - Math.max(gastadoHoy(hoy), previo.vivir || 0)));
-  if (cfg.vivirDiario) lineas.push({ clave: 'vivir', nombre: 'Para vivir hoy', monto: vivir, nota: `piso de ${fmt(cfg.vivirDiario)} por día` });
+  const vd = vivirDelDia();
+  const vivir = tomar(Math.max(0, vd.monto - Math.max(gastadoHoy(hoy), previo.vivir || 0)));
+  if (vd.monto) lineas.push({ clave: 'vivir', nombre: 'Para vivir hoy', monto: vivir, nota: vd.fuente === 'aprendido' ? `${fmt(vd.monto)} por día, aprendido de tus gastos` : `piso de ${fmt(vd.monto)} por día` });
 
   // 2 y 3. Vencimientos (fijos y cuotas) y reservas de operación, por fecha.
   const aportes = new Map();
   const sumar = (s, monto, nota) => { if (monto <= 0) return; const l = aportes.get(s.id) || { sobre: s, monto: 0, notas: [] }; l.monto += monto; if (nota) l.notas.push(nota); aportes.set(s.id, l); };
+  // Primero lo vencido (ej. internet cortado o por cortarse): se cubre entero apenas se pueda.
+  const vencidos = activos.filter(x => sobreTipo(x) !== 'meta' && sobreTipo(x) !== 'respaldo' && x.fechaObjetivo && x.fechaObjetivo < hoy && sobreCalc(x).faltante > 0).sort(porFecha);
+  for (const s of vencidos) sumar(s, tomar(sobreCalc(s).faltante), 'vencido: pagalo cuanto antes');
   for (const tipo of ['fijo', 'operacion']){
-    for (const s of activos.filter(x => sobreTipo(x) === tipo).sort(porFecha)){
+    for (const s of activos.filter(x => sobreTipo(x) === tipo && !vencidos.includes(x)).sort(porFecha)){
       const { pedido, c, urgente } = pedidoPonderado(s, hoy);
       sumar(s, tomar(pedido), urgente ? 'vencido' : (c.diasRestantes ? `vence en ${c.diasRestantes} día${c.diasRestantes === 1 ? '' : 's'} de trabajo` : ''));
     }
@@ -163,10 +241,11 @@ function planReparto(){
   const extra = esperadoHoy ? Math.max(0, ingreso - esperadoHoy) - Math.max(0, previo.ingreso - esperadoHoy) : 0;
   const respaldo = activos.find(x => sobreTipo(x) === 'respaldo');
   let sinColchon = false;
-  if (extra > 0){
-    if (respaldo) sumar(respaldo, tomar(extra * REPARTO_COLCHON_PARTE), 'día mejor que lo normal');
-    else sinColchon = true;
-  }
+  if (respaldo){
+    const base = pedidoPonderado(respaldo, hoy).pedido;
+    const conExtra = extra * REPARTO_COLCHON_PARTE;
+    sumar(respaldo, tomar(Math.max(base, conExtra)), conExtra > base ? 'día mejor que lo normal' : 'colchón');
+  } else if (extra > 0) sinColchon = true;
   // 5. Adelantar vencimientos de los próximos 14 días con el otro pedazo del extra.
   let paraAdelantar = Math.min(resto, Math.floor(extra * (1 - REPARTO_COLCHON_PARTE)));
   for (const s of activos.filter(x => sobreTipo(x) === 'fijo' && x.fechaObjetivo && x.fechaObjetivo <= addDaysStr(hoy, 14)).sort(porFecha)){
@@ -241,8 +320,9 @@ function repartirHoy(){
 function guardarVivirDiario(){
   const v = Math.max(0, Math.round(Number(document.getElementById('reparto-vivir').value) || 0));
   repartoConfig().vivirDiario = v;
+  repartoConfig().vivirManual = v > 0; // en 0 vuelve a aprender de tus gastos
   save(); renderAll();
-  toast(v ? `Para vivir: ${fmt(v)} por día` : 'Sin piso para vivir');
+  toast(v ? `Para vivir: ${fmt(v)} por día` : 'Se va a calcular con tus gastos');
 }
 
 /* ---------- Pantalla ---------- */
@@ -269,6 +349,9 @@ function renderReparto(){
     ? `Un ${NOMBRES_DIA[pd.dow]} normal cobrás ${fmt(pd.promedio)}; uno flojo, ${fmt(pd.diaFlojo)}.`
     : 'Cuando haya historial de cobros te muestro cuánto se espera hoy.';
   const fase = plan.fase;
+  const proy = proyeccionMes();
+  const prec = repartoPerfil && repartoPerfil.precision;
+  const vd = vivirDelDia();
   let cuerpo;
   if (plan.ingreso <= 0){
     cuerpo = `<div class="lbl" style="margin-top:6px">Todavía no entró nada hoy. Cuando entre, te digo cómo repartirlo.</div>`;
@@ -287,11 +370,15 @@ function renderReparto(){
     <div class="val" style="color:var(--green)">${plan.ingreso > 0 ? 'Hoy entraron ' + fmt(plan.ingreso) : 'Hoy no entró nada'}</div>
     <div class="lbl" style="margin-top:2px">${pronostico}</div>
     ${cuerpo}
+    ${proy ? `<div class="progress-row" style="margin-top:8px"><span>Este mes cerrarías cerca de</span><span><b>${fmt(proy.total)}</b></span></div>
+    <div class="lbl">${fmt(proy.yaEntro)} ya entraron + ${fmt(proy.resto)} esperados${repartoPerfil.crecimientoMensual != null ? ` · venís ${repartoPerfil.crecimientoMensual >= 0 ? 'creciendo' : 'bajando'} ${Math.abs(Math.round(repartoPerfil.crecimientoMensual * 100))}% por mes` : ''}</div>` : ''}
+    ${prec && prec.error != null ? `<div class="lbl" style="margin-top:4px">Últimas 4 semanas: esperaba ${fmt(prec.pred)}, entraron ${fmt(prec.real)} (${Math.round(prec.error * 100)}% de diferencia).</div>` : ''}
     <div class="lbl" style="margin-top:8px">${escHtml(fase.meta)}</div>
     <div class="progress-row" style="margin-top:8px; align-items:center">
       <label for="reparto-vivir" class="lbl">Para vivir por día</label>
-      <span><input id="reparto-vivir" type="number" inputmode="numeric" min="0" step="500" value="${cfg.vivirDiario || ''}" placeholder="0" style="width:110px" onchange="guardarVivirDiario()"></span>
+      <span><input id="reparto-vivir" type="number" inputmode="numeric" min="0" step="500" value="${cfg.vivirManual ? (cfg.vivirDiario || '') : ''}" placeholder="${vd.fuente === 'aprendido' ? vd.monto : 'auto'}" style="width:110px" onchange="guardarVivirDiario()"></span>
     </div>
+    <div class="lbl">${cfg.vivirManual ? 'Dejalo vacío para que lo calcule con tus gastos.' : (vd.fuente === 'aprendido' ? `Calculado con tus gastos de las últimas 4 semanas: ${fmt(vd.monto)} por día de trabajo.` : 'Con 2 semanas de gastos cargados lo calculo solo.')}</div>
   </div>`;
 }
 
