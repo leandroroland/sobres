@@ -31,6 +31,7 @@ function renderHomePlanResumen(){
   if (!box) return;
   const e = estadoSobres();
   if (!e.total){
+    if (document.querySelector('#home-empezar .empezar-card')){ box.innerHTML = ''; return; } // ya está en primeros pasos
     box.innerHTML = `<button class="card link-card" onclick="openAddMenu()">
       <span class="link-txt"><b>Armá tu primer sobre</b><small>Alquiler, cuotas, nafta: te digo cuánto guardar cada día.</small></span>
       <svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></button>`;
@@ -83,7 +84,7 @@ function renderUltimos(){
   const salio = hoyMovs.filter(m => m.tipo === 'gasto' || m.tipo === 'pago_sobre').reduce((a, m) => a + m.monto, 0);
   box.innerHTML = `<h2 class="section-title">Últimos movimientos <button class="link-btn" onclick="showScreen('screen-historial')">Ver todo</button></h2>
   <div class="card ultimos-card">
-    <div class="hoy-resumen"><span>Hoy</span><span><b style="color:var(--green)">+${fmt(entro).slice(1)}</b> · <b style="color:var(--red)">-${fmt(salio).slice(1)}</b></span></div>
+    <div class="hoy-resumen"><span>Hoy</span><span>${[entro ? `entró <b style="color:var(--green)">${fmt(entro)}</b>` : '', salio ? `salió <b style="color:var(--red)">${fmt(salio)}</b>` : ''].filter(Boolean).join(' · ') || 'nada anotado todavía'}</span></div>
     ${ult.map(m => movRowHTML(m)).join('')}
   </div>`;
 }
@@ -147,3 +148,72 @@ if (typeof setCloudStatus === 'function'){
 const renderAllTop = renderAll;
 renderAll = function(){ renderAllTop(); renderHomeTop(); };
 renderHomeTop();
+
+/* ---------- Anotar: "Deshacer" en el aviso y la fila nueva resaltada ---------- */
+let recienAnotado = null;
+function marcarRecien(){
+  if (!recienAnotado) return;
+  const b = document.querySelector(`#home-ultimos [onclick*="'${recienAnotado}'"]`);
+  const fila = b && b.closest('.list-row');
+  if (fila) fila.classList.add('recien');
+  recienAnotado = null;
+}
+['kpConfirm', 'confirmarGasto', 'confirmarIngresoCuenta'].forEach(nombre => {
+  const base = window[nombre];
+  if (typeof base !== 'function') return;
+  window[nombre] = function(){
+    const antes = new Set(state.movimientos.map(m => m.id));
+    const r = base.apply(this, arguments);
+    const nuevo = state.movimientos.filter(m => !antes.has(m.id) && (m.tipo === 'gasto' || m.tipo === 'ingreso')).pop();
+    if (nuevo){
+      recienAnotado = nuevo.id; renderUltimos(); marcarRecien();
+      toast(`${nuevo.tipo === 'gasto' ? 'Gasto' : 'Ingreso'} de ${fmt(nuevo.monto)} anotado`, { label: 'Deshacer', fn: () => {
+        if (!state.movimientos.some(m => m.id === nuevo.id)) return;
+        revertirYAnular(nuevo.id, 'Deshecho al anotar');
+        save(); renderAll(); toast('Listo, no quedó anotado');
+      } });
+    }
+    return r;
+  };
+});
+
+/* ---------- Primeros pasos: la app vacía dice qué hacer, en orden ---------- */
+function renderEmpezar(){
+  const box = document.getElementById('home-empezar');
+  if (!box) return;
+  const logueado = typeof cloudUser !== 'undefined' && cloudUser;
+  const pasos = [
+    { ok: state.cuentas.length > 0, txt: 'Sumá tus cuentas', sub: 'Efectivo, Mercado Pago, banco: con el saldo de hoy', fn: "showScreen('screen-cuentas'); openSheet('sheet-cuenta')" },
+    { ok: state.categorias.length > 0, txt: 'Creá tus categorías de gasto', sub: 'Súper, kiosco, nafta: las que usás todos los días', fn: "abrirNuevaCategoria('gasto')" },
+    { ok: state.sobres.some(x => x.estado === 'activo') || (state.deudas || []).length > 0, txt: 'Armá tu primer sobre o deuda', sub: 'Alquiler, internet, cuotas: te digo cuánto guardar por día', fn: 'abrirNuevoSobre()' },
+    { ok: !!logueado, txt: 'Conectá tu cuenta online', sub: 'Guarda todo en la nube y trae tus cobros de Cortly', fn: "showScreen('screen-ajustes')" },
+  ];
+  if (pasos.slice(0, 3).every(p => p.ok)){ box.innerHTML = ''; return; }
+  const hechos = pasos.filter(p => p.ok).length;
+  box.innerHTML = `<div class="card empezar-card">
+    <div class="reparto-head"><span class="eyebrow">Primeros pasos</span><span class="eyebrow">${hechos} de ${pasos.length}</span></div>
+    <ol class="pasos">${pasos.map(p => `<li class="${p.ok ? 'hecho' : ''}">
+      <button onclick="${p.fn}" ${p.ok ? 'disabled' : ''}>
+        <span class="paso-check" aria-hidden="true">${p.ok ? '✓' : ''}</span>
+        <span class="paso-txt">${p.txt}<small>${p.sub}</small></span>
+      </button></li>`).join('')}</ol>
+  </div>`;
+}
+const renderHomeEmpezar = renderHome;
+renderHome = function(){
+  renderHomeEmpezar();
+  renderEmpezar();
+  renderHomePlanResumen();
+  // Sin categorías: el lugar vacío ya es el botón para crear la primera.
+  const grid = document.getElementById('home-categorias');
+  const vacio = grid && grid.querySelector('.empty');
+  if (vacio) vacio.outerHTML = `<button class="empty empty-btn" style="grid-column:1/-1" onclick="abrirNuevaCategoria('${catTab}')">+ Crear categoría de ${catTab === 'gasto' ? 'gasto' : 'ingreso'}</button>`;
+};
+renderHome();
+
+/* Al abrir una hoja (p. ej. el teclado para anotar otro) el aviso se va: no tapa los botones. */
+const openSheetPulido = openSheet;
+openSheet = function(){
+  document.getElementById('toast')?.classList.remove('show');
+  return openSheetPulido.apply(this, arguments);
+};

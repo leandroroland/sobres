@@ -748,3 +748,28 @@ details.mas[open] > summary::after{ transform:rotate(-135deg) translate(-2px,-2p
 #home-anotar-titulo{ margin-top:var(--s5) !important; }
 #home-avisos:not(:empty){ margin-top:var(--s5); }
 #home-reparto{ margin-top:var(--s5); }
+
+/* ---------- 24. Vuelta 5: anotar con deshacer, panel del día compacto ---------- */
+.toast.con-accion.show{ pointer-events:auto; }
+.toast.con-accion{ display:flex; align-items:center; gap:var(--s3); padding:6px 6px 6px 18px; text-align:left; white-space:nowrap; }
+.toast-accion{ min-height:36px; padding:6px 14px; border-radius:var(--r-pill); border:none; background:color-mix(in oklch, var(--bg) 18%, transparent); color:var(--bg); font-weight:var(--fw-semi); font-size:var(--fs-sm); }
+.list-row.recien{ animation:recien 1.6s var(--ease-out); border-radius:var(--r-xs); }
+@keyframes recien{ 0%,30%{ background:var(--accent-bg); } 100%{ background:transparent; } }
+@media (prefers-reduced-motion: reduce){ .list-row.recien{ animation:none; background:var(--accent-bg); } }
+/* El panel del día ocupa menos: anotar es lo principal */
+.hero{ padding:var(--s6) var(--s5) var(--s4); }
+.hero-amt{ font-size:38px; }
+.hero-stats{ margin-top:var(--s3) !important; padding-top:var(--s3) !important; }
+
+/* ---------- 25. Vuelta 6: primeros pasos y estados vacíos ---------- */
+.empezar-card{ margin-top:var(--s3); }
+.pasos{ list-style:none; margin:var(--s2) 0 0; padding:0; }
+.pasos li + li{ border-top:1px solid var(--border); }
+.pasos button{ display:flex; align-items:center; justify-content:flex-start; gap:var(--s3); width:100%; min-height:56px; padding:var(--s2) 0; background:none; border:none; text-align:left; font:inherit; color:inherit; }
+.pasos button:disabled{ opacity:1; cursor:default; }
+.paso-check{ flex-shrink:0; width:24px; height:24px; border-radius:50%; border:2px solid var(--border-strong); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:var(--fw-bold); }
+.pasos li.hecho .paso-check{ background:var(--green); border-color:var(--green); color:var(--surface); }
+.pasos li.hecho .paso-txt{ color:var(--text-3); text-decoration:line-through; }
+.paso-txt{ font-size:var(--fs-sm); font-weight:var(--fw-semi); }
+.paso-txt small{ display:block; font-size:var(--fs-xs); font-weight:var(--fw-regular); color:var(--text-3); text-decoration:none; }
+.empty-btn{ width:100%; font:inherit; font-size:var(--fs-sm); font-weight:var(--fw-semi); color:var(--accent); background:transparent; cursor:pointer; padding:var(--s6) var(--s5); }

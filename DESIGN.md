@@ -40,7 +40,9 @@ Botón (`primary`, `ghost`, normal), input/select, chip, tarjeta (`.card`, `.sob
 Hojas con `role="dialog"`, foco al abrir y vuelta al cerrar, fondo `inert`. Pestañas con `aria-current`, aviso con `role="status"`, zoom habilitado, foco visible con anillo índigo.
 
 ## Dónde va cada cosa (revisión UX, dic 2026)
-- **Inicio** = lo del día, en este orden: fecha y estado de la nube → “Podés gastar hoy” (y cuánto queda si repartís lo sugerido) → “Para pagar ya / Vence pronto” → Reparto de hoy → Anotar (fichas de 3 por fila) → Este mes → resumen de Sobres que lleva a Plan.
+- **Inicio** = anotar. En este orden: fecha y estado de la nube → “Podés gastar hoy” (compacto) → Primeros pasos (solo si falta configurar) → **Anotar** (Gastos/Ingresos, fichas de 3 por fila) → “Para pagar ya / Vence pronto” → Reparto de hoy en una línea con su botón (el detalle se abre en una hoja) → Últimos movimientos (lo de hoy y los 3 últimos) → resumen de Sobres que lleva a Plan.
+- Después de anotar: aviso con **Deshacer** (5 s; anula con motivo “Deshecho al anotar”) y la fila nueva resaltada en Últimos.
+- **Este mes** vive en Historial, que abre en el mes con Entró / Salió / Neto.
 - **Plan** = lo que se planifica: Tu camino (fases 1–4), En sobres / Falta juntar / Deudas, sobres por tipo, deudas, cómo viene el mes.
 - **Historial**: el período siempre a la vista; Filtros y Exportar plegados; totales Entró / Salió / Neto; cada fila con el ícono de su categoría o sobre.
 - **Cuentas**: total arriba (para usar vs. en sobres), agrupadas en Para el día y Reservas.
