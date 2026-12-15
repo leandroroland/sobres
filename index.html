@@ -180,7 +180,7 @@
     <label>Ícono</label>
     <div class="icon-picker" id="sb-icons"></div>
     <label>Monto objetivo</label>
-    <input id="sb-monto" type="number" placeholder="100000">
+    <input id="sb-monto" type="number" placeholder="Ej: 300000">
     <label>Fecha en que necesitás tener el dinero listo</label>
     <input id="sb-fecha-objetivo" type="date">
     <label>Vencimiento de pago</label>
@@ -216,15 +216,15 @@
     <label>Fecha de compra (si es con tarjeta)</label>
     <input id="dd-compra" type="date" onchange="actualizarPreviewTarjeta()">
     <div style="display:flex; gap:10px">
-      <div style="flex:1"><label>Día de cierre</label><input id="dd-cierre" type="number" min="1" max="31" placeholder="25" oninput="actualizarPreviewTarjeta()"></div>
-      <div style="flex:1"><label>Día de vencimiento</label><input id="dd-dia-vence" type="number" min="1" max="31" placeholder="5" oninput="actualizarPreviewTarjeta()"></div>
+      <div style="flex:1"><label>Día de cierre</label><input id="dd-cierre" type="number" min="1" max="31" placeholder="Ej: 25" oninput="actualizarPreviewTarjeta()"></div>
+      <div style="flex:1"><label>Día de vencimiento</label><input id="dd-dia-vence" type="number" min="1" max="31" placeholder="Ej: 5" oninput="actualizarPreviewTarjeta()"></div>
     </div>
     <label>Monto total de la compra (opcional)</label>
-    <input id="dd-monto-total" type="number" placeholder="150000" oninput="actualizarPreviewTarjeta()">
+    <input id="dd-monto-total" type="number" placeholder="Ej: 150000" oninput="actualizarPreviewTarjeta()">
     <label>Valor de cada cuota</label>
-    <input id="dd-cuota" type="number" placeholder="25000">
+    <input id="dd-cuota" type="number" placeholder="Ej: 25000">
     <div style="display:flex; gap:10px">
-      <div style="flex:1"><label>Cuotas en total</label><input id="dd-total" type="number" placeholder="6" oninput="actualizarPreviewTarjeta()"></div>
+      <div style="flex:1"><label>Cuotas en total</label><input id="dd-total" type="number" placeholder="Ej: 6" oninput="actualizarPreviewTarjeta()"></div>
       <div style="flex:1"><label>Ya pagadas</label><input id="dd-pagadas" type="number" placeholder="0"></div>
     </div>
     <label>Próximo vencimiento</label>

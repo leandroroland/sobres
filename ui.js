@@ -43,6 +43,13 @@
   const obs = new MutationObserver(syncHojas);
   document.querySelectorAll('.sheet-overlay').forEach(ov => obs.observe(ov, { attributes: true, attributeFilter: ['class'] }));
 
+  /* ---------- Etiquetas: cada <label> apunta a su campo (lectores de pantalla y tocar la etiqueta) ---------- */
+  document.querySelectorAll('label:not([for])').forEach(lab => {
+    let el = lab.nextElementSibling;
+    while (el && !el.matches('input, select, textarea') && !el.matches('label')) el = el.nextElementSibling;
+    if (el && el.id && el.matches('input, select, textarea')) lab.htmlFor = el.id;
+  });
+
   /* ---------- Cambio de pantalla con View Transitions ---------- */
   function marcarTabs(id){
     document.querySelectorAll('.tab').forEach(t => {

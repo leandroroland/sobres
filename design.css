@@ -588,3 +588,7 @@ button[aria-label="Opciones del sobre"]{
 /* Cuota del mes dentro de la tarjeta de deuda */
 .cuota-mes{ margin-top:var(--s3); padding-top:var(--s3); border-top:1px solid var(--border); }
 .cuota-mes .progress{ margin:6px 0 0; }
+
+/* Montos del resumen: se achican para entrar enteros en pantallas angostas en vez de cortarse con "…" */
+.summary-row .summary-card{ container-type:inline-size; }
+.summary-row .summary-card .val{ font-size:min(var(--fs-xl), 15cqi); }

@@ -335,7 +335,6 @@ function renderMetricas(){
   </div>
   <div class="summary-card" style="margin-bottom:10px">
     <div class="lbl">Ritmo del mes</div>
-    <div class="progress-row" style="margin-top:6px"><span>Ingresos ${fmt(m.ingMes)}</span><span>Gastos y pagos ${fmt(m.gasMes)}</span></div>
     <div class="progress-row"><span>Neto ${fmt(m.ingMes - m.gasMes)}</span><span>Promedio por día trabajado ${fmt(m.promedioDiario)}</span></div>
     <div class="progress-row"><span>Sobres que vencen este mes: ${fmt(m.guardadoMes)} de ${fmt(m.metaMes)}</span><span>${pct}</span></div>
     <div class="lbl" style="margin-top:4px">${m.diasTrabajados} día${m.diasTrabajados === 1 ? '' : 's'} de trabajo hechos · quedan ${m.diasQuedan} este mes</div>

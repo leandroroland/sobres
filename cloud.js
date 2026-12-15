@@ -431,8 +431,8 @@ async function renderCloud(){
   if (!cloudUser){
     box.innerHTML = `
       <p class="helper">Guardá todo en la nube para no perder nada y recibir automáticamente los cobros de Cortly.</p>
-      <label>Mail</label><input id="cl-email" type="email" autocomplete="email">
-      <label>Contraseña</label><input id="cl-pass" type="password" autocomplete="current-password">
+      <label for="cl-email">Mail</label><input id="cl-email" type="email" autocomplete="email">
+      <label for="cl-pass">Contraseña</label><input id="cl-pass" type="password" autocomplete="current-password">
       <div style="display:flex; gap:8px; margin-top:14px">
         <button class="primary" style="flex:1" onclick="cloudEntrar(false)">Entrar</button>
         <button class="ghost" style="flex:1" onclick="cloudEntrar(true)">Crear cuenta</button>

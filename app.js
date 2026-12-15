@@ -846,8 +846,8 @@ function sobreCardHTML(sobre){
          <button onclick="pagarSobre('${sobre.id}')">Pagar igual</button>
        </div>`
     : `<div class="card-actions">
-         <button onclick="abrirAportar('${sobre.id}')">${c.cubiertoHoy ? 'Aportar de más' : 'Aportar'}</button>
-         ${sobre.guardado >= sobre.monto ? `<button class="primary" onclick="pagarSobre('${sobre.id}')">Pagar sobre</button>` : ''}
+         ${sobre.guardado >= sobre.monto ? `<button class="primary" onclick="pagarSobre('${sobre.id}')">Pagar sobre</button>`
+           : `<button onclick="abrirAportar('${sobre.id}')">${c.cubiertoHoy ? 'Aportar de más' : 'Aportar'}</button>`}
        </div>`;
   const faltanteLine = (!c.vencido && sobre.estado === 'activo' && c.faltante > 0)
     ? `<div class="faltante-row">Falta ${fmt(c.faltante)} para completar el sobre</div>` : '';
@@ -872,6 +872,7 @@ function sobreCardHTML(sobre){
       <span>${fmt(sobre.guardado)} de ${fmt(sobre.monto)}</span>
       <span style="${c.cubiertoHoy ? 'color:var(--green); font-weight:500;' : ''}">${
         c.vencido ? '' :
+        c.faltante <= 0 ? '<span style="color:var(--green)">✓ completo</span>' :
         !isIncomeDayToday() ? 'hoy no hace falta' :
         c.cubiertoHoy ? '✓ mínimo de hoy cubierto' :
         'mín hoy ' + fmt(c.minimoHoy)
