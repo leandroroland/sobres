@@ -203,10 +203,12 @@ async function cloudPush(){
     rows.forEach(r => { ids.mov[r.origen_ref] = r.id; });
   }
   // Movimientos borrados en la app → anulados en la nube
-  const anular = borradosMov.map(m => ids.mov[m.id]).filter(Boolean);
-  if (anular.length){
-    await q(sb.from('movimientos').update({ anulado_at: new Date().toISOString(), anulado_motivo: 'Eliminado desde la app' })
-      .in('id', anular));
+  // (con el motivo que se cargó al anular, si hay)
+  for (const m of borradosMov){
+    if (!ids.mov[m.id]) continue;
+    const a = (state.anulados || []).find(x => x.id === m.id);
+    await q(sb.from('movimientos').update({ anulado_at: a?.anuladoEn || new Date().toISOString(),
+      anulado_motivo: a?.motivoAnulacion || 'Eliminado desde la app' }).eq('id', ids.mov[m.id]));
   }
 
   // Ajustes
@@ -219,7 +221,7 @@ async function cloudPush(){
 
 /* ---------- Bajar todo de la nube ---------- */
 async function cloudPull(){
-  const [cuentas, saldos, categorias, sobres, deudas, movs, ajustes] = await Promise.all([
+  const [cuentas, saldos, categorias, sobres, deudas, movs, ajustes, anuladosRows] = await Promise.all([
     q(sb.from('cuentas').select('*').is('archivada_at', null).order('orden')),
     q(sb.from('cuentas_saldo').select('id, saldo')),
     q(sb.from('categorias').select('*').is('archivada_at', null).order('orden')),
@@ -227,6 +229,7 @@ async function cloudPull(){
     q(sb.from('deudas').select('*').neq('estado', 'cancelada').order('created_at')),
     q(sb.from('movimientos').select('*').is('anulado_at', null).order('fecha').order('hora').limit(20000)),
     q(sb.from('ajustes').select('*').maybeSingle()),
+    q(sb.from('movimientos').select('*').not('anulado_at', 'is', null).order('anulado_at', { ascending: false }).limit(1000)),
   ]);
   const ids = { cuentas:{}, categorias:{}, sobres:{}, deudas:{}, mov:{} };
   const appId = (r) => r.legacy_id || r.id;
@@ -274,6 +277,12 @@ async function cloudPull(){
       monto: Number(r.monto), descripcion: r.descripcion || '', metodo: r.metodo || '', origen: r.origen,
     };
   });
+  nuevo.anulados = anuladosRows.map(r => ({
+    ...(r.datos?.app || { tipo: r.tipo, fecha: r.fecha, hora: r.hora ? r.hora.slice(0,5) : '', monto: Number(r.monto),
+      descripcion: r.descripcion || '', origen: r.origen, cuentaNombre: nombreCuenta[r.cuenta_id] || '' }),
+    id: r.origen === 'cortly' ? r.id : (r.origen_ref || r.id),
+    anuladoEn: r.anulado_at, motivoAnulacion: r.anulado_motivo || '',
+  }));
   if (ajustes?.dias_ingreso) nuevo.diasIngreso = ajustes.dias_ingreso;
   AJUSTES_EXTRA.forEach(k => { if (ajustes?.datos && ajustes.datos[k] !== undefined) nuevo[k] = ajustes.datos[k]; });
   return { nuevo, ids };

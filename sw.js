@@ -2,7 +2,7 @@
 // Así cada vez que se abre la app con internet se cargan los archivos nuevos,
 // sin tener que cambiar el nombre de la caché en cada versión.
 const CACHE = 'sobres-offline';
-const FILES = ['./', './index.html', './app.js', './deudas.js', './sobres.js', './cuentas.js', './cloud.js', './vendor/supabase.js', './manifest.json', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './app.js', './deudas.js', './sobres.js', './cuentas.js', './historial.js', './cloud.js', './vendor/supabase.js', './manifest.json', './icon-192.png', './icon-512.png'];
 const TIMEOUT_MS = 4000; // si la red tarda más que esto, se usa la copia guardada
 
 self.addEventListener('install', e => {

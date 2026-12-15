@@ -135,6 +135,10 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 .hist-filters .chip{flex-shrink:0; padding:7px 14px; border-radius:20px; font-size:12.5px;
   background:var(--surface-2); border:1px solid var(--border); color:var(--text-2); white-space:nowrap;}
 .hist-filters .chip.active{background:var(--green-bg); border-color:var(--green-border); color:var(--green);}
+.hist-extra{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.hist-extra select, .hist-extra input{font-size:13px; padding:8px 10px;}
+.hist-acciones{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:10px;}
+.hist-acciones button{font-size:12.5px; padding:8px 4px;}
 .hist-range{display:none; gap:8px; margin-bottom:14px;}
 .hist-range input{font-size:13px;}
 .day-block{margin-bottom:6px;}
@@ -176,6 +180,7 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     <div class="summary-card sm"><div class="lbl">Mínimo a guardar hoy</div><div class="val" id="home-min" style="color:var(--blue)">$0,00</div></div>
     <div class="summary-card sm"><div class="lbl">Guardado en sobres</div><div class="val" id="home-guardado" style="color:var(--purple)">$0,00</div></div>
   </div>
+  <div id="home-metricas"></div>
 
   <div class="seg-control">
     <button class="seg tab-gasto active" id="seg-gasto" onclick="setCatTab('gasto')">Gastos</button>
@@ -215,6 +220,29 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     <input id="hist-desde" type="date" onchange="applyHistRange()">
     <input id="hist-hasta" type="date" onchange="applyHistRange()">
   </div>
+  <div class="hist-extra">
+    <select id="hf-tipo" onchange="aplicarFiltrosHist()">
+      <option value="">Todos los tipos</option>
+      <option value="ingreso">Ingreso</option>
+      <option value="gasto">Gasto</option>
+      <option value="aporte">Aporte a sobre</option>
+      <option value="transferencia">Transferencia</option>
+      <option value="pago_sobre">Pago de sobre</option>
+      <option value="retiro_sobre">Retiro de sobre</option>
+      <option value="ajuste">Ajuste</option>
+    </select>
+    <select id="hf-cuenta" onchange="aplicarFiltrosHist()"></select>
+    <select id="hf-cat" onchange="aplicarFiltrosHist()"></select>
+    <input id="hf-texto" placeholder="Buscar en notas…" oninput="aplicarFiltrosHist()">
+  </div>
+  <div class="helper" id="hist-resumen" style="margin:8px 0"></div>
+  <div class="hist-acciones">
+    <button class="ghost" onclick="exportarCSV()">CSV</button>
+    <button class="ghost" onclick="exportarJSONMovs()">JSON</button>
+    <button class="ghost" onclick="compartirResumen()">Resumen</button>
+    <button class="ghost" onclick="limpiarFiltrosHist()">Limpiar</button>
+  </div>
+  <button class="ghost" id="hf-anulados-btn" style="width:100%; margin-bottom:10px; font-size:12.5px" onclick="toggleVerAnulados()"></button>
   <div id="historial-list"></div>
 </div>
 
@@ -385,6 +413,8 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     <select id="gasto-cuenta"></select>
     <label>Fecha y hora</label>
     <input id="gasto-fecha" type="datetime-local">
+    <label>Nota (opcional)</label>
+    <input id="gasto-nota" placeholder="Ej: cuchillas x10">
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarGasto()">Registrar</button>
   </div>
 </div>
@@ -418,6 +448,36 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     <button style="width:100%; margin-top:8px" onclick="confirmarDeficit('cuenta')">Cubrir con esta cuenta</button>
     <button class="ghost" id="df-pendiente-btn" style="width:100%; margin-top:16px; color:var(--amber)" onclick="confirmarDeficit('pendiente')">Dejarlo pendiente</button>
     <p class="helper">Lo que no cubras queda a la vista como déficit pendiente, no se esconde.</p>
+  </div>
+</div>
+
+<!-- SHEET: anular movimiento -->
+<div class="sheet-overlay" id="sheet-anular" onclick="closeSheetBg(event,'sheet-anular')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2>Anular movimiento</h2>
+    <div class="helper" id="an-info"></div>
+    <label>Motivo</label>
+    <input id="an-motivo" placeholder="Ej: lo cargué dos veces">
+    <button class="primary" style="width:100%; margin-top:18px; background:var(--red)" onclick="confirmarAnular()">Anular</button>
+  </div>
+</div>
+
+<!-- SHEET: editar gasto / ingreso -->
+<div class="sheet-overlay" id="sheet-editar-mov" onclick="closeSheetBg(event,'sheet-editar-mov')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2 id="em-titulo">Editar</h2>
+    <label>Monto</label>
+    <input id="em-monto" type="number">
+    <label>Fecha y hora</label>
+    <input id="em-fecha" type="datetime-local">
+    <label>Cuenta</label>
+    <select id="em-cuenta"></select>
+    <label>Categoría</label>
+    <select id="em-cat"></select>
+    <label>Nota</label>
+    <input id="em-nota">
+    <p class="helper">El original queda anulado en el historial y se carga este en su lugar, con los saldos corregidos.</p>
+    <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarEditarMov()">Guardar corrección</button>
   </div>
 </div>
 
@@ -516,6 +576,7 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     <select id="kp-cuenta"></select>
     <label>Fecha y hora</label>
     <input id="kp-fecha" type="datetime-local">
+    <input id="kp-nota" placeholder="Nota (opcional)" style="margin-top:8px">
     <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px;">
       <button style="font-size:20px; padding:16px 0;" onclick="kpPress('1')">1</button>
       <button style="font-size:20px; padding:16px 0;" onclick="kpPress('2')">2</button>
@@ -541,6 +602,7 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 <script src="deudas.js"></script>
 <script src="sobres.js"></script>
 <script src="cuentas.js"></script>
+<script src="historial.js"></script>
 <script src="cloud.js"></script>
 </body>
 </html>
