@@ -103,13 +103,33 @@ pagarSobre = function(sobreId){
 function deudaCardHTML(d){
   const rest = cuotasRestantes(d);
   const pend = deudaPendiente(d);
-  const pct = d.cuotasTotal ? Math.round(((d.cuotasPagadas || 0) / d.cuotasTotal) * 100) : 0;
   const s = sobreDeDeuda(d);
   const dias = diffDays(todayStr(), d.proximoVencimiento);
   const vence = dias < 0 ? `<span style="color:var(--red)">venció hace ${-dias} día${dias === -1 ? '' : 's'}</span>`
-    : dias === 0 ? '<span style="color:var(--amber)">vence hoy</span>' : `vence en ${dias} día${dias === 1 ? '' : 's'} (${d.proximoVencimiento})`;
+    : dias === 0 ? '<span style="color:var(--amber)">vence hoy</span>' : `vence el ${fechaCorta(d.proximoVencimiento)} (en ${dias} día${dias === 1 ? '' : 's'})`;
+  // La cuota del mes es un sobre: acá se ve y se le aporta, sin repetirla en la lista de sobres.
+  let cuota = '';
+  if (s){
+    const c = sobreCalc(s);
+    const pct = Math.max(0, Math.min(100, Math.round((s.guardado / s.monto) * 100)));
+    const estadoHoy = c.vencido ? '' : !isIncomeDayToday() ? 'hoy no hace falta'
+      : c.cubiertoHoy ? '<span style="color:var(--green)">✓ mínimo de hoy cubierto</span>' : c.minimoHoy > 0 ? 'mín hoy ' + fmt(c.minimoHoy) : '';
+    const extra = [];
+    if (typeof minimoSubio === "function" && minimoSubio(c)) extra.push(`<span style="color:var(--amber)">por días sin aportar, el mínimo pasó de ${fmt(c.ritmoParejo)} a ${fmt(c.minimoHoy)}</span>`);
+    if (s.guardado < 0) extra.push(`<span style="color:var(--red)">arrastra ${fmt(-s.guardado)} de déficit</span>`);
+    const lista = s.guardado >= s.monto;
+    cuota = `<div class="cuota-mes">
+      <div class="progress-row"><span>Cuota del mes: ${fmt(Math.max(0, s.guardado))} de ${fmt(s.monto)}</span><span>${estadoHoy}</span></div>
+      <div class="progress"><div class="fill ${c.vencido ? 'danger' : ''}" style="width:${pct}%"></div></div>
+      ${extra.length ? `<div class="faltante-row">${extra.join(' · ')}</div>` : ''}
+      <div class="card-actions">
+        ${c.vencido || lista ? '' : `<button onclick="abrirAportar('${s.id}')">${c.cubiertoHoy ? 'Aportar de más' : 'Aportar'}</button>`}
+        ${lista ? `<button class="primary" onclick="pagarSobre('${s.id}')">Pagar cuota</button>` : c.vencido ? `<button onclick="abrirAportar('${s.id}')">Aportar</button><button onclick="pagarSobre('${s.id}')">Pagar igual</button>` : ''}
+      </div>
+    </div>`;
+  }
   return `
-  <div class="card">
+  <div class="card deuda-card">
     <div class="card-top">
       <div class="card-left">
         <div class="icon-box" style="background:var(--red-bg); color:var(--red)">💳</div>
@@ -120,9 +140,8 @@ function deudaCardHTML(d){
       </div>
       <button style="padding:4px 7px; border:none; background:none; font-size:15px; color:var(--text-3);" onclick="eliminarDeudaConfirm('${d.id}')" aria-label="Eliminar deuda">✕</button>
     </div>
-    ${d.cuotasTotal ? `<div class="progress"><div class="fill" style="width:${pct}%"></div></div>
-    <div class="progress-row"><span>${d.cuotasPagadas || 0} de ${d.cuotasTotal} cuotas pagadas</span><span>faltan ${rest} · ${fmt(pend)}</span></div>` : ''}
-    ${s ? `<div class="faltante-row">Cuota de este mes: guardado ${fmt(Math.max(0, s.guardado))} de ${fmt(s.monto)}</div>` : ''}
+    ${d.cuotasTotal ? `<div class="faltante-row" style="margin-top:0">${d.cuotasPagadas || 0} de ${d.cuotasTotal} cuotas pagadas · faltan ${rest} (${fmt(pend)})</div>` : ''}
+    ${cuota}
   </div>`;
 }
 function renderDeudas(){
@@ -138,9 +157,12 @@ function renderDeudas(){
   if (hoy){
     const pend = pendienteGuardarHoy();
     hoy.textContent = fmt(podesGastarHoy());
-    document.getElementById('home-hoy-sub').textContent = pend > 0
+    const haySobres = state.sobres.some(x => x.estado === 'activo');
+    document.getElementById('home-hoy-sub').textContent = !haySobres
+      ? 'Armá tus sobres con el + y te digo cuánto guardar cada día'
+      : pend > 0
       ? `después de guardar ${fmt(pend)} hoy en tus sobres y cuotas`
-      : (isIncomeDayToday() ? 'ya cubriste lo que tenías que guardar hoy' : 'hoy no hace falta guardar');
+      : (isIncomeDayToday() ? 'ya cubriste lo que tenías que guardar hoy' : 'hoy no trabajás: no hace falta guardar');
   }
 }
 const renderAllOriginal = renderAll;
