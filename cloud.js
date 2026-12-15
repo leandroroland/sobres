@@ -10,7 +10,7 @@ const SB_URL = 'https://qsauayznayzxeaapstio.supabase.co';
 const SB_KEY = 'sb_publishable_Wy_Vfb46w7SH3PKrLkDcHw_Qvsg6OG8'; // clave pública, protegida por RLS
 const CLOUD_KEY = 'sobres_cloud_v1';
 // Partes del estado que no tienen tabla propia: viajan en ajustes.datos.
-const AJUSTES_EXTRA = ['diasSinIngreso', 'deficits'];
+const AJUSTES_EXTRA = ['diasSinIngreso', 'deficits', 'reparto'];
 function ajustesExtra(){ const d = {}; AJUSTES_EXTRA.forEach(k => { if (state[k] !== undefined) d[k] = state[k]; }); return d; }
 
 const sb = (typeof supabase !== 'undefined') ? supabase.createClient(SB_URL, SB_KEY) : null;
