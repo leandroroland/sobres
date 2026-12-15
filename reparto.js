@@ -14,7 +14,6 @@
 const REPARTO_PERFIL_KEY = 'sobres_perfil_ingresos';
 let REPARTO_SEMANAS = 12;          // ventana del pronóstico
 let REPARTO_VIDA_MEDIA = 8;          // semanas: lo de hace 8 semanas pesa la mitad que lo de esta
-const REPARTO_COLCHON_PARTE = 0.5;   // del extra sobre lo esperado, cuánto va al colchón
 let REPARTO_TOPE_PRECIO = 1;         // ajuste por suba de precios: apagado, contra el historial real sobreestimaba
 let repartoPerfil = null;
 let repartoCargando = false;
@@ -24,6 +23,7 @@ try { repartoPerfil = JSON.parse(localStorage.getItem(REPARTO_PERFIL_KEY) || 'nu
 function repartoConfig(){ return state.reparto || (state.reparto = { vivirDiario: 0 }); }
 
 // dias: [{ fecha:'YYYY-MM-DD', total, cortes }] — un registro por día con cobros.
+function tramoDelMes(fecha){ const d = Number(fecha.slice(8, 10)); return d <= 10 ? 0 : d <= 20 ? 1 : 2; }
 function calcularPerfilIngresos(dias, hoyStr){
   const hoy = hoyStr || todayStr();
   const desde = addDaysStr(hoy, -7 * REPARTO_SEMANAS);
@@ -70,7 +70,19 @@ function calcularPerfilIngresos(dias, hoyStr){
     const ult = lista.slice(-3).reduce((a, b) => a + b, 0) / 3, ant = lista.slice(-6, -3).reduce((a, b) => a + b, 0) / 3;
     if (ant > 0) crecimientoMensual = Math.pow(ult / ant, 1 / 3) - 1;
   }
-  return { calculadoEl: hoy, diasUsados: ventana.length, factorPrecio, crecimientoMensual, porDia,
+  // Quincena: por día del calendario, cuánto entra del 1 al 10, del 11 al 20 y del 21 a fin de mes
+  // (en tu historial, a principio de mes la gente cobra y entra bastante más). Últimos 6 meses completos.
+  const finVentanaMes = hoy.slice(0, 7) + '-01', inicioMes = addDaysStr(finVentanaMes, -183);
+  const porFechaTodo = new Map(dias.map(d => [d.fecha, d.total]));
+  const tramos = [0, 0, 0], diasTramo = [0, 0, 0];
+  for (let f = inicioMes; f < finVentanaMes; f = addDaysStr(f, 1)){
+    const t = tramoDelMes(f); tramos[t] += porFechaTodo.get(f) || 0; diasTramo[t]++;
+  }
+  const promTramo = tramos.map((t, i) => diasTramo[i] ? t / diasTramo[i] : 0);
+  const promTodo = tramos.reduce((a, b) => a + b, 0) / Math.max(1, diasTramo.reduce((a, b) => a + b, 0));
+  const usarTramos = dias.some(d => d.fecha < addDaysStr(finVentanaMes, -90)) && promTodo > 0;
+  const factorTramo = usarTramos ? promTramo.map(x => Math.min(1.4, Math.max(0.6, x / promTodo))) : [1, 1, 1];
+  return { calculadoEl: hoy, diasUsados: ventana.length, factorPrecio, crecimientoMensual, porDia, factorTramo,
     mesPromedio: lista.length ? Math.round(lista.slice(-6).reduce((a, b) => a + b, 0) / Math.min(6, lista.length)) : null };
 }
 
@@ -81,7 +93,7 @@ function evaluarPronostico(dias, hoy){
   const viejo = calcularPerfilIngresos(dias, desde);
   let pred = 0, real = 0;
   for (let f = desde; f < hoy; f = addDaysStr(f, 1)){
-    pred += viejo.porDia[new Date(f + 'T00:00:00').getDay()].esperado;
+    pred += esperadoConPerfil(viejo, f);
   }
   for (const d of dias) if (d.fecha >= desde && d.fecha < hoy) real += d.total;
   return { precision: { pred: Math.round(pred), real: Math.round(real), error: real ? Math.abs(pred - real) / real : null } };
@@ -95,7 +107,7 @@ function proyeccionMes(){
   const ingresoHoy = ingresoDeHoy(hoy);
   let resto = 0;
   for (let f = addDaysStr(hoy, ingresoHoy > 0 ? 1 : 0); f <= fin; f = addDaysStr(f, 1)){
-    if (!(state.diasSinIngreso || []).includes(f)) resto += repartoPerfil.porDia[new Date(f + 'T00:00:00').getDay()].esperado;
+    if (!(state.diasSinIngreso || []).includes(f)) resto += esperadoConPerfil(repartoPerfil, f);
   }
   const yaEntro = (repartoPerfil.mesHastaAyer || 0) + ingresoHoy;
   return { yaEntro, resto: Math.round(resto), total: Math.round(yaEntro + resto) };
@@ -160,10 +172,19 @@ async function cargarPerfilIngresos(forzar){
   return repartoPerfil;
 }
 
+// Lo que se espera cobrar una fecha: día de la semana × parte del mes. Se puede pasar otro perfil (para probarlo hacia atrás).
+function esperadoConPerfil(perfil, fecha){
+  const p = perfil && perfil.porDia[new Date(fecha + 'T00:00:00').getDay()];
+  if (!p) return 0;
+  const ft = perfil.factorTramo ? perfil.factorTramo[tramoDelMes(fecha)] : 1;
+  return Math.round(p.esperado * ft);
+}
 function esperadoEnFecha(fecha){
-  const dow = new Date(fecha + 'T00:00:00').getDay();
-  const p = repartoPerfil && repartoPerfil.porDia[dow];
-  return p && p.esperado > 0 ? p.esperado : 1; // sin historial: todos los días pesan igual
+  const e = esperadoConPerfil(repartoPerfil, fecha);
+  if (e > 0) return e;
+  // Día de trabajo sin historial (ej. uno nuevo): pesa como el promedio de los días que sí tienen.
+  const con = repartoPerfil ? repartoPerfil.porDia.filter(p => p.esperado > 0) : [];
+  return con.length ? con.reduce((a, p) => a + p.esperado, 0) / con.length : 1;
 }
 
 /* ---------- Mínimo de hoy pesado por día de la semana ----------
@@ -177,13 +198,21 @@ function parteDeHoy(hoy, hasta){
   const total = dias.reduce((a, f) => a + esperadoEnFecha(f), 0);
   return { parte: total > 0 ? esperadoEnFecha(hoy) / total : 1 / dias.length, dias: dias.length };
 }
+// Lo que vence en 7 días o menos se junta para el día de trabajo anterior: queda un día de margen por si ese día no entra nada.
+const REPARTO_PRONTO_DIAS = 7;
+function fechaLimite(fechaObjetivo, hoy){
+  if (diffDays(hoy, fechaObjetivo) > REPARTO_PRONTO_DIAS) return fechaObjetivo;
+  const dias = incomeDaysList(hoy, addDaysStr(fechaObjetivo, -1));
+  return dias.length ? dias[dias.length - 1] : fechaObjetivo;
+}
+function vencePronto(s, hoy){ return s.fechaObjetivo && s.fechaObjetivo >= hoy && diffDays(hoy, s.fechaObjetivo) <= REPARTO_PRONTO_DIAS; }
 const sobreCalcReparto = sobreCalc;
 sobreCalc = function(sobre){
   const c = sobreCalcReparto(sobre);
   if (!repartoPerfil || !repartoPerfil.diasUsados || c.vencido || !(c.minimoHoy > 0) || !sobre.fechaObjetivo) return c;
   const hoy = todayStr();
-  const p = parteDeHoy(hoy, sobre.fechaObjetivo);
-  if (!p || p.dias < 2) return c;
+  const p = parteDeHoy(hoy, fechaLimite(sobre.fechaObjetivo, hoy));
+  if (!p) return c;
   const ap = c.aportadoHoy != null ? c.aportadoHoy : aportadoHoy(sobre.id);
   const faltabaAlEmpezar = c.faltante + ap;
   const parejo = faltabaAlEmpezar / p.dias;
@@ -192,6 +221,13 @@ sobreCalc = function(sobre){
   // El aviso de "el mínimo subió por días sin aportar" compara contra el ritmo de hoy, no contra el parejo.
   if (c.ritmoParejo && parejo > 0) c.ritmoParejo = Math.ceil(c.ritmoParejo * (faltabaAlEmpezar * p.parte) / parejo);
   return c;
+};
+
+// "Guardar hoy" suma lo que pide cada compromiso; el colchón y las metas se llenan con lo que sobra.
+minimoHoyTotal = function(){
+  if (!isIncomeDayToday()) return 0;
+  return state.sobres.filter(s => s.estado === 'activo' && ['fijo', 'operacion'].includes(sobreTipo(s)))
+    .reduce((a, s) => a + (sobreCalc(s).minimoHoy || 0), 0);
 };
 
 /* ---------- Cascada ---------- */
@@ -206,81 +242,149 @@ function ingresoDeHoy(hoy){
   return state.movimientos.filter(m => m.tipo === 'ingreso' && m.fecha === hoy && !m.anulado).reduce((a, m) => a + m.monto, 0);
 }
 
+/* Orden del reparto (el plan de Leandro):
+ * 1. Lo vencido, entero.
+ * 2. Lo que vence en 7 días o menos: su parte de hoy, para tenerlo un día antes.
+ * 3. Vivir hoy (si hoy entró menos, se completa con el colchón de vida).
+ * 4. El resto de los fijos, cuotas y reservas de operación: su parte de hoy.
+ * 5. Según la fase:
+ *    - Cubrir el mes (hay algo que vence en 30 días sin juntar): todo lo que sobra adelanta eso, por fecha.
+ *    - Colchón de vida (5 días de vivir, tu peor racha de días flojos): la mitad al colchón,
+ *      la mitad a reservas del mes que viene; nada queda libre hasta tenerlo.
+ *    - Reservas y metas: la mitad adelanta lo que viene, un cuarto a metas y un cuarto libre.
+ */
+const REPARTO_DIAS_COLCHON = 5;
+function metaColchon(){ return REPARTO_DIAS_COLCHON * (vivirDelDia().monto || 0); }
+function colchonVida(activos){ return (activos || state.sobres.filter(s => s.estado === 'activo')).find(x => sobreTipo(x) === 'respaldo'); }
+
 function planReparto(){
   const hoy = todayStr();
   const cfg = repartoConfig();
   const ingreso = ingresoDeHoy(hoy);
   const yaRepartido = state.movimientos.filter(m => m.tipo === 'aporte' && m.fecha === hoy).reduce((a, m) => a + m.monto, 0);
   // Si ya repartiste hoy, solo se reparte lo que entró después (y lo apartado para vivir no se vuelve a pedir).
-  const previo = (cfg.ultimo && cfg.ultimo.fecha === hoy) ? cfg.ultimo : { ingreso: 0, vivir: 0, libre: 0 };
+  const previo = (cfg.ultimo && cfg.ultimo.fecha === hoy) ? cfg.ultimo : { ingreso: 0, vivir: 0 };
   const nuevo = Math.max(0, ingreso - previo.ingreso);
   // Se reparte lo nuevo que todavía no fue a sobres, sin pasarse de la plata libre real.
-  let resto = Math.max(0, Math.min(nuevo - (previo.ingreso ? 0 : yaRepartido), disponibleLibre()));
+  const libreReal = disponibleLibre();
+  const base = Math.max(0, Math.min(nuevo - (previo.ingreso ? 0 : yaRepartido), libreReal));
+  // Plata de días anteriores que quedó sin repartir: mientras falte cubrir algo o el colchón, también entra,
+  // dejando siempre un día de vivir en tus cuentas.
+  const vdPrevio = vivirDelDia();
+  const arrastre = Math.max(0, libreReal - base - Math.max(vdPrevio.monto, 0));
+  const usarArrastre = faseActual(state.sobres.filter(s => s.estado === 'activo')).n <= 3;
+  let resto = base + (usarArrastre ? arrastre : 0);
   const inicial = resto;
   const lineas = [];
   const tomar = (monto) => { const m = Math.max(0, Math.min(resto, Math.floor(monto))); resto -= m; return m; };
   const activos = state.sobres.filter(s => s.estado === 'activo');
   const porFecha = (a, b) => (a.fechaObjetivo || '9999').localeCompare(b.fechaObjetivo || '9999');
-
-  // 1. Vivir hoy: se aparta (queda libre en tu cuenta, no va a un sobre).
-  const vd = vivirDelDia();
-  const vivir = tomar(Math.max(0, vd.monto - Math.max(gastadoHoy(hoy), previo.vivir || 0)));
-  if (vd.monto) lineas.push({ clave: 'vivir', nombre: 'Para vivir hoy', monto: vivir, nota: vd.fuente === 'estimado' ? `tu estimado: ${fmt(vd.monto)} por día` : `${fmt(vd.monto)} por día, ${vd.fuente === 'aprendido' ? 'según tus gastos' : `${Math.round(vd.peso * 100)}% según tus gastos`}` });
-
-  // 2 y 3. Vencimientos (fijos y cuotas) y reservas de operación, por fecha.
   const aportes = new Map();
   const sumar = (s, monto, nota) => { if (monto <= 0) return; const l = aportes.get(s.id) || { sobre: s, monto: 0, notas: [] }; l.monto += monto; if (nota) l.notas.push(nota); aportes.set(s.id, l); };
-  // Primero lo vencido (ej. internet cortado o por cortarse): se cubre entero apenas se pueda.
-  const vencidos = activos.filter(x => sobreTipo(x) !== 'meta' && sobreTipo(x) !== 'respaldo' && x.fechaObjetivo && x.fechaObjetivo < hoy && sobreCalc(x).faltante > 0).sort(porFecha);
-  for (const s of vencidos) sumar(s, tomar(sobreCalc(s).faltante), 'vencido: pagalo cuanto antes');
-  for (const tipo of ['fijo', 'operacion']){
-    for (const s of activos.filter(x => sobreTipo(x) === tipo && !vencidos.includes(x)).sort(porFecha)){
-      const { pedido, c, urgente } = pedidoPonderado(s, hoy);
-      sumar(s, tomar(pedido), urgente ? 'vencido' : (c.diasRestantes ? `vence en ${c.diasRestantes} día${c.diasRestantes === 1 ? '' : 's'} de trabajo` : ''));
-    }
+  const faltaDe = s => Math.max(0, sobreCalc(s).faltante - (aportes.get(s.id)?.monto || 0));
+  const comprometibles = activos.filter(x => ['fijo', 'operacion'].includes(sobreTipo(x)));
+  const notaVence = (s, c) => c.diasRestantes ? `vence en ${c.diasRestantes} día${c.diasRestantes === 1 ? '' : 's'} de trabajo` : '';
+
+  // 1. Vencido, entero.
+  const vencidos = comprometibles.filter(x => x.fechaObjetivo && x.fechaObjetivo < hoy && sobreCalc(x).faltante > 0).sort(porFecha);
+  for (const s of vencidos) sumar(s, tomar(faltaDe(s)), 'vencido: pagalo cuanto antes');
+  // 2. Lo que vence pronto.
+  const prontos = comprometibles.filter(x => !vencidos.includes(x) && vencePronto(x, hoy)).sort(porFecha);
+  for (const s of prontos){ const { pedido, c } = pedidoPonderado(s, hoy); sumar(s, tomar(pedido), notaVence(s, c) + ' · lo junto un día antes'); }
+  // 3. Vivir hoy.
+  const vd = vivirDelDia();
+  const necesitaVivir = Math.max(0, vd.monto - Math.max(gastadoHoy(hoy), previo.vivir || 0));
+  const vivir = tomar(necesitaVivir);
+  const colchon = colchonVida(activos);
+  // Día flojo: si con lo de hoy y lo que tenés libre no llega para vivir, el colchón completa.
+  const libreFuera = Math.max(0, libreReal - inicial);
+  const faltaVivir = Math.max(0, necesitaVivir - vivir - libreFuera);
+  const delColchon = (faltaVivir > 0 && colchon && colchon.guardado > 0) ? Math.min(faltaVivir, Math.floor(colchon.guardado)) : 0;
+  if (vd.monto) lineas.push({ clave: 'vivir', nombre: 'Para vivir hoy', monto: vivir, nota: (vd.fuente === 'estimado' ? `tu estimado: ${fmt(vd.monto)} por día` : `${fmt(vd.monto)} por día, ${vd.fuente === 'aprendido' ? 'según tus gastos' : `${Math.round(vd.peso * 100)}% según tus gastos`}`) + (delColchon ? ` · ${fmt(delColchon)} salen del colchón de vida` : '') });
+  // 4. Resto de los compromisos: su parte de hoy.
+  for (const s of comprometibles.filter(x => !vencidos.includes(x) && !prontos.includes(x)).sort(porFecha)){
+    const { pedido, c } = pedidoPonderado(s, hoy); sumar(s, tomar(pedido), notaVence(s, c));
   }
-  // 4. Colchón: la mitad de lo que entró por encima de lo esperado para hoy.
-  const esperadoHoy = repartoPerfil ? (repartoPerfil.porDia[new Date(hoy + 'T00:00:00').getDay()].promedio || 0) : 0;
-  const extra = esperadoHoy ? Math.max(0, ingreso - esperadoHoy) - Math.max(0, previo.ingreso - esperadoHoy) : 0;
-  const respaldo = activos.find(x => sobreTipo(x) === 'respaldo');
+  // 5. Lo que sobra, según la fase.
+  const fase = faseActual(activos, aportes);
+  const delMes = comprometibles.filter(x => x.fechaObjetivo && x.fechaObjetivo <= addDaysStr(hoy, 30)).sort(porFecha);
+  const siguientes = comprometibles.filter(x => x.fechaObjetivo && x.fechaObjetivo > addDaysStr(hoy, 30) && x.fechaObjetivo <= addDaysStr(hoy, 60)).sort(porFecha);
+  const adelantar = (lista, tope, nota) => { let q = Math.min(resto, Math.floor(tope)); for (const s of lista){ if (q <= 0) break; const m = tomar(Math.min(faltaDe(s), q)); q -= m; sumar(s, m, nota); } };
   let sinColchon = false;
-  if (respaldo){
-    const base = pedidoPonderado(respaldo, hoy).pedido;
-    const conExtra = extra * REPARTO_COLCHON_PARTE;
-    sumar(respaldo, tomar(Math.max(base, conExtra)), conExtra > base ? 'día mejor que lo normal' : 'colchón');
-  } else if (extra > 0) sinColchon = true;
-  // 5. Adelantar vencimientos de los próximos 14 días con el otro pedazo del extra.
-  let paraAdelantar = Math.min(resto, Math.floor(extra * (1 - REPARTO_COLCHON_PARTE)));
-  for (const s of activos.filter(x => sobreTipo(x) === 'fijo' && x.fechaObjetivo && x.fechaObjetivo <= addDaysStr(hoy, 14)).sort(porFecha)){
-    if (paraAdelantar <= 0) break;
-    const falta = Math.max(0, s.monto - s.guardado - (aportes.get(s.id)?.monto || 0));
-    const m = tomar(Math.min(falta, paraAdelantar)); paraAdelantar -= m;
-    sumar(s, m, 'adelanto');
-  }
-  // 6. Metas: solo si ningún gasto fijo viene atrasado.
-  const hayAtraso = activos.some(x => sobreTipo(x) === 'fijo' && (sobreCalc(x).vencido || (sobreCalc(x).atraso || 0) > 0));
-  if (!hayAtraso){
-    for (const s of activos.filter(x => sobreTipo(x) === 'meta').sort(porFecha)) sumar(s, tomar(pedidoPonderado(s, hoy).pedido), 'meta');
+  if (fase.n <= 2){
+    adelantar(delMes, resto, 'adelanto para cubrir el mes');
+  } else if (fase.n === 3){
+    const total = resto;
+    if (colchon){ const m = tomar(Math.min(Math.max(0, metaColchon() - colchon.guardado), total / 2)); sumar(colchon, m, 'colchón de vida'); }
+    else sinColchon = true;
+    adelantar(siguientes, resto, 'reserva del mes que viene');
+    if (colchon) { const m = tomar(Math.max(0, metaColchon() - colchon.guardado - (aportes.get(colchon.id)?.monto || 0))); sumar(colchon, m, 'colchón de vida'); }
+  } else {
+    const total = resto;
+    adelantar(siguientes, total / 2, 'reserva del mes que viene');
+    for (const s of activos.filter(x => sobreTipo(x) === 'meta').sort(porFecha)){ const m = tomar(Math.min(faltaDe(s), Math.max(0, total / 4))); sumar(s, m, 'meta'); }
   }
   for (const l of aportes.values()) lineas.push({ clave: l.sobre.id, sobreId: l.sobre.id, nombre: l.sobre.nombre, icon: l.sobre.icon, monto: l.monto, nota: [...new Set(l.notas)].filter(Boolean).join(' · ') });
-  return { hoy, ingreso, nuevo, previo, vivir: vivir + (previo.vivir || 0), yaRepartido, inicial, lineas, libre: resto, esperadoHoy, extra, sinColchon, hayAtraso, fase: faseActual(activos) };
+  return { hoy, ingreso, nuevo, previo, vivir: vivir + delColchon + (previo.vivir || 0), delColchon, yaRepartido, inicial, arrastre: usarArrastre ? arrastre : 0, lineas, libre: resto, sinColchon, fase };
 }
 
 function gastadoHoy(hoy){
   return state.movimientos.filter(m => m.tipo === 'gasto' && m.fecha === hoy && !m.anulado).reduce((a, m) => a + m.monto, 0);
 }
 
-// Fase 1: hay vencidos, atrasos o déficits. Fase 2: armar colchón (1 mes de fijos). Fase 3: deudas grandes y metas.
-function faseActual(activos){
-  const fijos = activos.filter(x => sobreTipo(x) === 'fijo');
-  const problemas = fijos.some(x => { const c = sobreCalc(x); return c.vencido || (c.atraso || 0) > 0; }) || (typeof deficitsVisibles === 'function' ? deficitsVisibles().length > 0 : false);
-  if (problemas) return { n: 1, nombre: 'Apagar incendios', meta: 'Poner al día lo que vence' };
-  const mensual = fijos.reduce((a, s) => a + s.monto, 0);
-  const respaldo = activos.find(x => sobreTipo(x) === 'respaldo');
-  const guardado = respaldo ? Math.max(0, respaldo.guardado) : 0;
-  if (guardado < mensual) return { n: 2, nombre: 'Colchón', meta: `Juntar un mes de fijos en el fondo de respaldo: ${fmt(guardado)} de ${fmt(mensual)}`, progreso: mensual ? guardado / mensual : 0 };
-  return { n: 3, nombre: 'Deudas grandes y metas', meta: 'Lo que entra de más va a deudas grandes y metas' };
+// Fases del plan: 1 poner al día lo vencido, 2 cubrir lo que vence en 30 días, 3 colchón de vida, 4 reservas y metas.
+function faseActual(activos, aportes){
+  const hoy = todayStr();
+  const extra = id => (aportes && aportes.get(id)?.monto) || 0;
+  const comp = activos.filter(x => ['fijo', 'operacion'].includes(sobreTipo(x)));
+  const vencido = comp.filter(x => x.fechaObjetivo && x.fechaObjetivo < hoy && sobreCalc(x).faltante - extra(x.id) > 0);
+  const deficits = typeof deficitsVisibles === 'function' ? deficitsVisibles() : [];
+  if (vencido.length || deficits.length){
+    const falta = vencido.reduce((a, x) => a + sobreCalc(x).faltante - extra(x.id), 0) + deficits.reduce((a, d) => a + d.monto, 0);
+    return { n: 1, nombre: 'Poner al día', meta: `Falta ${fmt(falta)} de lo vencido` };
+  }
+  const delMes = comp.filter(x => x.fechaObjetivo && x.fechaObjetivo <= addDaysStr(hoy, 30));
+  const faltaMes = delMes.reduce((a, x) => a + Math.max(0, sobreCalc(x).faltante - extra(x.id)), 0);
+  const totalMes = delMes.reduce((a, x) => a + x.monto, 0);
+  if (faltaMes > 0) return { n: 2, nombre: 'Cubrir el mes', meta: `Para lo que vence en 30 días tenés ${fmt(totalMes - faltaMes)} de ${fmt(totalMes)}`, progreso: totalMes ? 1 - faltaMes / totalMes : 0 };
+  const colchon = colchonVida(activos);
+  const meta = metaColchon();
+  const tiene = colchon ? Math.max(0, colchon.guardado) + extra(colchon.id) : 0;
+  if (meta > 0 && tiene < meta) return { n: 3, nombre: 'Colchón de vida', meta: `Colchón para días flojos: ${fmt(tiene)} de ${fmt(meta)} (${REPARTO_DIAS_COLCHON} días de vivir)`, progreso: tiene / meta };
+  return { n: 4, nombre: 'Reservas y metas', meta: 'El mes está cubierto y tenés colchón: lo que sobra va a lo que viene, a metas y una parte libre' };
 }
+
+/* ---------- Colchón de vida ---------- */
+function crearColchonVida(){
+  if (colchonVida()) return;
+  const reserva = state.cuentas.find(c => typeof cuentaEsReserva === 'function' && cuentaEsReserva(c.id));
+  if (!reserva){ toast('Necesitás una cuenta de reserva para guardar el colchón'); return; }
+  state.sobres.push({ id: uid(), nombre: 'Colchón de vida', icon: '🛟', monto: metaColchon() || 80000, fechaObjetivo: addDaysStr(todayStr(), 60),
+    recurrencia: 'unico', cuentaId: reserva.id, guardado: 0, estado: 'activo', creadoEn: todayStr(), tipo: 'respaldo' });
+  save(); renderAll(); toast(`Colchón de vida creado en ${reserva.nombre}`);
+}
+// Día flojo: pasa del colchón a tus cuentas lo que falta para vivir hoy (queda como retiro en el historial).
+function usarColchonParaVivir(monto){
+  const s = colchonVida();
+  const destino = cuentasIngreso()[0];
+  if (!s || !destino || monto <= 0) return 0;
+  const real = Math.min(monto, Math.max(0, s.guardado));
+  s.guardado -= real;
+  const reserva = state.cuentas.find(c => c.id === s.cuentaId);
+  if (reserva) reserva.saldo -= real;
+  destino.saldo += real;
+  state.movimientos.push({ id: uid(), tipo: 'retiro_sobre', fecha: todayStr(), hora: horaAhora(), sobreId: s.id, sobreNombre: s.nombre,
+    reservaCuentaId: s.cuentaId, destinoCuentaId: destino.id, destinoCuentaNombre: destino.nombre, monto: real, reparto: true, motivo: 'día flojo: para vivir' });
+  return real;
+}
+
+// "Podés gastar hoy" descuenta lo que pide cada compromiso hoy. El colchón y las metas se llenan con lo que
+// sobra, y los adelantos son sugerencias del reparto, no obligación.
+pendienteGuardarHoy = function(){
+  if (!isIncomeDayToday()) return 0;
+  return state.sobres.filter(s => s.estado === 'activo' && ['fijo', 'operacion'].includes(sobreTipo(s)))
+    .reduce((a, s) => a + Math.max(0, (sobreCalc(s).minimoHoy || 0) - aportadoHoy(s.id)), 0);
+};
 
 /* ---------- Repartir: hace los aportes ---------- */
 function origenParaAporte(monto){
@@ -314,7 +418,9 @@ function repartirHoy(){
     }
     hechos++;
   }
+  const usado = plan.delColchon ? usarColchonParaVivir(plan.delColchon) : 0;
   repartoConfig().ultimo = { fecha: plan.hoy, ingreso: plan.ingreso, vivir: plan.vivir };
+  if (usado && !hechos){ save(); renderAll(); toast(`Pasaron ${fmt(usado)} del colchón para vivir hoy`); return; }
   if (!hechos){ save(); renderAll(); toast('Listo: lo de hoy queda libre'); return; }
   save(); renderAll();
   toast(`Repartido: ${fmt(total)} en ${hechos} sobre${hechos === 1 ? '' : 's'}`);
@@ -354,28 +460,34 @@ function renderReparto(){
   const proy = proyeccionMes();
   const prec = repartoPerfil && repartoPerfil.precision;
   const vd = vivirDelDia();
+  const colchon = colchonVida();
+  const botonColchon = plan.delColchon > 0 ? `<button class="primary" style="width:100%; margin-top:10px" onclick="repartirHoy()">Usar ${fmt(plan.delColchon)} del colchón para vivir hoy</button>` : '';
   let cuerpo;
-  if (plan.ingreso <= 0){
-    cuerpo = `<div class="lbl" style="margin-top:6px">Todavía no entró nada hoy. Cuando entre, te digo cómo repartirlo.</div>`;
+  if (plan.ingreso <= 0 && plan.inicial <= 0){
+    cuerpo = `<div class="lbl" style="margin-top:6px">Todavía no entró nada hoy. Cuando entre, te digo cómo repartirlo.${plan.delColchon ? ' Si hoy es flojo, el colchón de vida te cubre.' : ''}</div>` + botonColchon;
   } else if (plan.inicial <= 0){
-    cuerpo = `<div class="lbl" style="margin-top:6px">${plan.yaRepartido > 0 ? `Ya repartiste lo de hoy (${fmt(plan.yaRepartido)} a sobres).` : 'Lo de hoy ya no está libre en tus cuentas.'} Si entra más, te aviso cómo repartirlo.</div>`;
+    cuerpo = `<div class="lbl" style="margin-top:6px">${plan.yaRepartido > 0 ? `Ya repartiste lo de hoy (${fmt(plan.yaRepartido)} a sobres).` : 'Lo de hoy ya no está libre en tus cuentas.'} Si entra más, te aviso cómo repartirlo.</div>` + botonColchon;
   } else {
+    const aSobres = plan.lineas.filter(l => l.sobreId).reduce((a, l) => a + l.monto, 0);
     cuerpo = plan.lineas.filter(l => l.monto > 0 || l.clave === 'vivir').map(l => `<div class="progress-row">
         <span>${l.icon ? escHtml(l.icon) + ' ' : ''}${escHtml(l.nombre)}${l.nota ? `<br><small style="color:var(--text-3)">${escHtml(l.nota)}</small>` : ''}</span>
         <span>${fmt(l.monto)}</span></div>`).join('')
       + `<div class="progress-row"><span><b>Libre para gastar</b></span><span><b>${fmt(plan.libre)}</b></span></div>`
-      + (plan.sinColchon ? `<div class="lbl" style="margin-top:6px">Hoy entró ${fmt(plan.extra)} más de lo normal. Creá un sobre de tipo “Fondo de respaldo” y la mitad de los días buenos va ahí.</div>` : '')
-      + `<button class="primary" style="width:100%; margin-top:10px" onclick="repartirHoy()">${plan.lineas.some(l => l.sobreId && l.monto > 0) ? 'Repartir ' + fmt(plan.lineas.filter(l => l.sobreId).reduce((a, l) => a + l.monto, 0)) + ' a sobres' : 'Listo, queda libre'}</button>`;
+      + `<button class="primary" style="width:100%; margin-top:10px" onclick="repartirHoy()">${aSobres > 0 ? 'Repartir ' + fmt(aSobres) + ' a sobres' + (plan.delColchon ? ' y usar el colchón' : '') : plan.delColchon ? `Usar ${fmt(plan.delColchon)} del colchón para vivir hoy` : 'Listo, queda libre'}</button>`;
   }
+  const faseHtml = `<div class="lbl" style="margin-top:8px"><b>Fase ${fase.n} de 4 · ${escHtml(fase.nombre)}.</b> ${escHtml(fase.meta)}</div>`
+    + (fase.progreso != null ? `<div class="progress" style="margin-top:6px" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(fase.progreso * 100)}"><div class="fill" style="width:${Math.round(Math.min(1, fase.progreso) * 100)}%"></div></div>` : '')
+    + (fase.n >= 3 && !colchon ? `<button style="width:100%; margin-top:8px" onclick="crearColchonVida()">Crear colchón de vida (${fmt(metaColchon())})</button>` : '');
   box.innerHTML = `<div class="summary-card" style="margin-bottom:10px">
-    <div class="lbl">Reparto de hoy · Fase ${fase.n}: ${escHtml(fase.nombre)}</div>
+    <div class="lbl">Reparto de hoy</div>
     <div class="val" style="color:var(--green)">${plan.ingreso > 0 ? 'Hoy entraron ' + fmt(plan.ingreso) : 'Hoy no entró nada'}</div>
+    ${plan.arrastre > 0 && plan.inicial > 0 ? `<div class="lbl">También reparto ${fmt(plan.arrastre)} que quedaron libres de días anteriores (te dejo un día de vivir).</div>` : ''}
     <div class="lbl" style="margin-top:2px">${pronostico}</div>
     ${cuerpo}
     ${proy ? `<div class="progress-row" style="margin-top:8px"><span>Este mes cerrarías cerca de</span><span><b>${fmt(proy.total)}</b></span></div>
     <div class="lbl">${fmt(proy.yaEntro)} ya entraron + ${fmt(proy.resto)} esperados${repartoPerfil.crecimientoMensual != null ? ` · venís ${repartoPerfil.crecimientoMensual >= 0 ? 'creciendo' : 'bajando'} ${Math.abs(Math.round(repartoPerfil.crecimientoMensual * 100))}% por mes` : ''}</div>` : ''}
     ${prec && prec.error != null ? `<div class="lbl" style="margin-top:4px">Últimas 4 semanas: esperaba ${fmt(prec.pred)}, entraron ${fmt(prec.real)} (${Math.round(prec.error * 100)}% de diferencia).</div>` : ''}
-    <div class="lbl" style="margin-top:8px">${escHtml(fase.meta)}</div>
+    ${faseHtml}
     <div class="progress-row" style="margin-top:8px; align-items:center">
       <label for="reparto-vivir" class="lbl">Para vivir por día de trabajo (tu estimado)</label>
       <span><input id="reparto-vivir" type="number" inputmode="numeric" min="0" step="500" value="${cfg.vivirDiario || ''}" placeholder="0" style="width:110px" onchange="guardarVivirDiario()"></span>
