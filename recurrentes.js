@@ -6,6 +6,7 @@
  * - Se va gastando (nafta, insumos): tope por mes, categoría que lo usa y cada cuántos días
  *   se gasta. Los gastos de esa categoría salen del sobre; a fin de mes se renueva solo y lo
  *   que sobró queda para el mes siguiente.
+ * - Sugerencias: categorías que se repiten (3+ gastos en 60 días) sin sobre → "Armar sobre".
  * - Avisos arriba del inicio (y en el celular, si los activás) de lo vencido o por vencer.
  * Se carga después de historial.js.
  */
@@ -284,6 +285,60 @@ function avisarSiHaceFalta(){
   else try { new Notification('Sobres · vencimientos', opts); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') avisarSiHaceFalta(); });
+
+/* ---------- Gastos que se repiten y todavía no tienen sobre ---------- */
+function sugerenciasRecurrentes(){
+  const hoy = todayStr(), desde = addDaysStr(hoy, -60);
+  const out = [];
+  for (const cat of state.categorias){
+    if (sobreDeCategoria(cat.id)) continue;
+    const gs = state.movimientos.filter(m => m.tipo === 'gasto' && m.catId === cat.id && m.fecha >= desde).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    if (gs.length < 3) continue;
+    const intervalos = gs.slice(1).map((g, i) => diffDays(gs[i].fecha, g.fecha)).filter(d => d > 0);
+    const cada = Math.round(mediana(intervalos)) || null;
+    const porVez = Math.round(mediana(gs.map(g => g.monto)) / 500) * 500;
+    const veces = cada ? Math.max(1, Math.ceil(30 / cada)) : gs.length / 2;
+    const porMes = Math.round(porVez * veces / 1000) * 1000;
+    out.push({ cat, n: gs.length, cada, porVez, porMes });
+  }
+  return out.sort((a, b) => b.porMes - a.porMes).slice(0, 3);
+}
+function crearSobreSugerido(catId){
+  const sug = sugerenciasRecurrentes().find(x => x.cat.id === catId);
+  if (!sug) return;
+  editingSobreId = null;
+  openSheet('sheet-sobre');
+  document.getElementById('sb-titulo').textContent = 'Gasto recurrente';
+  document.getElementById('sb-nombre').value = sug.cat.nombre;
+  iconSelState['sb-icon-sel'] = sug.cat.icon || '📦'; iconElegido['sb-icon-sel'] = true; buildIconPicker('sb-icons', 'sb-icon-sel');
+  document.getElementById('sb-tipo').value = 'operacion'; actualizarHintTipo();
+  document.getElementById('sb-monto').value = sug.porMes;
+  document.getElementById('sb-fecha-objetivo').value = addDaysStr(addMonthsStr(monthKey(todayStr()) + '-01', 1), -1);
+  document.getElementById('sb-uso').value = 'consumo'; actualizarUsoSobre();
+  document.getElementById('sb-cat').value = sug.cat.id;
+  if (sug.cada) document.getElementById('sb-cada-dias').value = sug.cada;
+}
+
+function mediana(xs){
+  if (!xs.length) return 0;
+  const a = [...xs].sort((x, y) => x - y), k = Math.floor(a.length / 2);
+  return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2;
+}
+const renderMetricasRec = renderMetricas;
+renderMetricas = function(){
+  renderMetricasRec();
+  const box = document.getElementById('home-metricas');
+  const sugs = sugerenciasRecurrentes();
+  if (!box || !sugs.length) return;
+  box.insertAdjacentHTML('afterbegin', `<div class="summary-card" style="margin-bottom:10px">
+      <div class="lbl">Gastos que se repiten</div>
+      ${sugs.map(s => `<div class="list-row" style="padding:8px 0">
+        <div><div class="l-name">${escHtml(s.cat.icon || '')} ${escHtml(s.cat.nombre)}</div>
+        <div class="l-sub">${s.n} veces en 60 días · ≈ ${fmt(s.porVez)}${s.cada ? ` cada ${s.cada} días` : ''} · ≈ ${fmt(s.porMes)} por mes</div></div>
+        <div class="l-right"><button style="padding:6px 12px; font-size:13px" onclick="crearSobreSugerido('${s.cat.id}')">Armar sobre</button></div>
+      </div>`).join('')}
+    </div>`);
+};
 
 const renderAllRec = renderAll;
 renderAll = function(){
