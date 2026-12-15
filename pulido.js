@@ -101,3 +101,49 @@ renderHome = function(){ renderHomePulido(); renderHomePlanResumen(); };
 renderHomePlanResumen();
 renderPlanResumen();
 renderHeroPlan();
+
+/* ---------- Teclado: la fecha queda plegada ("ahora") salvo que la cambies ---------- */
+function kpFechaTxt(){
+  const v = document.getElementById('kp-fecha')?.value;
+  const el = document.getElementById('kp-fecha-txt');
+  if (!el) return;
+  if (!v){ el.textContent = 'ahora'; return; }
+  const [f, h] = v.split('T');
+  el.textContent = f === todayStr() ? `hoy ${h}` : `${fechaCorta(f)} ${h}`;
+}
+const abrirCategoriaKeypadPulido = abrirCategoriaKeypad;
+abrirCategoriaKeypad = function(){
+  abrirCategoriaKeypadPulido.apply(this, arguments);
+  const d = document.getElementById('kp-mas-fecha'); if (d) d.open = false;
+  const el = document.getElementById('kp-fecha-txt'); if (el) el.textContent = 'ahora';
+};
+
+/* ---------- Encabezado del inicio: qué día es y si la nube/Cortly está al día ---------- */
+const DIAS_LARGOS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function renderHomeTop(){
+  const f = document.getElementById('home-fecha');
+  if (f){
+    const d = new Date(todayStr() + 'T12:00:00');
+    f.textContent = `${DIAS_LARGOS[d.getDay()]} ${d.getDate()} de ${MESES_LARGOS[d.getMonth()]}${isIncomeDayToday() ? '' : ' · no trabajás'}`;
+  }
+  const b = document.getElementById('home-sync');
+  if (!b) return;
+  const st = typeof cloudStatus !== 'undefined' ? cloudStatus : { estado: 'local' };
+  const logueado = typeof cloudUser !== 'undefined' && cloudUser;
+  const [txt, cls, aria] = !logueado ? ['Solo en este celular', 'local', 'Sin cuenta online: tocá para entrar y guardar en la nube']
+    : st.estado === 'ok' ? [`Al día${st.detalle ? ' · ' + st.detalle : ''}`, 'ok', 'Sincronizado con la nube y Cortly']
+    : st.estado === 'sincronizando' ? ['Sincronizando…', 'sync', 'Sincronizando']
+    : st.estado === 'error' ? ['Sin sincronizar', 'error', 'No se pudo sincronizar: tocá para ver el detalle']
+    : ['Conectando…', 'sync', 'Conectando con la nube'];
+  b.className = 'sync-pill ' + cls;
+  b.textContent = txt;
+  b.setAttribute('aria-label', aria);
+}
+if (typeof setCloudStatus === 'function'){
+  const setCloudStatusPulido = setCloudStatus;
+  setCloudStatus = function(){ setCloudStatusPulido.apply(this, arguments); renderHomeTop(); };
+}
+const renderAllTop = renderAll;
+renderAll = function(){ renderAllTop(); renderHomeTop(); };
+renderHomeTop();

@@ -38,3 +38,12 @@ Botón (`primary`, `ghost`, normal), input/select, chip, tarjeta (`.card`, `.sob
 
 ## Accesibilidad
 Hojas con `role="dialog"`, foco al abrir y vuelta al cerrar, fondo `inert`. Pestañas con `aria-current`, aviso con `role="status"`, zoom habilitado, foco visible con anillo índigo.
+
+## Dónde va cada cosa (revisión UX, dic 2026)
+- **Inicio** = lo del día, en este orden: fecha y estado de la nube → “Podés gastar hoy” (y cuánto queda si repartís lo sugerido) → “Para pagar ya / Vence pronto” → Reparto de hoy → Anotar (fichas de 3 por fila) → Este mes → resumen de Sobres que lleva a Plan.
+- **Plan** = lo que se planifica: Tu camino (fases 1–4), En sobres / Falta juntar / Deudas, sobres por tipo, deudas, cómo viene el mes.
+- **Historial**: el período siempre a la vista; Filtros y Exportar plegados; totales Entró / Salió / Neto; cada fila con el ícono de su categoría o sobre.
+- **Cuentas**: total arriba (para usar vs. en sobres), agrupadas en Para el día y Reservas.
+- Lo que explica un cálculo va en un plegable `details.mas` (“Cómo lo calculo”), no en la tarjeta.
+- Montos en pesos enteros (`fmt` redondea solo al mostrar).
+- El teclado entra entero en una pantalla de 740 px: cuenta y “sale de” en una fila, nota visible, fecha plegada en “ahora”.

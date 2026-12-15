@@ -699,3 +699,34 @@ details.mas[open] > summary::after{ transform:rotate(-135deg) translate(-2px,-2p
 .cuentas-list .grupo-titulo{ margin-top:var(--s5); }
 .acc-saldo{ font-size:var(--fs-md); font-weight:var(--fw-semi); white-space:nowrap; }
 .fase-chip{ min-height:32px; }
+
+/* ---------- 22. Revisión UX vuelta 3: teclado, encabezado, sobres ---------- */
+.sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.kp-opciones{ display:grid; grid-template-columns:1fr 1fr; gap:var(--s2); }
+.kp-opciones label{ font-size:var(--fs-2xs); }
+.kp-opciones select{ font-size:var(--fs-sm); min-height:42px; padding-top:8px; padding-bottom:8px; }
+@supports (-webkit-touch-callout:none){ .kp-opciones select{ font-size:16px; } }
+#kp-fuente-hint:empty{ display:none; }
+.kp-mas{ margin-top:0; }
+.kp-mas > summary{ min-height:36px; font-size:var(--fs-xs); color:var(--text-2); }
+.kp-mas input{ margin-bottom:var(--s2); }
+#sheet-keypad .keypad{ margin-top:var(--s2); }
+#sheet-keypad .keypad button{ min-height:52px; }
+#kp-display{ font-variant-numeric:tabular-nums; letter-spacing:-0.02em; }
+.home-top{ display:flex; align-items:center; justify-content:space-between; gap:var(--s2); margin:var(--s1) 0 var(--s2); min-height:32px; }
+.home-fecha{ font-size:var(--fs-sm); font-weight:var(--fw-semi); color:var(--text-2); }
+.sync-pill{
+  min-height:32px; padding:4px 12px 4px 10px; border-radius:var(--r-pill); border:1px solid var(--border);
+  background:var(--surface); color:var(--text-2); font-size:var(--fs-2xs); font-weight:var(--fw-medium); white-space:nowrap;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.sync-pill::before{ content:""; width:7px; height:7px; border-radius:50%; background:var(--text-3); }
+.sync-pill.ok::before{ background:var(--green); }
+.sync-pill.sync::before{ background:var(--accent); animation:pulso 1s infinite alternate; }
+.sync-pill.error{ color:var(--amber); border-color:var(--amber-border); }
+.sync-pill.error::before{ background:var(--amber); }
+@keyframes pulso{ to{ opacity:.3; } }
+@media (prefers-reduced-motion: reduce){ .sync-pill.sync::before{ animation:none; } }
+.home-top + .hero{ margin-top:0; }
+/* Sobres: el botón de aportar acompaña, no domina la tarjeta */
+.sobre-card .card-actions button:not(.primary), #home-deudas .card-actions button:not(.primary){ min-height:40px; font-size:var(--fs-sm); }

@@ -160,7 +160,7 @@ abrirEditarMov = function(movId){
   const sobres = sobresParaGastar();
   const actual = m.sobreId && state.sobres.find(s => s.id === m.sobreId && s.estado === 'activo');
   if (actual && !sobres.includes(actual)) sobres.unshift(actual);
-  sel.innerHTML = `<option value="">La cuenta (plata libre)</option>` +
+  sel.innerHTML = `<option value="">Plata libre</option>` +
     sobres.map(s => {
       // Lo que tendría el sobre si se deshace este gasto.
       const tendria = Math.max(0, s.guardado) + (s.id === m.sobreId ? (m.sobreCubierto || 0) : 0);

@@ -18,6 +18,10 @@
 
 <!-- HOME -->
 <main class="screen active" id="screen-home" aria-label="Inicio">
+  <header class="home-top">
+    <span class="home-fecha" id="home-fecha"></span>
+    <button class="sync-pill" id="home-sync" onclick="showScreen('screen-ajustes')"></button>
+  </header>
   <section class="hero" aria-labelledby="home-hoy-lbl">
     <div class="hero-lbl" id="home-hoy-lbl">Podés gastar hoy</div>
     <div class="hero-amt" id="home-hoy" aria-live="polite">$0,00</div>
@@ -507,16 +511,21 @@
   <div class="sheet" onclick="event.stopPropagation()">
     <div style="text-align:center;">
       <div style="font-size:13px; color:var(--text-2);" id="kp-label">Gasto</div>
-      <div style="font-size:34px; font-weight:600; margin:8px 0 14px;" id="kp-display">$0,00</div>
+      <div style="font-size:34px; font-weight:600; margin:8px 0 14px;" id="kp-display">$0</div>
     </div>
-    <label style="margin-top:0;" for="kp-cuenta">Cuenta</label>
-    <select id="kp-cuenta" onchange="actualizarHintFuente('kp')"></select>
-    <label for="kp-fuente">Sale de</label>
-    <select id="kp-fuente" onchange="actualizarHintFuente('kp')"></select>
+    <div class="kp-opciones">
+      <div><label style="margin-top:0;" for="kp-cuenta">Cuenta</label>
+      <select id="kp-cuenta" onchange="actualizarHintFuente('kp')"></select></div>
+      <div><label style="margin-top:0;" for="kp-fuente">Sale de</label>
+      <select id="kp-fuente" onchange="actualizarHintFuente('kp')"></select></div>
+    </div>
     <p class="helper" id="kp-fuente-hint"></p>
-    <label>Fecha y hora</label>
-    <input id="kp-fecha" type="datetime-local">
-    <input id="kp-nota" placeholder="Nota (opcional)" aria-label="Nota" style="margin-top:8px">
+    <input id="kp-nota" placeholder="Nota: dónde o qué (opcional)" aria-label="Nota" style="margin-top:8px">
+    <details class="mas kp-mas" id="kp-mas-fecha">
+      <summary>Fecha: <span id="kp-fecha-txt">ahora</span></summary>
+      <label for="kp-fecha" class="sr-only">Fecha y hora</label>
+      <input id="kp-fecha" type="datetime-local" onchange="kpFechaTxt()">
+    </details>
     <div class="keypad">
       <button onclick="kpPress('1')">1</button>
       <button onclick="kpPress('2')">2</button>
