@@ -8,6 +8,7 @@ node qa/pass0.js    # recorrido completo desde cero (cuentas, categorías, sobre
 node qa/probe.js    # bordes de cada función (editar, anular, eliminar, transferir, pagar con déficit)
 node qa/semana.js   # 3 semanas de uso día por día
 node qa/recurrentes.js  # gastos desde un sobre, compras en cuotas, gracia, monto aproximado y nafta mensual
+node qa/inteligente.js  # plan del mes con lo típico de cada día y gastos que se repiten
 node qa/visual.js   # modo oscuro, 360 px, cada hoja abierta y chequeos de accesibilidad
 ```
 
