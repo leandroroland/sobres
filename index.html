@@ -32,7 +32,6 @@
       <div><dt>En sobres</dt><dd id="home-guardado">$0,00</dd></div>
     </dl>
   </section>
-  <div id="home-avisos"></div>
   <h2 class="section-title" id="home-anotar-titulo">Anotar</h2>
   <div class="seg-control" role="tablist" aria-label="Categorías">
     <button class="seg tab-gasto active" id="seg-gasto" role="tab" onclick="setCatTab('gasto')">Gastos</button>
@@ -41,12 +40,9 @@
   <div id="cat-edit-bar-slot"></div>
   <div class="cat-grid" id="home-categorias"></div>
 
-  <h2 class="section-title">Este mes</h2>
-  <div class="summary-row">
-    <div class="summary-card"><div class="lbl">Ingresos del mes</div><div class="val" id="home-ingresos" style="color:var(--green)">$0,00</div></div>
-    <div class="summary-card"><div class="lbl">Gastos del mes</div><div class="val" id="home-gastos" style="color:var(--red)">$0,00</div></div>
-  </div>
-
+  <div id="home-avisos"></div>
+  <div id="home-ultimos"></div>
+  <span id="home-ingresos" hidden></span><span id="home-gastos" hidden></span>
   <div id="home-plan-resumen"></div>
 </main>
 
@@ -80,8 +76,8 @@
   <div class="hist-filters" id="hist-filters">
     <button class="chip" data-f="hoy" onclick="setHistFilter('hoy')">Hoy</button>
     <button class="chip" data-f="7d" onclick="setHistFilter('7d')">7 días</button>
-    <button class="chip" data-f="mes" onclick="setHistFilter('mes')">Este mes</button>
-    <button class="chip active" data-f="todo" onclick="setHistFilter('todo')">Todo</button>
+    <button class="chip active" data-f="mes" onclick="setHistFilter('mes')">Este mes</button>
+    <button class="chip" data-f="todo" onclick="setHistFilter('todo')">Todo</button>
     <button class="chip" data-f="custom" onclick="toggleHistRango()">Elegir fechas</button>
   </div>
   <div class="hist-range" id="hist-range">
@@ -541,6 +537,13 @@
       <button onclick="kpBackspace()" aria-label="Borrar"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-backspace"/></svg></button>
     </div>
     <button class="primary" id="kp-confirm-btn" style="width:100%; margin-top:14px;" onclick="kpConfirm()">Registrar gasto</button>
+  </div>
+</div>
+
+<div class="sheet-overlay" id="sheet-reparto" onclick="closeSheetBg(event,'sheet-reparto')">
+  <div class="sheet" onclick="event.stopPropagation()" role="dialog" aria-labelledby="reparto-sheet-titulo">
+    <h2 id="reparto-sheet-titulo">Reparto de hoy</h2>
+    <div id="reparto-sheet-body"></div>
   </div>
 </div>
 

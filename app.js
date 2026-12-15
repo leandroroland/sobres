@@ -940,7 +940,7 @@ function renderCuentas(){
 }
 
 /* ---------- Historial: filtros + agrupado por día ---------- */
-let histFilter = 'todo';
+let histFilter = 'mes'; // el historial abre en el mes: es el resumen que antes estaba en el inicio
 function setHistFilter(f){
   histFilter = f;
   document.getElementById('hist-range').style.display = 'none';

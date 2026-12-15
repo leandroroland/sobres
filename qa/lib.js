@@ -58,6 +58,9 @@ async function start(opts = {}) {
     },
     async click(sel) {
       // Si el botón está en otra pestaña (p. ej. sobres y deudas viven en Plan), ir a esa pestaña primero.
+      // Si hay una copia visible (p. ej. el mismo movimiento en el inicio y en el historial), se usa esa.
+      const visible = page.locator(sel + ' >> visible=true').first();
+      if (await visible.count()){ await visible.click(); await page.waitForTimeout(200); return; }
       const loc = page.locator(sel).first();
       const pantalla = (await loc.count()) && await loc.evaluate(el => { const sc = el.closest('.screen'); return sc && !sc.classList.contains('active') ? sc.getAttribute('aria-label') : ''; });
       if (pantalla) await h.tab(pantalla);

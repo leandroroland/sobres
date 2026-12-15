@@ -730,3 +730,21 @@ details.mas[open] > summary::after{ transform:rotate(-135deg) translate(-2px,-2p
 .home-top + .hero{ margin-top:0; }
 /* Sobres: el botón de aportar acompaña, no domina la tarjeta */
 .sobre-card .card-actions button:not(.primary), #home-deudas .card-actions button:not(.primary){ min-height:40px; font-size:var(--fs-sm); }
+
+/* ---------- 23. Vuelta 4: inicio centrado en anotar ---------- */
+.reparto-mini{ display:flex; align-items:center; gap:var(--s3); padding:var(--s3) var(--s3) var(--s3) var(--s4); }
+.rm-info{
+  flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:1px;
+  background:none; border:none; padding:0; min-height:var(--touch); text-align:left; font:inherit; color:inherit;
+}
+.rm-titulo{ font-size:var(--fs-md); font-weight:var(--fw-semi); letter-spacing:-0.01em; }
+.rm-sub{ font-size:var(--fs-xs); color:var(--text-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+.rm-btn{ flex-shrink:0; min-height:40px; padding:8px 16px; font-size:var(--fs-sm); }
+#sheet-reparto .reparto-card{ padding:0; }
+#sheet-reparto h2{ margin-bottom:var(--s2); }
+.link-btn{ background:none; border:none; min-height:32px; padding:4px 0; color:var(--accent); font-size:var(--fs-sm); font-weight:var(--fw-medium); }
+.ultimos-card{ padding:var(--s1) var(--s4); }
+.hoy-resumen{ display:flex; justify-content:space-between; font-size:var(--fs-xs); color:var(--text-3); padding:var(--s2) 0; border-bottom:1px solid var(--border); }
+#home-anotar-titulo{ margin-top:var(--s5) !important; }
+#home-avisos:not(:empty){ margin-top:var(--s5); }
+#home-reparto{ margin-top:var(--s5); }

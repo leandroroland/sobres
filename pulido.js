@@ -70,37 +70,37 @@ function renderPlanResumen(){
   </div>`;
 }
 
-/* ---------- Panel del día: que coincida con el reparto ---------- */
-// "Podés gastar hoy" no sabe del reparto; si hay un reparto sugerido pendiente, se dice cuánto queda después.
-function renderHeroPlan(){
-  const sub = document.getElementById('home-hoy-sub');
-  if (!sub || typeof planReparto !== 'function') return;
-  let el = document.getElementById('home-hoy-plan');
-  const plan = planReparto();
-  const aSobres = plan.inicial > 0 ? plan.lineas.filter(l => l.sobreId).reduce((a, l) => a + l.monto, 0) : 0;
-  if (aSobres <= 0){ if (el) el.remove(); return; }
-  if (!el){
-    el = document.createElement('button');
-    el.id = 'home-hoy-plan'; el.className = 'hero-plan';
-    el.onclick = () => document.getElementById('home-reparto')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    sub.after(el);
-  }
-  const vivir = plan.lineas.filter(l => l.clave === 'vivir').reduce((a, l) => a + l.monto, 0);
-  el.textContent = `Si repartís lo sugerido (${fmt(aSobres)} a sobres), te quedan ${fmt(plan.libre + vivir)} para hoy`;
+/* ---------- Inicio: lo último que anotaste (confirma que quedó y deja corregir rápido) ---------- */
+function renderUltimos(){
+  const box = document.getElementById('home-ultimos');
+  if (!box) return;
+  const hoy = todayStr();
+  const ult = state.movimientos.filter(m => m.tipo === 'gasto' || m.tipo === 'ingreso')
+    .sort((a, b) => (b.fecha + (b.hora || '')).localeCompare(a.fecha + (a.hora || ''))).slice(0, 3);
+  if (!ult.length){ box.innerHTML = ''; return; }
+  const hoyMovs = state.movimientos.filter(m => m.fecha === hoy);
+  const entro = hoyMovs.filter(m => m.tipo === 'ingreso').reduce((a, m) => a + m.monto, 0);
+  const salio = hoyMovs.filter(m => m.tipo === 'gasto' || m.tipo === 'pago_sobre').reduce((a, m) => a + m.monto, 0);
+  box.innerHTML = `<h2 class="section-title">Últimos movimientos <button class="link-btn" onclick="showScreen('screen-historial')">Ver todo</button></h2>
+  <div class="card ultimos-card">
+    <div class="hoy-resumen"><span>Hoy</span><span><b style="color:var(--green)">+${fmt(entro).slice(1)}</b> · <b style="color:var(--red)">-${fmt(salio).slice(1)}</b></span></div>
+    ${ult.map(m => movRowHTML(m)).join('')}
+  </div>`;
 }
+
 
 const renderAllPulido = renderAll;
 renderAll = function(){
   renderAllPulido();
   renderHomePlanResumen();
   renderPlanResumen();
-  renderHeroPlan();
+  renderUltimos();
 };
 const renderHomePulido = renderHome;
-renderHome = function(){ renderHomePulido(); renderHomePlanResumen(); };
+renderHome = function(){ renderHomePulido(); renderHomePlanResumen(); renderUltimos(); };
 renderHomePlanResumen();
 renderPlanResumen();
-renderHeroPlan();
+renderUltimos();
 
 /* ---------- Teclado: la fecha queda plegada ("ahora") salvo que la cambies ---------- */
 function kpFechaTxt(){

@@ -101,7 +101,7 @@ renderHistorial = function(){
       <div class="stat"><span class="lbl">Entró</span><span class="val" style="color:var(--green)">${fmt(ing)}</span></div>
       <div class="stat"><span class="lbl">Salió</span><span class="val" style="color:var(--red)">${fmt(gas)}</span></div>
       <div class="stat"><span class="lbl">Neto</span><span class="val">${fmt(ing - gas)}</span></div>
-    </div><p class="helper">${movs.length} movimiento${movs.length === 1 ? '' : 's'}${histFilter === 'todo' ? '' : ' en este período'} · los aportes a sobres y transferencias no cuentan como gasto.</p>` : '';
+    </div><p class="helper">${({ hoy: 'Hoy', '7d': 'Últimos 7 días', mes: 'Este mes', todo: 'Todo', custom: 'En esas fechas' })[histFilter] || ''}: ${movs.length} movimiento${movs.length === 1 ? '' : 's'} · los aportes a sobres y transferencias no cuentan como gasto.</p>` : '';
   const nAct = ['hf-tipo', 'hf-cuenta', 'hf-cat', 'hf-texto'].filter(id => { const el = document.getElementById(id); return el && el.value; }).length;
   const cnt = document.getElementById('hf-cuenta-activos');
   if (cnt) cnt.textContent = nAct ? `· ${nAct} activo${nAct === 1 ? '' : 's'}` : '';

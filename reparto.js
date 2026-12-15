@@ -439,7 +439,7 @@ const NOMBRES_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'vier
 function renderReparto(){
   let box = document.getElementById('home-reparto');
   if (!box){
-    const ancla = document.getElementById('home-anotar-titulo');
+    const ancla = document.getElementById('home-ultimos');
     if (!ancla) return;
     box = document.createElement('section');
     box.id = 'home-reparto';
@@ -499,10 +499,12 @@ function renderReparto(){
     `<p>Orden: primero lo vencido, después lo que vence en 7 días, lo de vivir y el resto según la fase.</p>`,
     vd.fuente !== 'nada' ? vivirInput : '',
   ].join('');
-  box.innerHTML = `<div class="card reparto-card">
+  // Detalle completo en una hoja; en el inicio, una sola tarjeta con lo esencial y el botón.
+  const cuerpoHoja = document.getElementById('reparto-sheet-body');
+  if (cuerpoHoja) cuerpoHoja.innerHTML = `<div class="reparto-card">
     <div class="reparto-head">
-      <span class="eyebrow">Reparto de hoy</span>
-      <button class="fase-chip" onclick="showScreen('screen-plan')" aria-label="Fase ${fase.n} de 4: ${escHtml(fase.nombre)}. Ver el plan">Fase ${fase.n} · ${escHtml(fase.nombre)}</button>
+      <span class="eyebrow">${escHtml(fechaCorta(hoy))}</span>
+      <button class="fase-chip" onclick="closeSheet('sheet-reparto'); showScreen('screen-plan')" aria-label="Fase ${fase.n} de 4: ${escHtml(fase.nombre)}. Ver el plan">Fase ${fase.n} · ${escHtml(fase.nombre)}</button>
     </div>
     <div class="reparto-titulo">${titulo}</div>
     ${bajada ? `<p class="reparto-bajada">${bajada}</p>` : ''}
@@ -513,7 +515,34 @@ function renderReparto(){
       <div class="mas-cuerpo">${detalle}</div>
     </details>
   </div>`;
+  const aSobres = plan.inicial > 0 ? plan.lineas.filter(l => l.sobreId).reduce((a, l) => a + l.monto, 0) : 0;
+  const vivirHoy = plan.lineas.filter(l => l.clave === 'vivir').reduce((a, l) => a + l.monto, 0);
+  const destinos = plan.lineas.filter(l => l.sobreId && l.monto > 0).map(l => l.nombre);
+  const miniTitulo = aSobres > 0 ? `${fmt(aSobres)} para tus sobres`
+    : plan.delColchon > 0 ? `Usá ${fmt(plan.delColchon)} del colchón`
+    : plan.yaRepartido > 0 ? 'Ya repartiste lo de hoy'
+    : plan.ingreso > 0 ? `Entraron ${fmt(plan.ingreso)}: queda libre`
+    : 'Todavía no entró nada hoy';
+  const miniSub = aSobres > 0 ? `Te quedan ${fmt(plan.libre + vivirHoy)} para hoy · ${escHtml(destinos.slice(0, 2).join(', '))}${destinos.length > 2 ? ` y ${destinos.length - 2} más` : ''}`
+    : vd.fuente === 'nada' ? 'Poné cuánto necesitás por día para vivir'
+    : `Fase ${fase.n} · ${escHtml(fase.nombre)}`;
+  const accion = aSobres > 0 || plan.delColchon > 0;
+  box.innerHTML = `<div class="card reparto-mini${accion ? ' con-accion' : ''}">
+    <button class="rm-info" onclick="abrirReparto()" aria-label="Ver el reparto de hoy">
+      <span class="eyebrow">Reparto de hoy</span>
+      <span class="rm-titulo">${miniTitulo}</span>
+      <span class="rm-sub">${miniSub}</span>
+    </button>
+    ${accion ? `<button class="primary rm-btn" onclick="repartirHoy()">${aSobres > 0 ? 'Repartir' : 'Usar'}</button>`
+      : `<svg class="ic-svg chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+  </div>`;
 }
+function abrirReparto(){ renderReparto(); openSheet('sheet-reparto'); }
+const repartirHoyHoja = repartirHoy;
+repartirHoy = function(){
+  if (document.getElementById('sheet-reparto')?.classList.contains('open')) closeSheet('sheet-reparto');
+  return repartirHoyHoja.apply(this, arguments);
+};
 
 /* La fase es el camino largo: vive en Plan, no en el reparto del día. */
 function faseCardHTML(){
