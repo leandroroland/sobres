@@ -101,27 +101,30 @@ function proyeccionMes(){
   return { yaEntro, resto: Math.round(resto), total: Math.round(yaEntro + resto) };
 }
 
-/* ---------- Piso para vivir aprendido de tus gastos ----------
- * Gastos del día a día de las últimas 4 semanas (sin los que salen de un sobre o de una deuda),
- * divididos por los días de trabajo de ese período. Necesita 2 semanas de gastos cargados.
+/* ---------- Piso para vivir: tu estimado de partida + lo que gastás de verdad ----------
+ * Arranca del número que pongas (ej. lo que sacaste de tus resúmenes) y se va corriendo hacia tus gastos
+ * reales del día a día: últimas 4 semanas, sin los que salen de un sobre o de una deuda, por día de trabajo.
+ * Con 1 semana de gastos lo real pesa 25%; con 4 semanas, 100%. Sin estimado, aprende solo desde la semana 1.
  */
 function vivirSugerido(){
   const hoy = todayStr(), desde = addDaysStr(hoy, -28);
   const gastos = state.movimientos.filter(m => m.tipo === 'gasto' && !m.anulado && !m.sobreId && !m.deudaId && m.fecha < hoy);
   if (!gastos.length) return null;
   const primero = gastos.reduce((a, m) => m.fecha < a ? m.fecha : a, hoy);
-  if (diffDays(primero, hoy) < 14) return null;
   const inicio = primero > desde ? primero : desde;
+  const diasCon = diffDays(inicio, hoy);
+  if (diasCon < 7) return null;
   const total = gastos.filter(m => m.fecha >= inicio).reduce((a, m) => a + m.monto, 0);
   const dias = incomeDaysList(inicio, addDaysStr(hoy, -1)).length;
-  return dias ? Math.round(total / dias / 500) * 500 : null;
+  return dias ? { monto: total / dias, peso: Math.min(1, diasCon / 28) } : null;
 }
 function vivirDelDia(){
-  const cfg = repartoConfig();
-  if (cfg.vivirManual) return { monto: cfg.vivirDiario || 0, fuente: 'manual' };
-  const sug = vivirSugerido();
-  if (sug) return { monto: sug, fuente: 'aprendido' };
-  return { monto: cfg.vivirDiario || 0, fuente: 'manual' };
+  const base = repartoConfig().vivirDiario || 0;
+  const real = vivirSugerido();
+  const red = n => Math.round(n / 500) * 500;
+  if (!real) return { monto: base, base, peso: 0, fuente: base ? 'estimado' : 'nada' };
+  if (!base) return { monto: red(real.monto), base, peso: 1, real: red(real.monto), fuente: 'aprendido' };
+  return { monto: red(base * (1 - real.peso) + real.monto * real.peso), base, peso: real.peso, real: red(real.monto), fuente: 'mezcla' };
 }
 
 function diasDesdeMovimientos(){
@@ -222,7 +225,7 @@ function planReparto(){
   // 1. Vivir hoy: se aparta (queda libre en tu cuenta, no va a un sobre).
   const vd = vivirDelDia();
   const vivir = tomar(Math.max(0, vd.monto - Math.max(gastadoHoy(hoy), previo.vivir || 0)));
-  if (vd.monto) lineas.push({ clave: 'vivir', nombre: 'Para vivir hoy', monto: vivir, nota: vd.fuente === 'aprendido' ? `${fmt(vd.monto)} por día, aprendido de tus gastos` : `piso de ${fmt(vd.monto)} por día` });
+  if (vd.monto) lineas.push({ clave: 'vivir', nombre: 'Para vivir hoy', monto: vivir, nota: vd.fuente === 'estimado' ? `tu estimado: ${fmt(vd.monto)} por día` : `${fmt(vd.monto)} por día, ${vd.fuente === 'aprendido' ? 'según tus gastos' : `${Math.round(vd.peso * 100)}% según tus gastos`}` });
 
   // 2 y 3. Vencimientos (fijos y cuotas) y reservas de operación, por fecha.
   const aportes = new Map();
@@ -320,9 +323,8 @@ function repartirHoy(){
 function guardarVivirDiario(){
   const v = Math.max(0, Math.round(Number(document.getElementById('reparto-vivir').value) || 0));
   repartoConfig().vivirDiario = v;
-  repartoConfig().vivirManual = v > 0; // en 0 vuelve a aprender de tus gastos
   save(); renderAll();
-  toast(v ? `Para vivir: ${fmt(v)} por día` : 'Se va a calcular con tus gastos');
+  toast(v ? `Punto de partida: ${fmt(v)} por día de trabajo` : 'Se va a calcular solo con tus gastos');
 }
 
 /* ---------- Pantalla ---------- */
@@ -375,10 +377,13 @@ function renderReparto(){
     ${prec && prec.error != null ? `<div class="lbl" style="margin-top:4px">Últimas 4 semanas: esperaba ${fmt(prec.pred)}, entraron ${fmt(prec.real)} (${Math.round(prec.error * 100)}% de diferencia).</div>` : ''}
     <div class="lbl" style="margin-top:8px">${escHtml(fase.meta)}</div>
     <div class="progress-row" style="margin-top:8px; align-items:center">
-      <label for="reparto-vivir" class="lbl">Para vivir por día</label>
-      <span><input id="reparto-vivir" type="number" inputmode="numeric" min="0" step="500" value="${cfg.vivirManual ? (cfg.vivirDiario || '') : ''}" placeholder="${vd.fuente === 'aprendido' ? vd.monto : 'auto'}" style="width:110px" onchange="guardarVivirDiario()"></span>
+      <label for="reparto-vivir" class="lbl">Para vivir por día de trabajo (tu estimado)</label>
+      <span><input id="reparto-vivir" type="number" inputmode="numeric" min="0" step="500" value="${cfg.vivirDiario || ''}" placeholder="0" style="width:110px" onchange="guardarVivirDiario()"></span>
     </div>
-    <div class="lbl">${cfg.vivirManual ? 'Dejalo vacío para que lo calcule con tus gastos.' : (vd.fuente === 'aprendido' ? `Calculado con tus gastos de las últimas 4 semanas: ${fmt(vd.monto)} por día de trabajo.` : 'Con 2 semanas de gastos cargados lo calculo solo.')}</div>
+    <div class="lbl">${vd.fuente === 'nada' ? 'Poné un estimado o cargá gastos: con 1 semana de gastos empiezo a calcularlo.'
+      : vd.fuente === 'estimado' ? 'Cuando cargues 1 semana de gastos lo empiezo a ajustar con lo real.'
+      : vd.fuente === 'aprendido' ? `Calculado con tus gastos: ${fmt(vd.monto)} por día de trabajo.`
+      : `Usando ${fmt(vd.monto)}: tu estimado ${fmt(vd.base)} y tus gastos reales ${fmt(vd.real)} (lo real pesa ${Math.round(vd.peso * 100)}%).`}</div>
   </div>`;
 }
 
