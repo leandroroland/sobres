@@ -305,7 +305,7 @@
     <h2 id="so-titulo">Sobre</h2>
     <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
       <button onclick="abrirEditarSobre(opcSobreId)">Editar sobre</button>
-      <button id="so-retirar-btn" onclick="abrirRetirarSobre(opcSobreId)">Quitar dinero (corregir error)</button>
+      <button id="so-retirar-btn" onclick="eliminarTrasRetiro = false; abrirRetirarSobre(opcSobreId)">Quitar dinero (corregir error)</button>
       <button style="color:var(--red)" onclick="eliminarSobreConfirm(opcSobreId)">Eliminar sobre</button>
     </div>
   </div>
@@ -391,7 +391,7 @@
       <div style="font-size:26px; font-weight:600; margin-top:2px;" id="cd-saldo">$0,00</div>
     </div>
     <div style="display:flex; flex-direction:column; gap:10px;">
-      <button class="primary" onclick="abrirIngresoCuenta(opcCuentaId)">+ Agregar dinero (ingreso)</button>
+      <button class="primary" id="cd-ingreso-btn" onclick="abrirIngresoCuenta(opcCuentaId)">+ Agregar dinero (ingreso)</button>
       <button onclick="abrirTransferencia(opcCuentaId)">Transferir a otra cuenta</button>
       <button onclick="abrirEditarCuenta(opcCuentaId)">Editar cuenta</button>
       <button style="color:var(--red)" onclick="eliminarCuentaConfirm(opcCuentaId)">Eliminar cuenta</button>

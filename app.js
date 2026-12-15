@@ -20,6 +20,7 @@ function addMonthsClamped(dateStr, n, dia){
   target.setDate(Math.min(dia || d, ultimo));
   return localDateStr(target);
 }
+function horaAhora(){ return nowDatetimeLocal().split('T')[1]; }
 function nowDatetimeLocal(){
   const d = new Date();
   const pad = n => String(n).padStart(2,'0');
@@ -70,6 +71,20 @@ function escHtml(t){ return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp
 /* ---------- Cuentas: ingreso vs reserva (calculado) ---------- */
 function cuentaEsReserva(cuentaId){
   return state.sobres.some(s => s.cuentaId === cuentaId && s.estado === 'activo');
+}
+function cuentaTieneSobres(cuentaId){ return state.sobres.some(s => s.cuentaId === cuentaId && s.estado === 'activo'); }
+// Saldo que no está guardado en ningún sobre (lo único que se puede transferir).
+function saldoNoAsignado(cuentaId){
+  const c = state.cuentas.find(x => x.id === cuentaId);
+  if (!c) return 0;
+  const asignado = state.sobres.filter(s => s.cuentaId === cuentaId && s.estado === 'activo').reduce((a, s) => a + Math.max(0, s.guardado), 0);
+  return Math.round((c.saldo - asignado) * 100) / 100;
+}
+// Gastar más de lo que hay en la cuenta se permite (la app puede estar desfasada), pero avisando.
+function okSaldoNegativo(cuenta, monto){
+  const queda = Math.round((cuenta.saldo - monto) * 100) / 100;
+  if (queda >= 0 || cuenta.saldo - monto >= -0.005) return true;
+  return confirm(`${cuenta.nombre} tiene ${fmt(cuenta.saldo)}. Con este gasto queda en ${fmt(queda)}. ¿Registrarlo igual?`);
 }
 function cuentasIngreso(){ return state.cuentas.filter(c => !cuentaEsReserva(c.id)); }
 
@@ -236,7 +251,8 @@ function fillSheetExtras(id){
     document.getElementById('ec-saldo').value = c.saldo;
   }
   if (id === 'sheet-transferencia'){
-    const dest = state.cuentas.filter(c => c.id !== opcCuentaId);
+    // A una cuenta con sobres no se transfiere: esa plata se suma con "Aportar" a un sobre.
+    const dest = state.cuentas.filter(c => c.id !== opcCuentaId && !cuentaTieneSobres(c.id));
     document.getElementById('tr-destino').innerHTML = dest.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
     document.getElementById('tr-monto').value = '';
     const origen = state.cuentas.find(c => c.id === opcCuentaId);
@@ -314,6 +330,17 @@ function guardarSobre(){
   if (editingSobreId){
     const s = state.sobres.find(x => x.id === editingSobreId);
     if (s.fechaObjetivo !== fecha) delete s.diaMes; // nueva fecha = nuevo día de renovación
+    const plata = Math.max(0, s.guardado || 0);
+    if (s.cuentaId !== cuentaId && plata > 0){
+      // La plata del sobre se muda con él a la nueva cuenta de reserva (queda en el historial).
+      const vieja = state.cuentas.find(c => c.id === s.cuentaId);
+      const nueva = state.cuentas.find(c => c.id === cuentaId);
+      if (vieja) vieja.saldo -= plata;
+      if (nueva) nueva.saldo += plata;
+      state.movimientos.push({ id: uid(), tipo: 'transferencia', fecha: todayStr(), hora: horaAhora(),
+        origenId: s.cuentaId, origenNombre: vieja ? vieja.nombre : '', destinoId: cuentaId, destinoNombre: nueva ? nueva.nombre : '',
+        monto: plata, descripcion: `El sobre ${nombre} cambió de cuenta` });
+    }
     Object.assign(s, { nombre, icon, monto, fechaObjetivo: fecha, recurrencia, cuentaId });
     toast('Sobre actualizado');
   } else {
@@ -335,9 +362,18 @@ function abrirOpcionesSobre(sobreId){
   openSheet('sheet-sobre-opciones');
 }
 function abrirEditarSobre(sobreId){ editingSobreId = sobreId; switchSheet('sheet-sobre-opciones', 'sheet-sobre'); }
+let eliminarTrasRetiro = false;
 function eliminarSobreConfirm(sobreId){
   const s = state.sobres.find(x => x.id === sobreId);
-  if (!confirm(`¿Eliminar el sobre "${s.nombre}"? El dinero guardado queda libre en su cuenta, esto no se puede deshacer.`)) return;
+  if (s.guardado > 0.005){
+    // La plata no puede quedar trabada en la reserva: primero vuelve a una cuenta de uso diario.
+    eliminarTrasRetiro = true;
+    abrirRetirarSobre(sobreId);
+    document.getElementById('retirar-monto').value = Math.round(s.guardado * 100) / 100;
+    document.getElementById('retirar-info').textContent = `Antes de eliminar "${s.nombre}", elegí a qué cuenta vuelven los ${fmt(s.guardado)} guardados.`;
+    return;
+  }
+  if (!confirm(`¿Eliminar el sobre "${s.nombre}"? Esto no se puede deshacer.`)) return;
   state.sobres = state.sobres.filter(x => x.id !== sobreId);
   save(); closeSheet('sheet-sobre-opciones'); renderAll(); toast('Sobre eliminado');
 }
@@ -364,8 +400,15 @@ function confirmarRetiro(){
     id: uid(), tipo: 'retiro_sobre', fecha: todayStr(),
     sobreId: s.id, sobreNombre: s.nombre,
     reservaCuentaId: s.cuentaId, destinoCuentaId: destinoId, destinoCuentaNombre: destino ? destino.nombre : '',
-    monto: real
+    monto: real, hora: horaAhora()
   });
+  if (eliminarTrasRetiro && s.guardado <= 0.005){
+    eliminarTrasRetiro = false;
+    state.sobres = state.sobres.filter(x => x.id !== s.id);
+    save(); closeSheet('sheet-retirar'); renderAll(); toast(`Sobre eliminado. ${fmt(real)} volvieron a ${destino ? destino.nombre : 'la cuenta'}`);
+    return;
+  }
+  eliminarTrasRetiro = false;
   save(); closeSheet('sheet-retirar'); renderAll(); toast('Dinero retirado del sobre');
 }
 
@@ -405,7 +448,7 @@ function confirmarAporte(){
   const reserva = state.cuentas.find(c => c.id === sobre.cuentaId);
   if (reserva) reserva.saldo += monto;
   state.movimientos.push({
-    id: uid(), tipo: 'aporte', fecha: todayStr(),
+    id: uid(), tipo: 'aporte', fecha: todayStr(), hora: horaAhora(),
     sobreId: sobre.id, sobreNombre: sobre.nombre,
     origenCuentaId: origenId, origenCuentaNombre: origen.nombre,
     reservaCuentaId: sobre.cuentaId, monto
@@ -422,17 +465,21 @@ function confirmarAporte(){
 /* ---------- Pagar / extender sobre ---------- */
 function pagarSobre(sobreId){
   const sobre = state.sobres.find(s => s.id === sobreId);
-  const pagado = sobre.guardado;
+  // Lo que sale de la reserva es lo guardado (nunca un monto negativo si el sobre arrastraba déficit).
+  const pagado = Math.max(0, sobre.guardado);
   const deuda = Math.max(0, sobre.monto - sobre.guardado);
   const cuenta = state.cuentas.find(c => c.id === sobre.cuentaId);
   if (cuenta) cuenta.saldo -= pagado;
   sobre.estado = 'pagado';
-  state.movimientos.push({ id: uid(), fecha: todayStr(), tipo: 'pago_sobre', sobreId: sobre.id, sobreNombre: sobre.nombre, reservaCuentaId: sobre.cuentaId, monto: pagado, deuda });
+  const mov = { id: uid(), fecha: todayStr(), hora: horaAhora(), tipo: 'pago_sobre', sobreId: sobre.id, sobreNombre: sobre.nombre, reservaCuentaId: sobre.cuentaId, monto: pagado, deuda, guardadoAntes: sobre.guardado };
+  state.movimientos.push(mov);
+  sobre.guardado = 0; // el sobre queda vacío: la plata ya salió
   if (sobre.recurrencia === 'mensual'){
     // diaMes guarda el día original (ej. 31) para que después de febrero vuelva a 31/3.
     const diaMes = sobre.diaMes || Number(sobre.fechaObjetivo.slice(8,10));
+    mov.renovadoId = uid();
     state.sobres.push({
-      id: uid(), nombre: sobre.nombre, icon: sobre.icon, monto: sobre.monto,
+      id: mov.renovadoId, nombre: sobre.nombre, icon: sobre.icon, monto: sobre.monto,
       fechaObjetivo: addMonthsClamped(sobre.fechaObjetivo, 1, diaMes), diaMes, recurrencia: 'mensual',
       cuentaId: sobre.cuentaId, guardado: deuda > 0 ? -deuda : 0, estado: 'activo', creadoEn: todayStr()
     });
@@ -567,6 +614,7 @@ function kpConfirm(){
   const [fecha, hora] = dt.split('T');
   const list = kpMode === 'gasto' ? state.categorias : state.categoriasIngreso;
   const cat = list.find(c => c.id === kpCatId);
+  if (kpMode === 'gasto' && !okSaldoNegativo(cuenta, monto)) return;
   if (kpMode === 'gasto'){
     cuenta.saldo -= monto;
     state.movimientos.push({ id: uid(), tipo: 'gasto', fecha, hora, catId: kpCatId, catNombre: cat ? cat.nombre : '', cuentaId, cuentaNombre: cuenta.nombre, monto });
@@ -588,6 +636,7 @@ function confirmarGasto(){
   if (!cuentaId){ toast('Elegí una cuenta'); return; }
   const [fecha, hora] = dt.split('T');
   const cuenta = state.cuentas.find(c => c.id === cuentaId);
+  if (!okSaldoNegativo(cuenta, monto)) return;
   cuenta.saldo -= monto;
   const cat = catId ? state.categorias.find(c => c.id === catId) : null;
   state.movimientos.push({ id: uid(), tipo: 'gasto', fecha, hora, catId, catNombre: cat ? cat.nombre : '', cuentaId, cuentaNombre: cuenta.nombre, monto });
@@ -618,7 +667,7 @@ function confirmarIngresoCuenta(){
   if (!cuentaId){ toast('Elegí una cuenta'); return; }
   const c = state.cuentas.find(x => x.id === cuentaId);
   c.saldo += monto;
-  state.movimientos.push({ id: uid(), fecha: todayStr(), tipo: 'ingreso', cuentaId: c.id, cuentaNombre: c.nombre, monto });
+  state.movimientos.push({ id: uid(), fecha: todayStr(), hora: horaAhora(), tipo: 'ingreso', cuentaId: c.id, cuentaNombre: c.nombre, monto });
   save(); closeSheet('sheet-ingreso-cuenta'); renderAll(); toast('Ingreso registrado');
 }
 function abrirTransferencia(cuentaId){
@@ -633,9 +682,16 @@ function confirmarTransferencia(){
   const origen = state.cuentas.find(c => c.id === opcCuentaId);
   const destino = state.cuentas.find(c => c.id === destinoId);
   if (!destino){ toast('Elegí una cuenta destino'); return; }
+  const disponible = saldoNoAsignado(origen.id);
+  if (monto > disponible + 0.005){
+    toast(disponible < origen.saldo - 0.005
+      ? `Solo podés mover ${fmt(Math.max(0, disponible))}: el resto está guardado en sobres`
+      : 'Fondos insuficientes en esa cuenta');
+    return;
+  }
   origen.saldo -= monto;
   destino.saldo += monto;
-  state.movimientos.push({ id: uid(), fecha: todayStr(), tipo: 'transferencia', origenId: origen.id, origenNombre: origen.nombre, destinoId: destino.id, destinoNombre: destino.nombre, monto });
+  state.movimientos.push({ id: uid(), fecha: todayStr(), hora: horaAhora(), tipo: 'transferencia', origenId: origen.id, origenNombre: origen.nombre, destinoId: destino.id, destinoNombre: destino.nombre, monto });
   save(); closeSheet('sheet-transferencia'); renderAll(); toast('Transferencia realizada');
 }
 function abrirEditarCuenta(cuentaId){
@@ -656,7 +712,8 @@ function eliminarCuentaConfirm(cuentaId){
   const enUso = state.sobres.some(s => s.cuentaId === cuentaId && s.estado === 'activo');
   if (enUso){ toast('Esta cuenta tiene sobres activos, movelos antes de eliminarla'); return; }
   const c = state.cuentas.find(x => x.id === cuentaId);
-  if (!confirm(`¿Eliminar la cuenta "${c.nombre}"? Esto no se puede deshacer.`)) return;
+  if (Math.abs(c.saldo) >= 0.01){ toast(`Tiene ${fmt(c.saldo)}. Transferí o corregí el saldo a $0 antes de eliminarla`); return; }
+  if (!confirm(`¿Eliminar la cuenta "${c.nombre}"? Sus movimientos quedan en el historial.`)) return;
   state.cuentas = state.cuentas.filter(x => x.id !== cuentaId);
   save(); closeSheet('sheet-cuenta-detalle'); renderAll(); toast('Cuenta eliminada');
 }
@@ -674,7 +731,23 @@ function eliminarMovimiento(movId){
     const ori = cuenta(m.origenCuentaId); if (ori) ori.saldo += m.monto;
   } else if (m.tipo === 'pago_sobre'){
     const s = sobre(m.sobreId);
-    if (s){ s.estado = 'activo'; s.guardado += m.monto; }
+    if (s && s.estado === 'pagado'){
+      const ren = m.renovadoId ? sobre(m.renovadoId) : null;
+      if (ren){
+        const usado = state.movimientos.some(x => x.sobreId === ren.id);
+        if (usado){ toast(`Ya hay movimientos en el ${ren.nombre} del mes siguiente. Anulalos primero.`); return; }
+        state.sobres = state.sobres.filter(x => x.id !== ren.id);
+      }
+      if (state.deficits) state.deficits = state.deficits.filter(d => !(d.sobreId === s.id && d.estado === 'pendiente'));
+      const deu = s.deudaId && (state.deudas || []).find(d => d.id === s.deudaId);
+      if (deu){
+        deu.cuotasPagadas = Math.max(0, (deu.cuotasPagadas || 0) - 1);
+        deu.proximoVencimiento = s.fechaObjetivo;
+        deu.estado = 'activa';
+      }
+      s.estado = 'activo';
+      s.guardado = m.guardadoAntes !== undefined ? m.guardadoAntes : (s.guardado || 0) + m.monto;
+    } else if (s){ s.guardado += m.monto; }
     const res = cuenta(m.reservaCuentaId); if (res) res.saldo += m.monto;
   } else if (m.tipo === 'retiro_sobre'){
     const s = sobre(m.sobreId); if (s) s.guardado += m.monto;
@@ -853,9 +926,10 @@ function updateHistChips(){
   document.querySelectorAll('#hist-filters .chip').forEach(b => b.classList.toggle('active', b.dataset.f === histFilter));
 }
 function montoSigno(m){
-  if (m.tipo === 'aporte' || m.tipo === 'ingreso') return m.monto;
-  if (m.tipo === 'transferencia') return 0;
-  if (m.tipo === 'ajuste') return m.monto;
+  if (m.tipo === 'ingreso') return m.monto;
+  // Aportes, retiros y transferencias mueven plata entre tus cuentas: no es plata que entra o sale.
+  if (m.tipo === 'transferencia' || m.tipo === 'aporte' || m.tipo === 'retiro_sobre') return 0;
+  if (m.tipo === 'ajuste') return m.inicial ? 0 : m.monto; // el saldo inicial no es plata que entró ese día
   return -m.monto;
 }
 function movimientosFiltrados(){
@@ -868,26 +942,27 @@ function movimientosFiltrados(){
     desde = document.getElementById('hist-desde').value || null;
     hasta = document.getElementById('hist-hasta').value || null;
   }
+  const orden = new Map(state.movimientos.map((m, i) => [m.id, i]));
   return state.movimientos
     .filter(m => (!desde || m.fecha >= desde) && (!hasta || m.fecha <= hasta))
-    .sort((a,b) => (b.fecha+(b.hora||'')).localeCompare(a.fecha+(a.hora||'')));
+    .sort((a,b) => (b.fecha+(b.hora||'')).localeCompare(a.fecha+(a.hora||'')) || orden.get(b.id) - orden.get(a.id));
 }
 function movRowHTML(m){
   let nombre = '', signo = '', color = 'var(--text)';
   if (m.tipo === 'aporte'){
-    nombre = 'Aporte · ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado');
-    signo = '+'; color = 'var(--blue)';
+    nombre = 'Guardado en ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado') + (m.origenCuentaNombre ? ' · desde ' + m.origenCuentaNombre : '');
+    signo = ''; color = 'var(--text-2)';
   } else if (m.tipo === 'pago_sobre'){
     nombre = 'Pago · ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado');
     signo = '-'; color = 'var(--red)';
   } else if (m.tipo === 'retiro_sobre'){
-    nombre = 'Retiro · ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado');
-    signo = '-'; color = 'var(--amber)';
+    nombre = 'Sacado de ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado') + (m.destinoCuentaNombre ? ' · a ' + m.destinoCuentaNombre : '');
+    signo = ''; color = 'var(--text-2)';
   } else if (m.tipo === 'ingreso'){
     nombre = (m.origen === 'cortly' ? 'Cortly' : 'Ingreso') + (m.catNombre ? ' · ' + m.catNombre : '') + ' · ' + (m.cuentaNombre || 'cuenta');
     signo = '+'; color = 'var(--green)';
   } else if (m.tipo === 'ajuste'){
-    nombre = 'Ajuste de saldo · ' + (m.cuentaNombre || 'cuenta');
+    nombre = (m.inicial ? 'Saldo inicial · ' : 'Ajuste de saldo · ') + (m.cuentaNombre || 'cuenta');
     signo = m.monto >= 0 ? '+' : '-'; color = 'var(--text-2)';
   } else if (m.tipo === 'transferencia'){
     nombre = `Transferencia · ${m.origenNombre || ''} → ${m.destinoNombre || ''}`;

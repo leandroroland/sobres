@@ -42,6 +42,9 @@ fillSheetExtras = function(id){
       .reduce((a, s) => a + Math.max(0, s.guardado), 0);
     document.getElementById('cd-tipo').textContent = FUNCIONES_CUENTA[cuentaFuncion(c)].label
       + (cuentaEsReserva(c.id) ? ` · ${fmt(comprometido)} comprometido en sobres` : ' · plata de uso diario');
+    // A una reserva la plata entra aportando a un sobre, no como ingreso.
+    const btnIng = document.getElementById('cd-ingreso-btn');
+    if (btnIng) btnIng.style.display = cuentaEsReserva(c.id) ? 'none' : '';
   }
 };
 const crearCuentaBase = crearCuenta;
@@ -50,7 +53,15 @@ crearCuenta = function(){
   const antes = new Set(state.cuentas.map(c => c.id));
   crearCuentaBase();
   const c = state.cuentas.find(x => !antes.has(x.id));
-  if (c){ c.funcion = funcion; save(); renderAll(); }
+  if (c){
+    c.funcion = funcion;
+    // El saldo con el que arranca queda en el historial, así los saldos siempre se pueden reconstruir.
+    if (Math.abs(c.saldo) >= 0.01){
+      state.movimientos.push({ id: uid(), tipo: 'ajuste', fecha: todayStr(), hora: horaAhora(),
+        cuentaId: c.id, cuentaNombre: c.nombre, monto: c.saldo, inicial: true, saldoAntes: 0, saldoDespues: c.saldo });
+    }
+    save(); renderAll();
+  }
 };
 
 // Editar cuenta: el cambio de saldo queda como movimiento de ajuste con motivo.
