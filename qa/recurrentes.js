@@ -74,7 +74,7 @@ const SEED = require('./seed');
     await h.snap('historial-enlazado', true);
     const id = await h.ev(() => state.movimientos.find(m => m.tipo === 'gasto' && m.retiroId).id);
     const editable = await page.$(`button[onclick="abrirEditarMov('${id}')"]`);
-    check(!editable, 'un gasto enlazado no debería ser editable');
+    check(editable, 'un gasto enlazado se puede corregir (anula y recarga enlazado)');
     await h.click(`button[onclick="eliminarMovimiento('${id}')"]`); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
     const s = await S(), n = so(s, 'Nafta');
     check(!s.movimientos.some(m => m.gastoId === id), 'el retiro sigue');

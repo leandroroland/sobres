@@ -233,7 +233,7 @@
 
 <div class="sheet-overlay" id="sheet-deuda" onclick="closeSheetBg(event,'sheet-deuda')">
   <div class="sheet" onclick="event.stopPropagation()">
-    <h2>Nueva deuda en cuotas</h2>
+    <h2 id="dd-titulo">Nueva deuda en cuotas</h2>
     <label>¿Qué compraste o qué debés?</label>
     <input id="dd-nombre" placeholder="Ej: Zapatillas, Celular">
     <label>¿Con qué / a quién?</label>
@@ -247,13 +247,15 @@
       <div style="flex:1"><label>Día de cierre</label><input id="dd-cierre" type="number" min="1" max="31" placeholder="Ej: 25" oninput="actualizarPreviewTarjeta()"></div>
       <div style="flex:1"><label>Día de vencimiento</label><input id="dd-dia-vence" type="number" min="1" max="31" placeholder="Ej: 5" oninput="actualizarPreviewTarjeta()"></div>
     </div>
+    <label for="dd-cat">Categoría de la compra (opcional)</label>
+    <select id="dd-cat"></select>
     <label>Monto total de la compra (opcional)</label>
     <input id="dd-monto-total" type="number" placeholder="Ej: 150000" oninput="actualizarPreviewTarjeta()">
     <label>Valor de cada cuota</label>
     <input id="dd-cuota" type="number" placeholder="Ej: 25000">
     <div style="display:flex; gap:10px">
       <div style="flex:1"><label>Cuotas en total</label><input id="dd-total" type="number" placeholder="Ej: 6" oninput="actualizarPreviewTarjeta()"></div>
-      <div style="flex:1"><label>Ya pagadas</label><input id="dd-pagadas" type="number" placeholder="0"></div>
+      <div style="flex:1"><label>Ya pagadas</label><input id="dd-pagadas" type="number" placeholder="0" oninput="actualizarPreviewTarjeta()"></div>
     </div>
     <label>Próximo vencimiento</label>
     <input id="dd-vence" type="date">
@@ -261,7 +263,8 @@
     <label>Cuenta donde se guarda la plata de la cuota</label>
     <select id="dd-cuenta"></select>
     <p class="helper">Se crea un sobre mensual con el valor de la cuota, así la app te avisa cuánto guardar cada día. Al pagarlo se descuenta una cuota.</p>
-    <button class="primary" style="width:100%; margin-top:18px;" onclick="guardarDeuda()">Agregar deuda</button>
+    <p class="helper" id="dd-edit-hint" style="display:none">Si cambiás la cuenta, lo guardado para la cuota se muda con el sobre y queda en el historial.</p>
+    <button class="primary" id="dd-submit-btn" style="width:100%; margin-top:18px;" onclick="guardarDeuda()">Agregar deuda</button>
   </div>
 </div>
 
@@ -387,6 +390,10 @@
     <select id="em-cat"></select>
     <label>Nota</label>
     <input id="em-nota">
+    <div id="em-fuente-box">
+      <label for="em-fuente">Sale de</label>
+      <select id="em-fuente"></select>
+    </div>
     <p class="helper">El original queda anulado en el historial y se carga este en su lugar, con los saldos corregidos.</p>
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarEditarMov()">Guardar corrección</button>
   </div>
@@ -536,6 +543,7 @@
 <script src="enlaces.js"></script>
 <script src="historial.js"></script>
 <script src="recurrentes.js"></script>
+<script src="edicion.js"></script>
 <script src="cloud.js"></script>
 <script src="cortly-hist.js"></script>
 <script src="reparto.js"></script>
