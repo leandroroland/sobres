@@ -979,6 +979,16 @@ function movimientosFiltrados(){
     .filter(m => (!desde || m.fecha >= desde) && (!hasta || m.fecha <= hasta))
     .sort((a,b) => (b.fecha+(b.hora||'')).localeCompare(a.fecha+(a.hora||'')) || orden.get(b.id) - orden.get(a.id));
 }
+// Ícono de la fila: el de la categoría o el sobre; si no hay, uno por tipo.
+function movIcono(m){
+  const sob = m.sobreId && state.sobres.find(x => x.id === m.sobreId);
+  const cat = m.catId && [...state.categorias, ...state.categoriasIngreso].find(c => c.id === m.catId);
+  if ((m.tipo === 'aporte' || m.tipo === 'pago_sobre' || m.tipo === 'retiro_sobre') && sob) return { txt: escHtml(sob.icon || '✉️'), color: colorFor(sob.id) };
+  if (cat) return { txt: escHtml(cat.icon || '•'), color: colorFor(cat.id) };
+  const porTipo = { ingreso: ['↓', 'green'], gasto: ['↑', 'red'], transferencia: ['⇄', 'c1'], ajuste: ['±', 'c3'], aporte: ['✉️', 'purple'], pago_sobre: ['✉️', 'purple'], retiro_sobre: ['✉️', 'purple'] };
+  const [txt, color] = porTipo[m.tipo] || ['•', 'c3'];
+  return { txt, color };
+}
 function movRowHTML(m){
   let nombre = '', signo = '', color = 'var(--text)';
   if (m.tipo === 'aporte'){
@@ -1004,8 +1014,9 @@ function movRowHTML(m){
     signo = '-'; color = 'var(--red)';
   }
   const horaTxt = [m.hora, m.descripcion ? escHtml(m.descripcion) : '', m.metodo ? escHtml(m.metodo) : ''].filter(Boolean).join(' · ');
-  return `<div class="list-row">
-    <div><div class="l-name">${nombre}</div><div class="l-sub">${horaTxt}</div></div>
+  const ic = movIcono(m);
+  return `<div class="list-row mov-row">
+    <div class="mov-main"><span class="icon-box mov-ic" aria-hidden="true" style="background:var(--${ic.color}-bg); color:var(--${ic.color})">${ic.txt}</span><div class="mov-txt"><div class="l-name">${nombre}</div><div class="l-sub">${horaTxt}</div></div></div>
     <div class="l-right">
       <span style="color:${color}; font-weight:600">${signo}${fmt(Math.abs(m.monto))}</span>
       <button class="del-btn" onclick="eliminarMovimiento('${m.id}')" aria-label="Eliminar movimiento">✕</button>

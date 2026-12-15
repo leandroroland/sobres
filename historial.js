@@ -97,7 +97,14 @@ renderHistorial = function(){
   const ing = movs.filter(m => m.tipo === 'ingreso').reduce((a, m) => a + m.monto, 0);
   const gas = movs.filter(m => m.tipo === 'gasto' || m.tipo === 'pago_sobre' || m.tipo === 'pago_deuda').reduce((a, m) => a + m.monto, 0);
   const res = document.getElementById('hist-resumen');
-  if (res) res.innerHTML = `${movs.length} movimiento${movs.length === 1 ? '' : 's'} · ingresos <b style="color:var(--green)">${fmt(ing)}</b> · gastos <b style="color:var(--red)">${fmt(gas)}</b> · neto <b>${fmt(ing - gas)}</b>`;
+  if (res) res.innerHTML = movs.length ? `<div class="stat-row">
+      <div class="stat"><span class="lbl">Entró</span><span class="val" style="color:var(--green)">${fmt(ing)}</span></div>
+      <div class="stat"><span class="lbl">Salió</span><span class="val" style="color:var(--red)">${fmt(gas)}</span></div>
+      <div class="stat"><span class="lbl">Neto</span><span class="val">${fmt(ing - gas)}</span></div>
+    </div><p class="helper">${movs.length} movimiento${movs.length === 1 ? '' : 's'}${histFilter === 'todo' ? '' : ' en este período'} · los aportes a sobres y transferencias no cuentan como gasto.</p>` : '';
+  const nAct = ['hf-tipo', 'hf-cuenta', 'hf-cat', 'hf-texto'].filter(id => { const el = document.getElementById(id); return el && el.value; }).length;
+  const cnt = document.getElementById('hf-cuenta-activos');
+  if (cnt) cnt.textContent = nAct ? `· ${nAct} activo${nAct === 1 ? '' : 's'}` : '';
   const btn = document.getElementById('hf-anulados-btn');
   const an = anuladosFiltrados();
   if (btn){ btn.textContent = histVerAnulados ? 'Ocultar anulados' : `Ver anulados (${an.length})`; btn.style.display = an.length ? '' : 'none'; }

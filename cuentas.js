@@ -95,25 +95,48 @@ renderCuentas = function(){
     ? `<div class="edit-bar"><span>Mantené presionado y arrastrá para reordenar</span><button onclick="exitCuentaEditMode()">Listo</button></div>` : '';
   const list = document.getElementById('cuentas-list');
   list.classList.toggle('reorder-mode', cuentaEditMode);
-  const total = f => state.cuentas.filter(c => (cuentaEsReserva(c.id) ? 'reserva' : cuentaFuncion(c)) === f).reduce((a, c) => a + c.saldo, 0);
-  const resumen = `<div class="summary-row" style="grid-template-columns:1fr 1fr 1fr">
-    ${['efectivo', 'digital', 'reserva'].map(f => `<div class="summary-card sm"><div class="lbl">${FUNCIONES_CUENTA[f].label}</div><div class="val">${fmt(total(f))}</div></div>`).join('')}
-  </div>`;
-  list.innerHTML = resumen + state.cuentas.map(c => {
-    const f = cuentaEsReserva(c.id) ? 'reserva' : cuentaFuncion(c);
-    const sobres = state.sobres.filter(s => s.cuentaId === c.id && s.estado === 'activo').map(s => s.nombre);
+  const funcionDe = c => cuentaEsReserva(c.id) ? 'reserva' : cuentaFuncion(c);
+  const totalTodo = state.cuentas.reduce((a, c) => a + c.saldo, 0);
+  const enSobres = state.sobres.filter(s => s.estado === 'activo').reduce((a, s) => a + Math.max(0, s.guardado), 0);
+  const libre = state.cuentas.filter(c => funcionDe(c) !== 'reserva').reduce((a, c) => a + c.saldo, 0);
+  const pct = n => totalTodo > 0 ? Math.max(0, Math.min(100, n / totalTodo * 100)) : 0;
+  const resumen = state.cuentas.length ? `<div class="card total-card">
+    <span class="eyebrow">Tenés en total</span>
+    <div class="total-val">${fmt(totalTodo)}</div>
+    <div class="barra-partes" aria-hidden="true"><span style="width:${pct(libre)}%; background:var(--accent)"></span><span style="width:${pct(enSobres)}%; background:var(--kraft)"></span></div>
+    <div class="leyenda">
+      <span><i style="background:var(--accent)"></i>Para usar ${fmt(libre)}</span>
+      <span><i style="background:var(--kraft)"></i>En sobres ${fmt(enSobres)}</span>
+    </div>
+  </div>` : `<div class="empty">Sumá tus cuentas (efectivo, Mercado Pago, banco) para que los saldos sean reales.</div>`;
+  const ICON_F = { efectivo: '💵', digital: '📱', reserva: '🔒' };
+  const tarjeta = c => {
+    const f = funcionDe(c);
+    const sobres = state.sobres.filter(s => s.cuentaId === c.id && s.estado === 'activo');
+    const guardadoAca = sobres.reduce((a, s) => a + Math.max(0, s.guardado), 0);
+    const sub = f === 'reserva'
+      ? (sobres.length ? `${escHtml(sobres.map(s => s.nombre).join(', '))}` : 'Sin sobres')
+      : FUNCIONES_CUENTA[f].label;
+    const libreReserva = f === 'reserva' && sobres.length ? c.saldo - guardadoAca : 0;
     return `
-    <button class="card acc-card" data-cuenta-id="${c.id}" style="display:block; width:100%; text-align:left;" onclick="abrirOpcionesCuenta('${c.id}')">
+    <button class="card acc-card" data-cuenta-id="${c.id}" onclick="abrirOpcionesCuenta('${c.id}')">
       <div class="card-top" style="margin-bottom:0">
-        <div>
-          <div class="card-name">${escHtml(c.nombre)}</div>
-          <span class="badge ${f === 'reserva' ? 'reserva' : 'ingresobadge'}">${FUNCIONES_CUENTA[f].label.toLowerCase()}</span>
-          ${sobres.length ? `<div class="faltante-row">Sobres: ${escHtml(sobres.join(', '))}</div>` : ''}
+        <div class="card-left">
+          <div class="icon-box" style="background:var(--${f === 'reserva' ? 'purple' : colorFor(c.id)}-bg)">${ICON_F[f] || '💳'}</div>
+          <div>
+            <div class="card-name">${escHtml(c.nombre)}</div>
+            <div class="card-sub">${sub}</div>
+            ${Math.abs(libreReserva) >= 1 ? `<div class="card-sub" style="color:${libreReserva < 0 ? 'var(--red)' : 'var(--text-2)'}">${libreReserva < 0 ? `Faltan ${fmt(-libreReserva)} para cubrir los sobres` : `${fmt(libreReserva)} sin asignar a sobres`}</div>` : ''}
+          </div>
         </div>
-        <div style="font-weight:600">${fmt(c.saldo)}</div>
+        <div class="acc-saldo">${fmt(c.saldo)}</div>
       </div>
     </button>`;
-  }).join('');
+  };
+  const grupo = (titulo, lista) => lista.length ? `<div class="grupo-titulo"><span>${titulo}</span><span>${fmt(lista.reduce((a, c) => a + c.saldo, 0))}</span></div>${lista.map(tarjeta).join('')}` : '';
+  // En modo reordenar se muestra la lista plana para poder arrastrar en el orden real.
+  list.innerHTML = resumen + (cuentaEditMode ? state.cuentas.map(tarjeta).join('')
+    : grupo('Para el día', state.cuentas.filter(c => funcionDe(c) !== 'reserva')) + grupo('Reservas', state.cuentas.filter(c => funcionDe(c) === 'reserva')));
 };
 
 /* ---------- Cuotas de tarjeta: cierre, vencimiento y mes que viene ---------- */

@@ -70,13 +70,34 @@ function renderPlanResumen(){
   </div>`;
 }
 
+/* ---------- Panel del día: que coincida con el reparto ---------- */
+// "Podés gastar hoy" no sabe del reparto; si hay un reparto sugerido pendiente, se dice cuánto queda después.
+function renderHeroPlan(){
+  const sub = document.getElementById('home-hoy-sub');
+  if (!sub || typeof planReparto !== 'function') return;
+  let el = document.getElementById('home-hoy-plan');
+  const plan = planReparto();
+  const aSobres = plan.inicial > 0 ? plan.lineas.filter(l => l.sobreId).reduce((a, l) => a + l.monto, 0) : 0;
+  if (aSobres <= 0){ if (el) el.remove(); return; }
+  if (!el){
+    el = document.createElement('button');
+    el.id = 'home-hoy-plan'; el.className = 'hero-plan';
+    el.onclick = () => document.getElementById('home-reparto')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    sub.after(el);
+  }
+  const vivir = plan.lineas.filter(l => l.clave === 'vivir').reduce((a, l) => a + l.monto, 0);
+  el.textContent = `Si repartís lo sugerido (${fmt(aSobres)} a sobres), te quedan ${fmt(plan.libre + vivir)} para hoy`;
+}
+
 const renderAllPulido = renderAll;
 renderAll = function(){
   renderAllPulido();
   renderHomePlanResumen();
   renderPlanResumen();
+  renderHeroPlan();
 };
 const renderHomePulido = renderHome;
 renderHome = function(){ renderHomePulido(); renderHomePlanResumen(); };
 renderHomePlanResumen();
 renderPlanResumen();
+renderHeroPlan();

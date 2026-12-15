@@ -84,7 +84,10 @@
     <input id="hist-desde" type="date" aria-label="Desde" onchange="applyHistRange()">
     <input id="hist-hasta" type="date" aria-label="Hasta" onchange="applyHistRange()">
   </div>
-  <div class="hist-extra">
+  <div class="hist-herr">
+    <details class="mas hist-mas" id="hist-mas-filtros">
+      <summary>Filtros <span class="cuenta-filtros" id="hf-cuenta-activos"></span></summary>
+      <div class="hist-extra">
     <select id="hf-tipo" aria-label="Tipo de movimiento" onchange="aplicarFiltrosHist()">
       <option value="">Todos los tipos</option>
       <option value="ingreso">Ingreso</option>
@@ -98,14 +101,19 @@
     <select id="hf-cuenta" aria-label="Cuenta" onchange="aplicarFiltrosHist()"></select>
     <select id="hf-cat" aria-label="Categoría" onchange="aplicarFiltrosHist()"></select>
     <input id="hf-texto" type="search" aria-label="Buscar en notas" placeholder="Buscar en notas…" oninput="aplicarFiltrosHist()">
+      </div>
+      <button class="ghost hist-limpiar" onclick="limpiarFiltrosHist()">Limpiar filtros</button>
+    </details>
+    <details class="mas hist-mas" id="hist-mas-exportar">
+      <summary>Exportar</summary>
+      <div class="hist-acciones">
+        <button class="ghost" onclick="exportarCSV()">CSV (planilla)</button>
+        <button class="ghost" onclick="exportarJSONMovs()">JSON</button>
+        <button class="ghost" onclick="compartirResumen()">Compartir resumen</button>
+      </div>
+    </details>
   </div>
-  <div class="helper" id="hist-resumen" style="margin:8px 0"></div>
-  <div class="hist-acciones">
-    <button class="ghost" onclick="exportarCSV()">CSV</button>
-    <button class="ghost" onclick="exportarJSONMovs()">JSON</button>
-    <button class="ghost" onclick="compartirResumen()">Resumen</button>
-    <button class="ghost" onclick="limpiarFiltrosHist()">Limpiar</button>
-  </div>
+  <div class="hist-totales" id="hist-resumen"></div>
   <button class="ghost" id="hf-anulados-btn" style="width:100%; margin-bottom:10px; font-size:12.5px" onclick="toggleVerAnulados()"></button>
   <div id="historial-list"></div>
 </main>

@@ -140,10 +140,11 @@ const { start } = require('./lib');
   await h.tab('Historial');
   await h.snap('historial', true);
   await step('filtros historial', async () => {
+    await h.click('#hist-mas-filtros summary');
     await h.select('#hf-tipo', 'gasto'); h.note('   gastos: ' + await page.textContent('#hist-resumen'));
     await h.select('#hf-tipo', ''); await h.fill('#hf-texto', 'gel'); await page.dispatchEvent('#hf-texto', 'input');
     h.note('   texto gel: ' + await page.textContent('#hist-resumen'));
-    await h.click('button:has-text("Limpiar")'); await h.click('.chip[data-f="hoy"]'); h.note('   hoy: ' + await page.textContent('#hist-resumen'));
+    await h.click('button:has-text("Limpiar filtros")'); await h.click('.chip[data-f="hoy"]'); h.note('   hoy: ' + await page.textContent('#hist-resumen'));
     await h.click('.chip[data-f="todo"]');
   });
   await step('editar gasto Comida a 6500', async () => {
@@ -151,7 +152,7 @@ const { start } = require('./lib');
     await h.click(`button[onclick="abrirEditarMov('${id}')"]`); await h.fill('#em-monto', 6500); await h.click('#sheet-editar-mov button.primary');
   });
   await step('exportar CSV', async () => {
-    const [d] = await Promise.all([page.waitForEvent('download'), page.click('button:text-is("CSV")')]);
+    const [d] = await Promise.all([page.waitForEvent('download'), page.click('#hist-mas-exportar summary').then(() => page.click('button:has-text("CSV")'))]);
     const p = h.outDir + '/' + d.suggestedFilename(); await d.saveAs(p); h.note('   ' + p + '\n' + require('fs').readFileSync(p, 'utf8').split('\n').slice(0, 3).join('\n'));
   });
   await step('resumen texto', async () => { h.note('   ' + (await h.ev(() => resumenTexto())).replace(/\n/g, ' / ')); });
