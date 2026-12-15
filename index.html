@@ -77,6 +77,8 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 .progress .fill{height:100%; background:var(--green);}
 .progress .fill.danger{background:var(--red);}
 .progress-row{display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-2);}
+.grupo-sobres{margin-bottom:6px;}
+.grupo-titulo{display:flex; justify-content:space-between; font-size:12px; color:var(--text-3); margin:12px 0 8px; text-transform:uppercase; letter-spacing:.03em;}
 .faltante-row{font-size:11px; color:var(--text-3); margin-top:4px;}
 .card-actions{display:flex; gap:8px; margin-top:10px;}
 .card-actions button{flex:1; font-size:12.5px; padding:9px;}
@@ -183,6 +185,7 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   <div class="cat-grid" id="home-categorias"></div>
 
   <div class="section-title" style="font-size:13px;font-weight:600;color:var(--text-2);margin:20px 0 8px;">Sobres</div>
+  <div id="home-deficits"></div>
   <div id="home-sobres"></div>
 
   <div class="section-title" id="home-deudas-titulo" style="font-size:13px;font-weight:600;color:var(--text-2);margin:20px 0 8px;">Deudas</div>
@@ -222,6 +225,14 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   <label>Días con ingresos (para calcular el mínimo diario)</label>
   <div class="day-picker" id="dias-ingreso-picker"></div>
   <p class="helper">Los días que no marques no te van a pedir un mínimo, aunque siempre podés aportar si querés.</p>
+  <label>Días puntuales sin ingreso (feriados, vacaciones, días que no abrís)</label>
+  <div style="display:flex; gap:8px">
+    <input id="dsi-fecha" type="date" style="flex:1">
+    <button class="ghost" onclick="agregarDiaSinIngreso()">Agregar</button>
+  </div>
+  <button class="ghost" id="hoy-no-trabajo-btn" style="width:100%; margin-top:8px" onclick="toggleHoyNoTrabajo()">Hoy no trabajo</button>
+  <div id="dias-sin-ingreso-list" style="margin-top:6px"></div>
+  <p class="helper">Lo que falta guardar se reparte solo entre los días de trabajo que quedan.</p>
   <button class="ghost" style="width:100%; margin-top:20px; color:var(--red)" onclick="resetAll()">Borrar todos los datos</button>
 </div>
 
@@ -256,6 +267,14 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     <h2 id="sb-titulo">Nuevo sobre</h2>
     <label>Nombre</label>
     <input id="sb-nombre" placeholder="Ej: Alquiler, Cuota moto">
+    <label>Tipo de sobre</label>
+    <select id="sb-tipo" onchange="actualizarHintTipo()">
+      <option value="fijo">Gasto fijo mensual</option>
+      <option value="operacion">Reserva de operación</option>
+      <option value="meta">Meta puntual</option>
+      <option value="respaldo">Fondo de respaldo</option>
+    </select>
+    <p class="helper" id="sb-tipo-hint"></p>
     <label>Ícono</label>
     <div class="icon-picker" id="sb-icons"></div>
     <label>Monto objetivo</label>
@@ -363,6 +382,26 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
       <button id="so-retirar-btn" onclick="abrirRetirarSobre(opcSobreId)">Quitar dinero (corregir error)</button>
       <button style="color:var(--red)" onclick="eliminarSobreConfirm(opcSobreId)">Eliminar sobre</button>
     </div>
+  </div>
+</div>
+
+<!-- SHEET: pagar con déficit -->
+<div class="sheet-overlay" id="sheet-deficit" onclick="closeSheetBg(event,'sheet-deficit')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2 id="df-titulo">Pagar</h2>
+    <div class="helper" id="df-info"></div>
+    <label>Monto a cubrir ahora</label>
+    <input id="df-monto" type="number">
+    <div id="df-respaldo-box">
+      <label>Desde el fondo de respaldo</label>
+      <select id="df-respaldo"></select>
+      <button style="width:100%; margin-top:8px" onclick="confirmarDeficit('respaldo')">Cubrir con el fondo de respaldo</button>
+    </div>
+    <label>Desde plata libre</label>
+    <select id="df-cuenta"></select>
+    <button style="width:100%; margin-top:8px" onclick="confirmarDeficit('cuenta')">Cubrir con esta cuenta</button>
+    <button class="ghost" id="df-pendiente-btn" style="width:100%; margin-top:16px; color:var(--amber)" onclick="confirmarDeficit('pendiente')">Dejarlo pendiente</button>
+    <p class="helper">Lo que no cubras queda a la vista como déficit pendiente, no se esconde.</p>
   </div>
 </div>
 
@@ -475,6 +514,7 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 <script src="vendor/supabase.js"></script>
 <script src="app.js"></script>
 <script src="deudas.js"></script>
+<script src="sobres.js"></script>
 <script src="cloud.js"></script>
 </body>
 </html>

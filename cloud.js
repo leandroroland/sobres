@@ -9,6 +9,9 @@
 const SB_URL = 'https://qsauayznayzxeaapstio.supabase.co';
 const SB_KEY = 'sb_publishable_Wy_Vfb46w7SH3PKrLkDcHw_Qvsg6OG8'; // clave pública, protegida por RLS
 const CLOUD_KEY = 'sobres_cloud_v1';
+// Partes del estado que no tienen tabla propia: viajan en ajustes.datos.
+const AJUSTES_EXTRA = ['diasSinIngreso', 'deficits'];
+function ajustesExtra(){ const d = {}; AJUSTES_EXTRA.forEach(k => { if (state[k] !== undefined) d[k] = state[k]; }); return d; }
 
 const sb = (typeof supabase !== 'undefined') ? supabase.createClient(SB_URL, SB_KEY) : null;
 let cloudUser = null;
@@ -207,7 +210,7 @@ async function cloudPush(){
   }
 
   // Ajustes
-  await q(sb.from('ajustes').upsert({ user_id: uid_, dias_ingreso: state.diasIngreso,
+  await q(sb.from('ajustes').upsert({ user_id: uid_, dias_ingreso: state.diasIngreso, datos: ajustesExtra(),
     ...(S ? {} : { migrado_local_at: new Date().toISOString() }) }, { onConflict: 'user_id' }));
 
   cloud.snapshot = clone(state);
@@ -271,6 +274,7 @@ async function cloudPull(){
     };
   });
   if (ajustes?.dias_ingreso) nuevo.diasIngreso = ajustes.dias_ingreso;
+  AJUSTES_EXTRA.forEach(k => { if (ajustes?.datos && ajustes.datos[k] !== undefined) nuevo[k] = ajustes.datos[k]; });
   return { nuevo, ids };
 }
 
