@@ -32,6 +32,7 @@ function defaultState(){
     sobres: [],
     categorias: [],
     categoriasIngreso: [],
+    deudas: [],
     movimientos: []
   };
 }
@@ -45,7 +46,11 @@ function load(){
     return Object.assign(defaultState(), s);
   }catch(e){ return defaultState(); }
 }
-function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (typeof cloudOnSave === 'function') cloudOnSave(); // cuenta online (cloud.js)
+}
+function escHtml(t){ return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 /* ---------- Cuentas: ingreso vs reserva (calculado) ---------- */
 function cuentaEsReserva(cuentaId){
@@ -662,6 +667,8 @@ function eliminarMovimiento(movId){
     const c = cuenta(m.cuentaId); if (c) c.saldo += m.monto;
   } else if (m.tipo === 'ingreso'){
     const c = cuenta(m.cuentaId); if (c) c.saldo -= m.monto;
+  } else if (m.tipo === 'ajuste'){
+    const c = cuenta(m.cuentaId); if (c) c.saldo -= m.monto;
   } else if (m.tipo === 'transferencia'){
     const o = cuenta(m.origenId); if (o) o.saldo += m.monto;
     const d = cuenta(m.destinoId); if (d) d.saldo -= m.monto;
@@ -831,6 +838,7 @@ function updateHistChips(){
 function montoSigno(m){
   if (m.tipo === 'aporte' || m.tipo === 'ingreso') return m.monto;
   if (m.tipo === 'transferencia') return 0;
+  if (m.tipo === 'ajuste') return m.monto;
   return -m.monto;
 }
 function movimientosFiltrados(){
@@ -859,8 +867,11 @@ function movRowHTML(m){
     nombre = 'Retiro · ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado');
     signo = '-'; color = 'var(--amber)';
   } else if (m.tipo === 'ingreso'){
-    nombre = 'Ingreso' + (m.catNombre ? ' · ' + m.catNombre : '') + ' · ' + (m.cuentaNombre || 'cuenta');
+    nombre = (m.origen === 'cortly' ? 'Cortly' : 'Ingreso') + (m.catNombre ? ' · ' + m.catNombre : '') + ' · ' + (m.cuentaNombre || 'cuenta');
     signo = '+'; color = 'var(--green)';
+  } else if (m.tipo === 'ajuste'){
+    nombre = 'Ajuste de saldo · ' + (m.cuentaNombre || 'cuenta');
+    signo = m.monto >= 0 ? '+' : '-'; color = 'var(--text-2)';
   } else if (m.tipo === 'transferencia'){
     nombre = `Transferencia · ${m.origenNombre || ''} → ${m.destinoNombre || ''}`;
     signo = ''; color = 'var(--text-2)';
@@ -868,11 +879,11 @@ function movRowHTML(m){
     nombre = (m.catNombre || (state.categorias.find(c => c.id === m.catId)||{}).nombre || 'Gasto suelto') + (m.cuentaNombre ? ' · ' + m.cuentaNombre : '');
     signo = '-'; color = 'var(--red)';
   }
-  const horaTxt = m.hora ? m.hora : '';
+  const horaTxt = [m.hora, m.descripcion ? escHtml(m.descripcion) : '', m.metodo ? escHtml(m.metodo) : ''].filter(Boolean).join(' · ');
   return `<div class="list-row">
     <div><div class="l-name">${nombre}</div><div class="l-sub">${horaTxt}</div></div>
     <div class="l-right">
-      <span style="color:${color}; font-weight:600">${signo}${fmt(m.monto)}</span>
+      <span style="color:${color}; font-weight:600">${signo}${fmt(Math.abs(m.monto))}</span>
       <button class="del-btn" onclick="eliminarMovimiento('${m.id}')" aria-label="Eliminar movimiento">✕</button>
     </div>
   </div>`;
@@ -908,6 +919,7 @@ function renderAjustes(){
   document.getElementById('dias-ingreso-picker').innerHTML = dias.map(d =>
     `<button class="${state.diasIngreso.includes(d.n)?'sel':''}" onclick="toggleDiaIngreso(${d.n})">${d.l}</button>`
   ).join('');
+  if (typeof renderCloud === 'function') renderCloud();
 }
 function toggleDiaIngreso(n){
   const i = state.diasIngreso.indexOf(n);

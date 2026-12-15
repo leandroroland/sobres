@@ -209,6 +209,8 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 <!-- AJUSTES -->
 <div class="screen" id="screen-ajustes">
   <div class="topbar"><h1>Ajustes</h1></div>
+  <label style="font-size:13px; font-weight:600; color:var(--text)">Cuenta online</label>
+  <div id="cloud-box"></div>
   <label>Días con ingresos (para calcular el mínimo diario)</label>
   <div class="day-picker" id="dias-ingreso-picker"></div>
   <p class="helper">Los días que no marques no te van a pedir un mínimo, aunque siempre podés aportar si querés.</p>
@@ -435,6 +437,8 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 
 <div class="toast" id="toast"></div>
 
+<script src="vendor/supabase.js"></script>
 <script src="app.js"></script>
+<script src="cloud.js"></script>
 </body>
 </html>
