@@ -328,6 +328,13 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 </div>
 
 <!-- SHEET: nueva deuda en cuotas -->
+<div class="sheet-overlay" id="sheet-cortly-hist" onclick="closeSheetBg(event,'sheet-cortly-hist')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2>Ingresos de Cortly</h2>
+    <div id="ch-contenido"></div>
+  </div>
+</div>
+
 <div class="sheet-overlay" id="sheet-deuda" onclick="closeSheetBg(event,'sheet-deuda')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2>Nueva deuda en cuotas</h2>
@@ -609,5 +616,6 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 <script src="cuentas.js"></script>
 <script src="historial.js"></script>
 <script src="cloud.js"></script>
+<script src="cortly-hist.js"></script>
 </body>
 </html>

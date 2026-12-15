@@ -466,6 +466,7 @@ async function renderCloud(){
     <label style="display:flex; align-items:center; gap:8px"><input type="checkbox" id="co-activo" style="width:auto" ${!cfg || cfg.activo ? 'checked' : ''}> Importar automáticamente</label>
     <button class="primary" style="width:100%; margin-top:10px" onclick="cortlyGuardar()">${cfg ? 'Guardar' : 'Activar'}</button>
     ${cfg ? `<button class="ghost" style="width:100%; margin-top:8px" onclick="cortlySincronizarAhora()">Traer cobros ahora</button>
+    <button class="ghost" style="width:100%; margin-top:8px" onclick="abrirCortlyHist()">Ver ingresos por mes y por día</button>
     <p class="helper">Última revisión: ${ultima}${cfg.ultimo_error ? ' · ⚠ ' + escHtml(cfg.ultimo_error) : ''}</p>` : ''}`;
 }
 
