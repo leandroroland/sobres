@@ -227,7 +227,7 @@ async function cloudPull(){
     q(sb.from('categorias').select('*').is('archivada_at', null).order('orden')),
     q(sb.from('sobres').select('*').order('orden')),
     q(sb.from('deudas').select('*').neq('estado', 'cancelada').order('created_at')),
-    q(sb.from('movimientos').select('*').is('anulado_at', null).order('fecha').order('hora').limit(20000)),
+    q(sb.from('movimientos').select('*').is('anulado_at', null).eq('historico', false).order('fecha').order('hora').limit(20000)),
     q(sb.from('ajustes').select('*').maybeSingle()),
     q(sb.from('movimientos').select('*').not('anulado_at', 'is', null).order('anulado_at', { ascending: false }).limit(1000)),
   ]);
@@ -418,7 +418,8 @@ async function cortlySincronizarAhora(){
   if (error){ setCloudStatus('error', 'Cortly: ' + error.message); return; }
   const r = data?.resultados?.[0];
   if (r && !r.ok) setCloudStatus('error', 'Cortly: ' + r.error);
-  else if (r) toast(r.importados ? `${r.importados} cobro(s) nuevos de Cortly` : 'No hay cobros nuevos en Cortly');
+  else if (r) toast((r.importados ? `${r.importados} cobro(s) nuevos de Cortly` : 'No hay cobros nuevos en Cortly')
+    + (r.historicos ? ` · ${r.historicos} cobros anteriores guardados como historial` : ''));
   await cloudSync();
 }
 
@@ -458,7 +459,7 @@ async function renderCloud(){
       <button class="ghost" style="flex:1" onclick="cloudSalir()">Cerrar sesión</button>
     </div>
     <label style="margin-top:22px; font-size:13px; font-weight:600; color:var(--text)">Ingresos de Cortly (LRB Studio)</label>
-    <p class="helper">Cada cobro que anotás en Cortly entra solo como ingreso, cada 15 minutos. Solo se importan los cobros desde que lo activás.</p>
+    <p class="helper">Cada cobro que anotás en Cortly entra solo como ingreso, cada 15 minutos. Los fiados entran recién cuando te los pagan. Los cobros anteriores a la activación se guardan en la nube solo como historial (no tocan tus saldos).</p>
     <label>Cobros en efectivo van a</label><select id="co-efectivo">${opt(state.cuentas, selEf)}</select>
     <label>Transferencias, débito y QR van a</label><select id="co-digital">${opt(state.cuentas, selDg)}</select>
     <label>Categoría de ingreso (opcional)</label><select id="co-cat"><option value="">Sin categoría</option>${opt(state.categoriasIngreso, selCat)}</select>
