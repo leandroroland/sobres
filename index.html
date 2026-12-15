@@ -28,6 +28,7 @@
       <div><dt>En sobres</dt><dd id="home-guardado">$0,00</dd></div>
     </dl>
   </section>
+  <div id="home-avisos"></div>
   <div class="summary-row">
     <div class="summary-card"><div class="lbl">Ingresos del mes</div><div class="val" id="home-ingresos" style="color:var(--green)">$0,00</div></div>
     <div class="summary-card"><div class="lbl">Gastos del mes</div><div class="val" id="home-gastos" style="color:var(--red)">$0,00</div></div>
@@ -125,6 +126,14 @@
     </div>
   </section>
 
+  <section class="settings-group" aria-labelledby="aj-avisos">
+    <h2 id="aj-avisos">Avisos de vencimientos</h2>
+    <div class="settings-card stack">
+      <p class="helper" id="avisos-estado" style="margin-top:0">Al abrir la app te aviso en el celular si algo vence hoy o mañana, o ya está vencido.</p>
+      <button class="ghost" id="avisos-btn" onclick="activarAvisos()">Activar avisos en el celular</button>
+    </div>
+  </section>
+
   <section class="settings-group" aria-labelledby="aj-copia">
     <h2 id="aj-copia">Copia de seguridad</h2>
     <div class="settings-card stack">
@@ -154,6 +163,7 @@
     <h2>¿Qué querés añadir?</h2>
     <div class="add-menu">
       <button class="primary" onclick="abrirNuevoSobre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-envelope"/></svg></span><span class="t">Nuevo sobre<small>Un gasto fijo, una meta o una reserva, con monto y fecha</small></span></button>
+      <button onclick="abrirGastoRecurrente()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg></span><span class="t">Gasto recurrente<small>Internet, monotributo, nafta: lo que pagás sí o sí</small></span></button>
       <button onclick="abrirGastoLibre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg></span><span class="t">Registrar gasto suelto<small>Sin categoría o con fecha y nota</small></span></button>
       <button onclick="abrirIngresoRapido()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="t">Ingreso rápido<small>Plata que entra a una cuenta</small></span></button>
       <button onclick="abrirNuevaDeuda()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-card"/></svg></span><span class="t">Nueva deuda en cuotas<small>Tarjeta, Go Cuotas o un préstamo</small></span></button>
@@ -188,6 +198,24 @@
       <option value="unico">Único (no se repite)</option>
       <option value="mensual">Mensual (todos los meses)</option>
     </select>
+    <label for="sb-uso">¿Cómo se usa la plata?</label>
+    <select id="sb-uso" onchange="actualizarUsoSobre()">
+      <option value="pago">Se paga de una vez (factura, cuota, alquiler)</option>
+      <option value="consumo">Se va gastando de a poco (nafta, insumos)</option>
+    </select>
+    <div id="sb-consumo-box">
+      <label for="sb-cat">Categoría de esos gastos</label>
+      <select id="sb-cat"></select>
+      <p class="helper">Cuando cargues un gasto de esa categoría, sale de este sobre. El monto es lo máximo por mes; si sobra, queda para el mes siguiente.</p>
+      <label for="sb-cada-dias">Cada cuántos días gastás, más o menos (opcional)</label>
+      <input id="sb-cada-dias" type="number" min="1" max="90" inputmode="numeric" placeholder="Ej: 18">
+    </div>
+    <div id="sb-pago-box">
+      <label for="sb-gracia">Días de gracia después del vencimiento (opcional)</label>
+      <input id="sb-gracia" type="number" min="0" max="60" inputmode="numeric" placeholder="Ej: 7">
+      <p class="helper">Los días que el servicio sigue andando aunque esté vencido. La app te avisa antes del corte.</p>
+      <label class="check-row" style="display:flex; gap:10px; align-items:center; margin-top:12px"><input type="checkbox" id="sb-estimado"> El monto es aproximado (lo confirmás al pagar)</label>
+    </div>
     <label>Cuenta de reserva</label>
     <select id="sb-cuenta"></select>
     <p class="helper">Esta cuenta pasa a ser exclusiva para este sobre. Para aportarle vas a necesitar plata de otra cuenta.</p>
@@ -289,8 +317,11 @@
     <input id="gasto-monto" type="number" placeholder="0">
     <label>Categoría (opcional)</label>
     <select id="gasto-cat-select"></select>
-    <label>Cuenta</label>
-    <select id="gasto-cuenta"></select>
+    <label for="gasto-cuenta">Cuenta</label>
+    <select id="gasto-cuenta" onchange="actualizarHintFuente('gasto')"></select>
+    <label for="gasto-fuente">Sale de</label>
+    <select id="gasto-fuente" onchange="actualizarHintFuente('gasto')"></select>
+    <p class="helper" id="gasto-fuente-hint"></p>
     <label>Fecha y hora</label>
     <input id="gasto-fecha" type="datetime-local">
     <label>Nota (opcional)</label>
@@ -452,8 +483,11 @@
       <div style="font-size:13px; color:var(--text-2);" id="kp-label">Gasto</div>
       <div style="font-size:34px; font-weight:600; margin:8px 0 14px;" id="kp-display">$0,00</div>
     </div>
-    <label style="margin-top:0;">Cuenta</label>
-    <select id="kp-cuenta"></select>
+    <label style="margin-top:0;" for="kp-cuenta">Cuenta</label>
+    <select id="kp-cuenta" onchange="actualizarHintFuente('kp')"></select>
+    <label for="kp-fuente">Sale de</label>
+    <select id="kp-fuente" onchange="actualizarHintFuente('kp')"></select>
+    <p class="helper" id="kp-fuente-hint"></p>
     <label>Fecha y hora</label>
     <input id="kp-fecha" type="datetime-local">
     <input id="kp-nota" placeholder="Nota (opcional)" aria-label="Nota" style="margin-top:8px">
@@ -499,7 +533,9 @@
 <script src="deudas.js"></script>
 <script src="sobres.js"></script>
 <script src="cuentas.js"></script>
+<script src="enlaces.js"></script>
 <script src="historial.js"></script>
+<script src="recurrentes.js"></script>
 <script src="cloud.js"></script>
 <script src="cortly-hist.js"></script>
 <script src="reparto.js"></script>
