@@ -2,226 +2,79 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sobres</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0d0f12">
+<meta name="theme-color" content="#f6f5f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151310" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<style>
-:root{
-  --bg:#0d0f12; --surface:#16191d; --surface-2:#1e2126; --border:#282c32;
-  --text:#eceef0; --text-2:#9aa0a8; --text-3:#666c74;
-  --green:#3ecf8e; --green-bg:#12261d; --green-border:#1f4a37;
-  --red:#f0625f; --red-bg:#2a1616; --red-border:#4a2323;
-  --blue:#5b9df0; --blue-bg:#132234; --blue-border:#22405e;
-  --amber:#e8b04b; --amber-bg:#2a2211; --amber-border:#4a3d1f;
-  --purple:#a78bf0; --purple-bg:#20182e; --purple-border:#3a2c54;
-}
-*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-html{-webkit-text-size-adjust:100%;}
-body{margin:0; padding:0 0 84px; background:var(--bg); color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  min-height:100vh; overflow-x:hidden; -webkit-overflow-scrolling:touch;}
-button, input, select{font-family:inherit; color:inherit;}
-button{background:var(--surface-2); border:1px solid var(--border); border-radius:10px;
-  padding:10px 14px; font-size:14px; cursor:pointer;}
-button:active{transform:scale(0.97);}
-button.primary{background:var(--green); color:#06231a; border:none; font-weight:600;}
-button.ghost{background:transparent; border:1px solid var(--border);}
-input, select{background:var(--surface-2); border:1px solid var(--border); border-radius:10px;
-  padding:10px 12px; font-size:15px; width:100%;}
-input:focus, select:focus{outline:none; border-color:var(--green);}
-label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
-.screen{display:none; padding:18px 16px 8px; max-width:480px; margin:0 auto;}
-.screen.active{display:block;}
-.topbar{display:flex; align-items:center; justify-content:center; position:relative; margin-bottom:14px;}
-.topbar h1{font-size:16px; font-weight:600; margin:0;}
-.balance{text-align:center; margin:6px 0 14px;}
-.balance .label{font-size:12px; color:var(--text-3);}
-.balance .amount{font-size:26px; font-weight:600; margin-top:2px;}
-.summary-row{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;}
-.summary-card{background:var(--surface); border-radius:12px; padding:12px 14px;}
-.summary-card .lbl{font-size:12px; color:var(--text-3);}
-.summary-card .val{font-size:18px; font-weight:600; margin-top:2px;}
-.summary-card.sm{padding:9px 12px;}
-.summary-card.sm .lbl{font-size:10.5px;}
-.summary-card.sm .val{font-size:14.5px;}
-.seg-control{display:flex; background:var(--surface-2); border-radius:12px; padding:3px; gap:3px;
-  width:100%; margin:18px 0 10px;}
-.seg{flex:1; background:none; border:none; padding:11px 0; font-size:13px; font-weight:500;
-  border-radius:9px; color:var(--text-3);}
-.seg.tab-gasto.active{background:var(--red-bg); color:var(--red);}
-.seg.tab-ingreso.active{background:var(--green-bg); color:var(--green);}
-.edit-bar{display:flex; align-items:center; justify-content:space-between; gap:10px;
-  background:var(--surface-2); border-radius:10px; padding:8px 8px 8px 12px; margin-bottom:10px;
-  font-size:11.5px; color:var(--text-2);}
-.edit-bar button{padding:5px 12px; font-size:12px; flex-shrink:0;}
-.card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px;
-  margin-bottom:10px;}
-.card.overdue{border-color:var(--red-border);}
-.card-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
-.card-left{display:flex; align-items:center; gap:10px;}
-.icon-box{width:34px; height:34px; border-radius:9px; display:flex; align-items:center;
-  justify-content:center; font-size:16px; flex-shrink:0;}
-.card-name{font-size:14px; font-weight:600;}
-.card-sub{font-size:12px; color:var(--text-3); margin-top:1px;}
-.badge{font-size:10px; padding:3px 8px; border-radius:20px; font-weight:600;}
-.badge.active{background:var(--blue-bg); color:var(--blue);}
-.badge.overdue{background:var(--red-bg); color:var(--red);}
-.badge.reserva{background:var(--purple-bg); color:var(--purple);}
-.badge.ingresobadge{background:var(--blue-bg); color:var(--blue);}
-.progress{height:6px; background:var(--surface-2); border-radius:4px; overflow:hidden; margin-bottom:6px;}
-.progress .fill{height:100%; background:var(--green);}
-.progress .fill.danger{background:var(--red);}
-.progress-row{display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-2);}
-.grupo-sobres{margin-bottom:6px;}
-.grupo-titulo{display:flex; justify-content:space-between; font-size:12px; color:var(--text-3); margin:12px 0 8px; text-transform:uppercase; letter-spacing:.03em;}
-.faltante-row{font-size:11px; color:var(--text-3); margin-top:4px;}
-.card-actions{display:flex; gap:8px; margin-top:10px;}
-.card-actions button{flex:1; font-size:12.5px; padding:9px;}
-.cat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
-.cat-grid.reorder-mode .cat-card{animation:wiggle .22s infinite alternate; touch-action:none;}
-.cuentas-list.reorder-mode .acc-card{animation:wiggle .22s infinite alternate; touch-action:none;}
-@keyframes wiggle{from{transform:rotate(-0.7deg);} to{transform:rotate(0.7deg);}}
-.cat-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px;
-  text-align:left; position:relative;}
-.cat-card .icon-box{margin-bottom:8px;}
-.cat-card .name{font-size:13px; font-weight:600;}
-.cat-card .amt{font-size:12px; color:var(--text-3); margin-top:2px;}
-.cat-del-badge{position:absolute; top:-7px; right:-7px; width:23px; height:23px; border-radius:50%;
-  background:var(--red); color:#fff; border:2px solid var(--bg); font-size:13px; display:flex;
-  align-items:center; justify-content:center; line-height:1; cursor:pointer;}
-.chrome-fixed{position:fixed; inset:0; max-width:480px; margin:0 auto; pointer-events:none; z-index:45;}
-.fab{position:absolute; bottom:84px; right:18px; width:52px; height:52px; border-radius:50%;
-  background:var(--green); color:#06231a; font-size:24px; border:none; display:flex;
-  align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,0.4); pointer-events:auto;}
-.tabbar{position:absolute; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border);
-  display:flex; padding:8px 0 max(8px, env(safe-area-inset-bottom)); pointer-events:auto;}
-.tab{flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center;
-  gap:3px; font-size:10.5px; color:var(--text-3); padding:4px;}
-.tab.active{color:var(--green);}
-.tab .ic{font-size:19px;}
-.empty{text-align:center; padding:40px 20px; color:var(--text-3); font-size:13px;}
-.sheet-overlay{position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none; align-items:flex-end;
-  justify-content:center; z-index:100;}
-.sheet-overlay.open{display:flex;}
-.sheet{background:var(--surface); width:100%; max-width:480px; border-radius:18px 18px 0 0;
-  padding:10px 18px max(18px, env(safe-area-inset-bottom)); max-height:88vh; overflow-y:auto;
-  overscroll-behavior:contain;}
-.sheet-handle{width:36px; height:4px; border-radius:3px; background:var(--border); margin:0 auto 14px;}
-.sheet h2{font-size:16px; margin:0 0 4px;}
-.icon-picker{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:6px;}
-.icon-picker button{padding:10px 0; font-size:17px;}
-.icon-picker button.sel{border-color:var(--green); background:var(--green-bg);}
-.toast{position:fixed; bottom:100px; left:50%; transform:translateX(-50%); background:var(--surface-2);
-  border:1px solid var(--border); padding:10px 18px; border-radius:20px; font-size:13px; z-index:200;
-  opacity:0; transition:opacity .25s; max-width:85vw; text-align:center;}
-.toast.show{opacity:1;}
-.helper{font-size:11.5px; color:var(--text-3); margin-top:4px;}
-.day-picker{display:flex; gap:6px; margin-top:6px;}
-.day-picker button{flex:1; padding:9px 0; font-size:12px;}
-.day-picker button.sel{background:var(--green-bg); border-color:var(--green-border); color:var(--green);}
-.list-row{display:flex; justify-content:space-between; align-items:center; padding:9px 2px;
-  border-bottom:1px solid var(--border); font-size:13px; gap:10px;}
-.list-row:last-child{border-bottom:none;}
-.list-row .l-name{font-weight:500;}
-.list-row .l-sub{font-size:11.5px; color:var(--text-3);}
-.list-row .l-right{display:flex; align-items:center; gap:8px; flex-shrink:0;}
-.del-btn{padding:2px 8px; font-size:13px; border:none; background:none; color:var(--text-3);}
-.hist-filters{display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; margin-bottom:10px;}
-.hist-filters .chip{flex-shrink:0; padding:7px 14px; border-radius:20px; font-size:12.5px;
-  background:var(--surface-2); border:1px solid var(--border); color:var(--text-2); white-space:nowrap;}
-.hist-filters .chip.active{background:var(--green-bg); border-color:var(--green-border); color:var(--green);}
-.hist-extra{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
-.hist-extra select, .hist-extra input{font-size:13px; padding:8px 10px;}
-.hist-acciones{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:10px;}
-.hist-acciones button{font-size:12.5px; padding:8px 4px;}
-.hist-range{display:none; gap:8px; margin-bottom:14px;}
-.hist-range input{font-size:13px;}
-.day-block{margin-bottom:6px;}
-.day-header{position:sticky; top:0; background:var(--bg); padding:9px 2px; font-size:12px; font-weight:600;
-  color:var(--text-2); z-index:5; display:flex; justify-content:space-between; border-bottom:1px solid var(--border);
-  margin-bottom:2px;}
-.cal-row{display:flex; justify-content:space-between; padding:8px 10px; border-radius:8px;
-  font-size:12.5px; margin-bottom:6px;}
-.cal-past{opacity:.55; color:var(--text-2);}
-.cal-past.cal-miss{color:var(--red); background:var(--red-bg); opacity:.75;}
-.cal-today{background:var(--blue-bg); border:1px solid var(--blue-border); color:var(--blue); font-weight:600; opacity:1;}
-.cal-future{border:1px dashed var(--border); color:var(--text-2); opacity:.85;}
-.cal-section-title{font-size:11.5px; color:var(--text-3); text-transform:uppercase; letter-spacing:.03em;
-  margin:14px 0 6px;}
-@media (min-width:560px){
-  html{background:#000;}
-  body{max-width:480px; margin:0 auto; box-shadow:0 0 0 1px var(--border), 0 20px 60px rgba(0,0,0,.6);}
-}
-</style>
+<link rel="stylesheet" href="design.css">
 </head>
 <body>
 
 <!-- HOME -->
-<div class="screen active" id="screen-home">
-  <div class="balance">
-    <div class="label">Disponible libre</div>
-    <div class="amount" id="home-free">$0,00</div>
-  </div>
-  <div class="summary-card" style="margin-bottom:10px">
-    <div class="lbl">Podés gastar hoy</div>
-    <div class="val" id="home-hoy" style="color:var(--green)">$0,00</div>
-    <div class="lbl" id="home-hoy-sub" style="margin-top:4px"></div>
-  </div>
+<main class="screen active" id="screen-home" aria-label="Inicio">
+  <section class="hero" aria-labelledby="home-hoy-lbl">
+    <div class="hero-lbl" id="home-hoy-lbl">Podés gastar hoy</div>
+    <div class="hero-amt" id="home-hoy" aria-live="polite">$0,00</div>
+    <p class="hero-sub" id="home-hoy-sub"></p>
+    <dl class="hero-stats">
+      <div><dt>Disponible libre</dt><dd id="home-free">$0,00</dd></div>
+      <div><dt>Guardar hoy</dt><dd id="home-min">$0,00</dd></div>
+      <div><dt>En sobres</dt><dd id="home-guardado">$0,00</dd></div>
+    </dl>
+  </section>
   <div class="summary-row">
-    <div class="summary-card"><div class="lbl">Gastos del mes</div><div class="val" id="home-gastos" style="color:var(--red)">$0,00</div></div>
     <div class="summary-card"><div class="lbl">Ingresos del mes</div><div class="val" id="home-ingresos" style="color:var(--green)">$0,00</div></div>
+    <div class="summary-card"><div class="lbl">Gastos del mes</div><div class="val" id="home-gastos" style="color:var(--red)">$0,00</div></div>
   </div>
-  <div class="summary-row">
-    <div class="summary-card sm"><div class="lbl">Mínimo a guardar hoy</div><div class="val" id="home-min" style="color:var(--blue)">$0,00</div></div>
-    <div class="summary-card sm"><div class="lbl">Guardado en sobres</div><div class="val" id="home-guardado" style="color:var(--purple)">$0,00</div></div>
-  </div>
-  <div id="home-metricas"></div>
-
-  <div class="seg-control">
-    <button class="seg tab-gasto active" id="seg-gasto" onclick="setCatTab('gasto')">Gastos</button>
-    <button class="seg tab-ingreso" id="seg-ingreso" onclick="setCatTab('ingreso')">Ingresos</button>
+  <div class="seg-control" role="tablist" aria-label="Categorías">
+    <button class="seg tab-gasto active" id="seg-gasto" role="tab" onclick="setCatTab('gasto')">Gastos</button>
+    <button class="seg tab-ingreso" id="seg-ingreso" role="tab" onclick="setCatTab('ingreso')">Ingresos</button>
   </div>
   <div id="cat-edit-bar-slot"></div>
   <div class="cat-grid" id="home-categorias"></div>
 
-  <div class="section-title" style="font-size:13px;font-weight:600;color:var(--text-2);margin:20px 0 8px;">Sobres</div>
+  <h2 class="section-title">Sobres</h2>
   <div id="home-deficits"></div>
   <div id="home-sobres"></div>
 
-  <div class="section-title" id="home-deudas-titulo" style="font-size:13px;font-weight:600;color:var(--text-2);margin:20px 0 8px;">Deudas</div>
+  <h2 class="section-title" id="home-deudas-titulo">Deudas</h2>
   <div id="home-mes-que-viene"></div>
   <div id="home-deudas"></div>
-</div>
+
+  <h2 class="section-title">Cómo viene el mes</h2>
+  <div id="home-metricas"></div>
+</main>
 
 <!-- CUENTAS -->
-<div class="screen" id="screen-cuentas">
+<main class="screen" id="screen-cuentas" aria-label="Cuentas">
   <div class="topbar"><h1>Cuentas</h1></div>
   <div id="acc-edit-bar-slot"></div>
   <div id="cuentas-list" class="cuentas-list"></div>
-  <button class="ghost" style="width:100%; margin-top:10px;" onclick="openSheet('sheet-cuenta')">+ Añadir cuenta</button>
-</div>
+  <button class="ghost" style="width:100%; margin-top:4px;" onclick="openSheet('sheet-cuenta')"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Añadir cuenta</button>
+</main>
 
 <!-- HISTORIAL -->
-<div class="screen" id="screen-historial">
+<main class="screen" id="screen-historial" aria-label="Historial">
   <div class="topbar"><h1>Historial</h1></div>
   <div class="hist-filters" id="hist-filters">
     <button class="chip" data-f="hoy" onclick="setHistFilter('hoy')">Hoy</button>
     <button class="chip" data-f="7d" onclick="setHistFilter('7d')">7 días</button>
     <button class="chip" data-f="mes" onclick="setHistFilter('mes')">Este mes</button>
     <button class="chip active" data-f="todo" onclick="setHistFilter('todo')">Todo</button>
-    <button class="chip" data-f="custom" onclick="toggleHistRango()">Rango 📅</button>
+    <button class="chip" data-f="custom" onclick="toggleHistRango()">Elegir fechas</button>
   </div>
   <div class="hist-range" id="hist-range">
-    <input id="hist-desde" type="date" onchange="applyHistRange()">
-    <input id="hist-hasta" type="date" onchange="applyHistRange()">
+    <input id="hist-desde" type="date" aria-label="Desde" onchange="applyHistRange()">
+    <input id="hist-hasta" type="date" aria-label="Hasta" onchange="applyHistRange()">
   </div>
   <div class="hist-extra">
-    <select id="hf-tipo" onchange="aplicarFiltrosHist()">
+    <select id="hf-tipo" aria-label="Tipo de movimiento" onchange="aplicarFiltrosHist()">
       <option value="">Todos los tipos</option>
       <option value="ingreso">Ingreso</option>
       <option value="gasto">Gasto</option>
@@ -231,9 +84,9 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
       <option value="retiro_sobre">Retiro de sobre</option>
       <option value="ajuste">Ajuste</option>
     </select>
-    <select id="hf-cuenta" onchange="aplicarFiltrosHist()"></select>
-    <select id="hf-cat" onchange="aplicarFiltrosHist()"></select>
-    <input id="hf-texto" placeholder="Buscar en notas…" oninput="aplicarFiltrosHist()">
+    <select id="hf-cuenta" aria-label="Cuenta" onchange="aplicarFiltrosHist()"></select>
+    <select id="hf-cat" aria-label="Categoría" onchange="aplicarFiltrosHist()"></select>
+    <input id="hf-texto" type="search" aria-label="Buscar en notas" placeholder="Buscar en notas…" oninput="aplicarFiltrosHist()">
   </div>
   <div class="helper" id="hist-resumen" style="margin:8px 0"></div>
   <div class="hist-acciones">
@@ -244,53 +97,68 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
   </div>
   <button class="ghost" id="hf-anulados-btn" style="width:100%; margin-bottom:10px; font-size:12.5px" onclick="toggleVerAnulados()"></button>
   <div id="historial-list"></div>
-</div>
+</main>
 
 <!-- AJUSTES -->
-<div class="screen" id="screen-ajustes">
+<main class="screen" id="screen-ajustes" aria-label="Ajustes">
   <div class="topbar"><h1>Ajustes</h1></div>
-  <label style="font-size:13px; font-weight:600; color:var(--text)">Cuenta online</label>
-  <div id="cloud-box"></div>
-  <label>Días con ingresos (para calcular el mínimo diario)</label>
-  <div class="day-picker" id="dias-ingreso-picker"></div>
-  <p class="helper">Los días que no marques no te van a pedir un mínimo, aunque siempre podés aportar si querés.</p>
-  <label>Días puntuales sin ingreso (feriados, vacaciones, días que no abrís)</label>
-  <div style="display:flex; gap:8px">
-    <input id="dsi-fecha" type="date" style="flex:1">
-    <button class="ghost" onclick="agregarDiaSinIngreso()">Agregar</button>
-  </div>
-  <button class="ghost" id="hoy-no-trabajo-btn" style="width:100%; margin-top:8px" onclick="toggleHoyNoTrabajo()">Hoy no trabajo</button>
-  <div id="dias-sin-ingreso-list" style="margin-top:6px"></div>
-  <p class="helper">Lo que falta guardar se reparte solo entre los días de trabajo que quedan.</p>
-  <label style="margin-top:24px">Copia de seguridad</label>
-  <button class="ghost" style="width:100%" onclick="exportarDatos()">Exportar datos (JSON)</button>
-  <button class="ghost" style="width:100%; margin-top:8px" onclick="document.getElementById('importar-input').click()">Importar datos</button>
-  <input type="file" id="importar-input" accept="application/json,.json" style="display:none" onchange="importarDatos(this)">
-  <p class="helper">Tus datos se guardan solo en este dispositivo. Exportá una copia para no perderlos o para pasarlos a otro dispositivo. Importar reemplaza todo lo que hay ahora.</p>
-  <button class="ghost" style="width:100%; margin-top:20px; color:var(--red)" onclick="resetAll()">Borrar todos los datos</button>
-</div>
+
+  <section class="settings-group" aria-labelledby="aj-cuenta">
+    <h2 id="aj-cuenta">Cuenta online</h2>
+    <div class="settings-card"><div id="cloud-box"></div></div>
+  </section>
+
+  <section class="settings-group" aria-labelledby="aj-dias">
+    <h2 id="aj-dias">Días de trabajo</h2>
+    <div class="settings-card">
+      <label id="lbl-dias-ingreso">Días con ingresos (para calcular el mínimo diario)</label>
+      <div class="day-picker" id="dias-ingreso-picker" role="group" aria-labelledby="lbl-dias-ingreso"></div>
+      <p class="helper">Los días que no marques no te van a pedir un mínimo, aunque siempre podés aportar si querés.</p>
+      <label for="dsi-fecha">Días puntuales sin ingreso (feriados, vacaciones, días que no abrís)</label>
+      <div class="row">
+        <input id="dsi-fecha" type="date">
+        <button class="ghost" style="flex:0 0 auto" onclick="agregarDiaSinIngreso()">Agregar</button>
+      </div>
+      <button class="ghost" id="hoy-no-trabajo-btn" style="width:100%; margin-top:8px" onclick="toggleHoyNoTrabajo()">Hoy no trabajo</button>
+      <div id="dias-sin-ingreso-list" style="margin-top:6px"></div>
+      <p class="helper">Lo que falta guardar se reparte solo entre los días de trabajo que quedan.</p>
+    </div>
+  </section>
+
+  <section class="settings-group" aria-labelledby="aj-copia">
+    <h2 id="aj-copia">Copia de seguridad</h2>
+    <div class="settings-card stack">
+      <button class="ghost" onclick="exportarDatos()"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>Exportar datos (JSON)</button>
+      <button class="ghost" onclick="document.getElementById('importar-input').click()"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg>Importar datos</button>
+      <input type="file" id="importar-input" accept="application/json,.json" style="display:none" onchange="importarDatos(this)">
+      <p class="helper">Exportá una copia para no perder nada o para pasar tus datos a otro dispositivo. Importar reemplaza todo lo que hay ahora.</p>
+    </div>
+  </section>
+
+  <button class="ghost danger-link" style="width:100%" onclick="resetAll()">Borrar todos los datos</button>
+</main>
 
 <div class="chrome-fixed">
-  <button class="fab" onclick="openAddMenu()">+</button>
-  <div class="tabbar">
-    <button class="tab active" data-screen="screen-home" onclick="showScreen('screen-home')"><span class="ic">⌂</span>Inicio</button>
-    <button class="tab" data-screen="screen-cuentas" onclick="showScreen('screen-cuentas')"><span class="ic">▤</span>Cuentas</button>
-    <button class="tab" data-screen="screen-historial" onclick="showScreen('screen-historial')"><span class="ic">≡</span>Historial</button>
-    <button class="tab" data-screen="screen-ajustes" onclick="showScreen('screen-ajustes')"><span class="ic">⚙</span>Ajustes</button>
-  </div>
+  <button class="fab" onclick="openAddMenu()" aria-label="Añadir"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></button>
+  <nav class="tabbar" aria-label="Secciones">
+    <button class="tab active" data-screen="screen-home" onclick="showScreen('screen-home')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg></span>Inicio</button>
+    <button class="tab" data-screen="screen-cuentas" onclick="showScreen('screen-cuentas')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wallet"/></svg></span>Cuentas</button>
+    <button class="tab" data-screen="screen-historial" onclick="showScreen('screen-historial')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg></span>Historial</button>
+    <button class="tab" data-screen="screen-ajustes" onclick="showScreen('screen-ajustes')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg></span>Ajustes</button>
+  </nav>
 </div>
 
 <!-- SHEET: menu añadir -->
 <div class="sheet-overlay" id="sheet-add-menu" onclick="closeSheetBg(event,'sheet-add-menu')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2>¿Qué querés añadir?</h2>
-    <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
-      <button class="primary" onclick="abrirNuevoSobre()">Nuevo sobre (con meta y fecha)</button>
-      <button onclick="abrirNuevaDeuda()">Nueva deuda en cuotas (tarjeta, Go Cuotas…)</button>
-      <button onclick="abrirIngresoRapido()">Ingreso rápido</button>
-      <button onclick="abrirNuevaCategoria('gasto')">Nueva categoría de gasto</button>
-      <button onclick="abrirNuevaCategoria('ingreso')">Nueva categoría de ingreso</button>
-      <button onclick="abrirGastoLibre()">Registrar gasto suelto</button>
+    <div class="add-menu">
+      <button class="primary" onclick="abrirNuevoSobre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-envelope"/></svg></span><span class="t">Nuevo sobre<small>Un gasto fijo, una meta o una reserva, con monto y fecha</small></span></button>
+      <button onclick="abrirGastoLibre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg></span><span class="t">Registrar gasto suelto<small>Sin categoría o con fecha y nota</small></span></button>
+      <button onclick="abrirIngresoRapido()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="t">Ingreso rápido<small>Plata que entra a una cuenta</small></span></button>
+      <button onclick="abrirNuevaDeuda()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-card"/></svg></span><span class="t">Nueva deuda en cuotas<small>Tarjeta, Go Cuotas o un préstamo</small></span></button>
+      <button onclick="abrirNuevaCategoria('gasto')"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg></span><span class="t">Nueva categoría de gasto<small>Aparece en el inicio para cargar rápido</small></span></button>
+      <button onclick="abrirNuevaCategoria('ingreso')"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg></span><span class="t">Nueva categoría de ingreso<small>Para separar tus ingresos</small></span></button>
     </div>
   </div>
 </div>
@@ -588,26 +456,43 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
     <select id="kp-cuenta"></select>
     <label>Fecha y hora</label>
     <input id="kp-fecha" type="datetime-local">
-    <input id="kp-nota" placeholder="Nota (opcional)" style="margin-top:8px">
-    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px;">
-      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('1')">1</button>
-      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('2')">2</button>
-      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('3')">3</button>
-      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('4')">4</button>
-      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('5')">5</button>
-      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('6')">6</button>
-      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('7')">7</button>
-      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('8')">8</button>
-      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('9')">9</button>
-      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('000')">000</button>
-      <button style="font-size:20px; padding:16px 0;" onclick="kpPress('0')">0</button>
-      <button style="font-size:18px; padding:16px 0;" onclick="kpBackspace()">⌫</button>
+    <input id="kp-nota" placeholder="Nota (opcional)" aria-label="Nota" style="margin-top:8px">
+    <div class="keypad">
+      <button onclick="kpPress('1')">1</button>
+      <button onclick="kpPress('2')">2</button>
+      <button onclick="kpPress('3')">3</button>
+      <button onclick="kpPress('4')">4</button>
+      <button onclick="kpPress('5')">5</button>
+      <button onclick="kpPress('6')">6</button>
+      <button onclick="kpPress('7')">7</button>
+      <button onclick="kpPress('8')">8</button>
+      <button onclick="kpPress('9')">9</button>
+      <button onclick="kpPress('000')">000</button>
+      <button onclick="kpPress('0')">0</button>
+      <button onclick="kpBackspace()" aria-label="Borrar"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-backspace"/></svg></button>
     </div>
     <button class="primary" id="kp-confirm-btn" style="width:100%; margin-top:14px;" onclick="kpConfirm()">Registrar gasto</button>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="i-home" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 21v-6h4v6"/></g>
+    <g id="i-wallet" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><path d="M17 14h.01"/></g>
+    <g id="i-history" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></g>
+    <g id="i-settings" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></g>
+    <g id="i-plus" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></g>
+    <g id="i-minus" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></g>
+    <g id="i-envelope" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6 8.5-6"/></g>
+    <g id="i-card" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></g>
+    <g id="i-tag" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.2"/></g>
+    <g id="i-download" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></g>
+    <g id="i-upload" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 21h16"/></g>
+    <g id="i-backspace" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m16 9-6 6M10 9l6 6"/></g>
+  </defs>
+</svg>
 
 <script src="vendor/supabase.js"></script>
 <script src="app.js"></script>
@@ -617,5 +502,6 @@ label{font-size:12px; color:var(--text-2); display:block; margin:14px 0 6px;}
 <script src="historial.js"></script>
 <script src="cloud.js"></script>
 <script src="cortly-hist.js"></script>
+<script src="ui.js"></script>
 </body>
 </html>

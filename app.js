@@ -1,7 +1,7 @@
 /* ---------- Estado y storage ---------- */
 const STORAGE_KEY = 'sobres_app_v2';
 const ICONS = ['🏠','🛵','💇','🛒','🍔','⛽','📱','💳','🎓','🧴','🐾','✂️','🎵','🚗','💡','📦','☕','🍺','👕','🎮','📺','💊','🎁','🏥','🔧','🧾','🐶','💰'];
-const COLOR_KEYS = ['blue','purple','amber','green','red'];
+const COLOR_KEYS = ['c1','c2','c3','c4','c5','c6'];
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 // Fecha local (no UTC) como 'YYYY-MM-DD'. toISOString() usa UTC y en Argentina
@@ -750,7 +750,7 @@ function sobreCardHTML(sobre){
   const faltanteLine = (!c.vencido && sobre.estado === 'activo' && c.faltante > 0)
     ? `<div class="faltante-row">Falta ${fmt(c.faltante)} para completar el sobre</div>` : '';
   return `
-  <div class="card ${c.vencido ? 'overdue' : ''}">
+  <div class="card sobre-card sobre-flap ${c.vencido ? 'overdue' : ''}">
     <div class="card-top">
       <div class="card-left">
         <div class="icon-box" style="background:var(--${color}-bg); color:var(--${color})">${sobre.icon}</div>
@@ -1051,25 +1051,39 @@ function setupReorder(containerId, itemSelector, idAttr, getArray, onEnterEdit, 
 /* ---------- Cerrar sheets con swipe hacia abajo (gesto nativo mobile) ---------- */
 function attachSwipeToClose(){
   document.querySelectorAll('.sheet-overlay .sheet').forEach(sheetEl => {
-    let startY = null, isDragging = false;
+    let startY = null, lastY = 0, lastT = 0, velocity = 0, isDragging = false;
+    const reset = () => { sheetEl.style.transition = ''; sheetEl.style.transform = ''; };
     sheetEl.addEventListener('touchstart', e => {
-      if (sheetEl.scrollTop <= 0){ startY = e.touches[0].clientY; isDragging = true; }
+      if (sheetEl.scrollTop <= 0){
+        startY = lastY = e.touches[0].clientY; lastT = e.timeStamp; velocity = 0; isDragging = true;
+      }
     }, {passive:true});
     sheetEl.addEventListener('touchmove', e => {
       if (!isDragging || startY === null) return;
-      const dy = e.touches[0].clientY - startY;
+      const y = e.touches[0].clientY;
+      const dy = y - startY;
+      const dt = Math.max(1, e.timeStamp - lastT);
+      velocity = (y - lastY) / dt; lastY = y; lastT = e.timeStamp;
       if (dy > 0){ sheetEl.style.transition = 'none'; sheetEl.style.transform = `translateY(${dy}px)`; }
     }, {passive:true});
     sheetEl.addEventListener('touchend', e => {
       if (!isDragging) return;
       const dy = e.changedTouches[0].clientY - startY;
-      sheetEl.style.transition = 'transform .2s ease';
-      sheetEl.style.transform = '';
-      if (dy > 90){
-        const overlay = sheetEl.closest('.sheet-overlay');
-        if (overlay) closeSheet(overlay.id);
-      }
       isDragging = false; startY = null;
+      // Se cierra si se arrastró lejos o con un gesto rápido hacia abajo.
+      if (dy > 110 || (dy > 30 && velocity > 0.5)){
+        const overlay = sheetEl.closest('.sheet-overlay');
+        sheetEl.style.transition = 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)';
+        sheetEl.style.transform = 'translateY(100%)';
+        if (overlay) closeSheet(overlay.id);
+        setTimeout(reset, 340);
+      } else if (dy > 0){
+        sheetEl.style.transition = 'transform 360ms cubic-bezier(0.16, 1, 0.3, 1)';
+        sheetEl.style.transform = '';
+        setTimeout(reset, 380);
+      } else {
+        reset();
+      }
     });
   });
 }
