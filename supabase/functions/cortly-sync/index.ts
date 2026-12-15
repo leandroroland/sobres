@@ -45,22 +45,76 @@ type Pago = {
   paid_at: string; created_at: string; client_name: string | null; sale_kind: string;
 };
 
+async function traerPagos(sec: Record<string, string>, desde: string): Promise<Pago[]> {
+  const r = await fetch(`${sec.cortly_url}/rest/v1/rpc/sobres_pagos`, {
+    method: 'POST',
+    headers: { apikey: sec.cortly_publishable_key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_token: sec.cortly_export_token, p_desde: desde, p_limite: 500 }),
+  });
+  if (!r.ok) throw new Error(`Cortly respondió ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  return await r.json();
+}
+
+// Fiado: en Cortly un corte fiado no genera pago; recién cuando lo cobran aparece
+// un pago (efectivo, transferencia, débito o QR) y ahí entra como ingreso.
+// deno-lint-ignore no-explicit-any
+function pagoAFila(p: Pago, cfg: any, historico: boolean) {
+  const { fecha, hora } = fechaHoraAR(p.paid_at);
+  const efectivo = p.method_type === 'cash';
+  return {
+    user_id: cfg.user_id,
+    tipo: 'ingreso',
+    fecha, hora,
+    monto: Number(p.amount) + Number(p.tip_amount || 0),
+    cuenta_id: historico ? null
+      : ((efectivo ? cfg.cuenta_efectivo_id : cfg.cuenta_digital_id) ?? cfg.cuenta_efectivo_id ?? cfg.cuenta_digital_id),
+    categoria_id: cfg.categoria_id,
+    descripcion: p.client_name ? `Corte · ${p.client_name}` : 'Corte',
+    metodo: p.method_name,
+    origen: 'cortly',
+    origen_ref: p.id,
+    historico,
+    datos: { cortly_sale_id: p.sale_id, propina: Number(p.tip_amount || 0), metodo_tipo: p.method_type },
+  };
+}
+
+// Cobros anteriores a la activación: se guardan solo como dato histórico
+// (sin cuenta: no mueven saldos ni aparecen en la app). Se hace una sola vez.
+// deno-lint-ignore no-explicit-any
+async function importarHistorico(admin: any, cfg: any, sec: Record<string, string>) {
+  const hasta = cfg.desde ?? new Date().toISOString();
+  let desde = '1970-01-01T00:00:00Z', total = 0;
+  for (let vuelta = 0; vuelta < 40; vuelta++) {
+    const pagos = await traerPagos(sec, desde);
+    if (pagos.length === 0) break;
+    const previos = pagos.filter((p) => Date.parse(p.created_at) <= Date.parse(hasta));
+    const filas = previos.filter((p) => p.kind === 'payment' && p.sale_kind !== 'opening_balance')
+      .map((p) => pagoAFila(p, cfg, true));
+    if (filas.length) {
+      const { error } = await admin.from('movimientos')
+        .upsert(filas, { onConflict: 'user_id,origen,origen_ref', ignoreDuplicates: true });
+      if (error) throw new Error(error.message);
+      total += filas.length;
+    }
+    // devoluciones de cobros históricos: anulan el original
+    for (const p of previos.filter((p) => p.kind === 'reversal')) {
+      await admin.from('movimientos').update({ anulado_at: p.created_at, anulado_motivo: 'Devolución/anulación en Cortly' })
+        .eq('user_id', cfg.user_id).eq('origen', 'cortly').eq('origen_ref', p.reverses_payment_id).is('anulado_at', null);
+    }
+    if (previos.length < pagos.length || pagos.length < 500) break;
+    desde = pagos[pagos.length - 1].created_at;
+  }
+  await admin.from('cortly_sync').update({ historico_importado_at: new Date().toISOString() }).eq('user_id', cfg.user_id);
+  return total;
+}
+
 // deno-lint-ignore no-explicit-any
 async function sincronizarUsuario(admin: any, cfg: any, sec: Record<string, string>) {
-  const cortlyUrl = sec.cortly_url;
-  const cortlyKey = sec.cortly_publishable_key;
-  const token = sec.cortly_export_token;
   let desde: string = cfg.ultimo_pago_at ?? cfg.desde ?? '1970-01-01T00:00:00Z';
   let importados = 0, anulados = 0;
 
   for (let vuelta = 0; vuelta < 20; vuelta++) {
-    const r = await fetch(`${cortlyUrl}/rest/v1/rpc/sobres_pagos`, {
-      method: 'POST',
-      headers: { apikey: cortlyKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_token: token, p_desde: desde, p_limite: 500 }),
-    });
-    if (!r.ok) throw new Error(`Cortly respondió ${r.status}: ${(await r.text()).slice(0, 200)}`);
-    const pagos: Pago[] = await r.json();
+    const pagos = await traerPagos(sec, desde);
     if (pagos.length === 0) break;
 
     const filas = [];
@@ -75,21 +129,7 @@ async function sincronizarUsuario(admin: any, cfg: any, sec: Record<string, stri
         anulados += data?.length ?? 0;
         continue;
       }
-      const { fecha, hora } = fechaHoraAR(p.paid_at);
-      const efectivo = p.method_type === 'cash';
-      const monto = Number(p.amount) + Number(p.tip_amount || 0);
-      filas.push({
-        user_id: cfg.user_id,
-        tipo: 'ingreso',
-        fecha, hora, monto,
-        cuenta_id: (efectivo ? cfg.cuenta_efectivo_id : cfg.cuenta_digital_id) ?? cfg.cuenta_efectivo_id ?? cfg.cuenta_digital_id,
-        categoria_id: cfg.categoria_id,
-        descripcion: p.client_name ? `Corte · ${p.client_name}` : 'Corte',
-        metodo: p.method_name,
-        origen: 'cortly',
-        origen_ref: p.id,
-        datos: { cortly_sale_id: p.sale_id, propina: Number(p.tip_amount || 0), metodo_tipo: p.method_type },
-      });
+      filas.push(pagoAFila(p, cfg, false));
     }
     if (filas.length) {
       const { error, count } = await admin.from('movimientos')
@@ -101,7 +141,8 @@ async function sincronizarUsuario(admin: any, cfg: any, sec: Record<string, stri
     await admin.from('cortly_sync').update({ ultimo_pago_at: desde }).eq('user_id', cfg.user_id);
     if (pagos.length < 500) break;
   }
-  return { importados, anulados };
+  const historicos = cfg.historico_importado_at ? 0 : await importarHistorico(admin, cfg, sec);
+  return { importados, anulados, historicos };
 }
 
 Deno.serve(async (req) => {
