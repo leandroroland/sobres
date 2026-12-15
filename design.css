@@ -584,3 +584,7 @@ button[aria-label="Opciones del sobre"]{
 .sheet:focus, .sheet:focus-visible{ outline:none; }
 .cuentas-list .summary-row{ gap:var(--s2); }
 .cuentas-list .summary-card.sm .val{ font-size:var(--fs-sm); white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+
+/* Cuota del mes dentro de la tarjeta de deuda */
+.cuota-mes{ margin-top:var(--s3); padding-top:var(--s3); border-top:1px solid var(--border); }
+.cuota-mes .progress{ margin:6px 0 0; }

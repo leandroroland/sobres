@@ -249,7 +249,8 @@ function resumenTexto(){
   ];
   if (top.length){ lineas.push('Gastos por categoría:'); top.forEach(([k, v]) => lineas.push(`- ${k}: ${fmt(v)}`)); }
   const m = metricas();
-  lineas.push(`Disponible libre real hoy: ${fmt(m.libreReal)}`);
+  lineas.push(`Libre hoy: ${fmt(m.libre)}`);
+  if (m.proyeccion != null) lineas.push(`Próximos 30 días: ${m.proyeccion < 0 ? 'faltarían' : 'sobrarían'} ${fmt(Math.abs(m.proyeccion))} al ritmo actual`);
   return lineas.join('\n');
 }
 async function compartirResumen(){
@@ -273,12 +274,24 @@ function metricas(){
     .reduce((a, s) => a + Math.max(0, s.monto - s.guardado), 0);
   const faltaDeficits = (state.deficits || []).filter(d => d.estado === 'pendiente').reduce((a, d) => a + d.monto, 0);
   const libreReal = libre - faltaSobres - faltaDeficits;
+  // Primer día con datos: antes de eso no hubo días "trabajados" en la app.
+  const primerDia = state.movimientos.reduce((a, m) => (m.fecha && (!a || m.fecha < a)) ? m.fecha : a, null) || hoy;
+  // Ritmo de las últimas 4 semanas: lo que te queda por día trabajado (ingresos − gastos del día a día).
+  const desdeRitmo = [addDaysStr(hoy, -27), primerDia].sort()[1];
+  const enRitmo = state.movimientos.filter(m => m.fecha >= desdeRitmo && m.fecha <= hoy);
+  const ingRitmo = enRitmo.filter(m => m.tipo === 'ingreso').reduce((a, m) => a + m.monto, 0);
+  const gasRitmo = enRitmo.filter(m => m.tipo === 'gasto' && m.catNombre !== 'Déficit').reduce((a, m) => a + m.monto, 0);
+  const hayIngresoHoy = enRitmo.some(m => m.tipo === 'ingreso' && m.fecha === hoy);
+  const diasRitmo = countIncomeDays(desdeRitmo, hayIngresoHoy ? hoy : addDaysStr(hoy, -1));
+  const netoPorDia = diasRitmo ? (ingRitmo - gasRitmo) / diasRitmo : 0;
+  const diasProx = countIncomeDays(hayIngresoHoy ? addDaysStr(hoy, 1) : hoy, en30);
+  const proyeccion = diasRitmo >= 3 ? libre + netoPorDia * diasProx - faltaSobres - faltaDeficits : null;
 
   const movsMes = state.movimientos.filter(m => monthKey(m.fecha) === mk);
   const ingMes = movsMes.filter(m => m.tipo === 'ingreso').reduce((a, m) => a + m.monto, 0);
   const gasMes = movsMes.filter(m => ['gasto', 'pago_sobre', 'pago_deuda'].includes(m.tipo)).reduce((a, m) => a + m.monto, 0);
   const inicioMes = mk + '-01', finMes = addDaysStr(addMonthsStr(inicioMes, 1), -1);
-  const diasTrabajados = countIncomeDays(inicioMes, hoy);
+  const diasTrabajados = countIncomeDays([inicioMes, primerDia].sort()[1], hoy);
   const diasQuedan = countIncomeDays(addDaysStr(hoy, 1), finMes);
   const promedioDiario = diasTrabajados ? ingMes / diasTrabajados : 0;
   const delMes = activos.filter(s => s.fechaObjetivo && s.fechaObjetivo <= finMes);
@@ -303,7 +316,7 @@ function metricas(){
       : (promedioDiario && porDiaNecesario > promedioDiario) ? 'ajustado' : 'ok';
     return { fecha: f, items: porDia[f], falta, dias, porDiaNecesario, nivel };
   });
-  return { libre, faltaSobres, faltaDeficits, libreReal, ingMes, gasMes, diasTrabajados, diasQuedan, promedioDiario, metaMes, guardadoMes, cobertura, criticos };
+  return { libre, faltaSobres, faltaDeficits, libreReal, netoPorDia, diasRitmo, diasProx, proyeccion, ingMes, gasMes, diasTrabajados, diasQuedan, promedioDiario, metaMes, guardadoMes, cobertura, criticos };
 }
 function renderMetricas(){
   const box = document.getElementById('home-metricas');
@@ -314,9 +327,11 @@ function renderMetricas(){
   const etiqueta = { vencido: 'vencido', critico: 'crítico', ajustado: 'ajustado', ok: 'en camino' };
   box.innerHTML = `
   <div class="summary-card" style="margin-bottom:10px">
-    <div class="lbl">Disponible libre real</div>
-    <div class="val" style="color:${m.libreReal < 0 ? 'var(--red)' : 'var(--text)'}">${fmt(m.libreReal)}</div>
-    <div class="lbl" style="margin-top:4px">${fmt(m.libre)} libre − ${fmt(m.faltaSobres)} que falta juntar para sobres y cuotas de los próximos 30 días${m.faltaDeficits ? ` − ${fmt(m.faltaDeficits)} de déficit pendiente` : ''}</div>
+    <div class="lbl">Próximos 30 días</div>
+    ${m.proyeccion == null
+      ? `<div class="lbl" style="margin-top:4px">Cuando tengas 3 días de trabajo cargados te muestro si te alcanza para lo que vence. Por ahora: ${fmt(m.libre)} libre y ${fmt(m.faltaSobres + m.faltaDeficits)} por juntar.</div>`
+      : `<div class="val" style="color:${m.proyeccion < 0 ? 'var(--red)' : 'var(--green)'}">${m.proyeccion < 0 ? 'Te faltarían ' : 'Te sobrarían '}${fmt(Math.abs(m.proyeccion))}</div>
+    <div class="lbl" style="margin-top:4px">${fmt(m.libre)} libre hoy + ${fmt(m.netoPorDia)} que te quedan por día trabajado × ${m.diasProx} días − ${fmt(m.faltaSobres)} que falta juntar para lo que vence${m.faltaDeficits ? ` − ${fmt(m.faltaDeficits)} de déficit` : ''}. Ritmo de tus últimos ${m.diasRitmo} días de trabajo.</div>`}
   </div>
   <div class="summary-card" style="margin-bottom:10px">
     <div class="lbl">Ritmo del mes</div>

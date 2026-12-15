@@ -30,6 +30,32 @@ function fmt(n){
   n = n || 0;
   return '$' + n.toLocaleString('es-AR', {minimumFractionDigits:2, maximumFractionDigits:2});
 }
+// '2026-12-30' -> '30 dic' (con año si no es el actual).
+const MESES_CORTOS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function fechaCorta(f){
+  if (!f) return '';
+  const [y, m, d] = f.split('-').map(Number);
+  return `${d} ${MESES_CORTOS[m - 1]}${String(y) !== todayStr().slice(0, 4) ? ' ' + y : ''}`;
+}
+// Ícono según el nombre, para no arrancar siempre con la casita.
+const ICONO_POR_PALABRA = [
+  [/alquiler|local|casa|expensa/i, '🏠'], [/luz|electric|gas|agua|servicio/i, '💡'], [/internet|wifi|celu|tel[eé]fono|plan/i, '📱'],
+  [/comida|almuerzo|cena|super|mercado|verduler/i, '🍔'], [/caf[eé]|merienda/i, '☕'], [/nafta|combustible|moto|auto|patente|seguro/i, '⛽'],
+  [/cuchilla|navaja|tijera|m[aá]quina|herramienta/i, '✂️'], [/insumo|producto|gel|talco|shampoo|cera/i, '🧴'],
+  [/corte|barba|barber/i, '💇'], [/propina/i, '🎁'], [/tarjeta|cuota|deuda|pr[eé]stamo/i, '💳'], [/monotributo|impuesto|afip|arca|ingresos brutos/i, '🧾'],
+  [/salud|m[eé]dic|farmacia|remedio/i, '💊'], [/ropa|zapatilla/i, '👕'], [/perro|gato|mascota|veterin/i, '🐾'],
+  [/ahorro|respaldo|fondo|emergencia|meta/i, '💰'], [/m[uú]sica|spotify/i, '🎵'], [/curso|estudio/i, '🎓'], [/regalo/i, '🎁'],
+];
+function iconoSugerido(nombre){
+  const hit = ICONO_POR_PALABRA.find(([re]) => re.test(nombre || ''));
+  return hit ? hit[1] : null;
+}
+const iconElegido = {};
+function sugerirIcono(inputId, containerId, key){
+  if (iconElegido[key]) return;
+  const ic = iconoSugerido(document.getElementById(inputId).value);
+  if (ic && ic !== iconSelState[key]){ iconSelState[key] = ic; buildIconPicker(containerId, key); }
+}
 function colorFor(id){
   let h = 0; for (const c of id) h = (h*31 + c.charCodeAt(0)) % 997;
   return COLOR_KEYS[h % COLOR_KEYS.length];
@@ -216,7 +242,7 @@ function fillSheetExtras(id){
     sel.innerHTML = state.cuentas.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
     if (editingSobreId){
       const s = state.sobres.find(x => x.id === editingSobreId);
-      iconSelState['sb-icon-sel'] = s.icon;
+      iconSelState['sb-icon-sel'] = s.icon; iconElegido['sb-icon-sel'] = true;
       document.getElementById('sb-titulo').textContent = 'Editar sobre';
       document.getElementById('sb-submit-btn').textContent = 'Guardar cambios';
       document.getElementById('sb-nombre').value = s.nombre;
@@ -225,7 +251,7 @@ function fillSheetExtras(id){
       document.getElementById('sb-recurrencia').value = s.recurrencia;
       sel.value = s.cuentaId;
     } else {
-      iconSelState['sb-icon-sel'] = ICONS[0];
+      iconSelState['sb-icon-sel'] = '📦'; iconElegido['sb-icon-sel'] = false;
       document.getElementById('sb-titulo').textContent = 'Nuevo sobre';
       document.getElementById('sb-submit-btn').textContent = 'Crear sobre';
       document.getElementById('sb-nombre').value = '';
@@ -236,7 +262,7 @@ function fillSheetExtras(id){
     buildIconPicker('sb-icons', 'sb-icon-sel');
   }
   if (id === 'sheet-categoria'){
-    iconSelState['cat-icon-sel'] = ICONS[0];
+    iconSelState['cat-icon-sel'] = '📦'; iconElegido['cat-icon-sel'] = false;
     buildIconPicker('cat-icons', 'cat-icon-sel');
     document.getElementById('cat-nombre').value = '';
     document.getElementById('cat-titulo').textContent = catCreateMode === 'gasto' ? 'Nueva categoría de gasto' : 'Nueva categoría de ingreso';
@@ -308,7 +334,7 @@ function buildIconPicker(containerId, key){
   ).join('');
 }
 function pickIcon(containerId, key, ic){
-  iconSelState[key] = ic;
+  iconSelState[key] = ic; iconElegido[key] = true;
   buildIconPicker(containerId, key);
 }
 
@@ -428,9 +454,12 @@ function abrirAportar(sobreId){
   } else if (c.cubiertoHoy){
     document.getElementById('aportar-info').textContent = `Ya cubriste el mínimo de hoy (${fmt(c.minimoHoy)}). Faltan ${fmt(c.faltante)} para completar el sobre.`;
   } else {
-    document.getElementById('aportar-info').textContent = `Mínimo sugerido hoy: ${fmt(c.minimoHoy)} · faltan ${fmt(c.faltante)} para completar el sobre`;
+    const yaHoy = aportadoHoy(sobre.id);
+    document.getElementById('aportar-info').textContent = `Mínimo de hoy: ${fmt(c.minimoHoy)}${yaHoy > 0 ? ` (ya pusiste ${fmt(yaHoy)})` : ''} · faltan ${fmt(c.faltante)} para completar el sobre`;
   }
-  document.getElementById('aportar-monto').value = (!c.vencido && !c.cubiertoHoy) ? (Math.round(c.minimoHoy) || '') : '';
+  // Sugiere lo que falta para cubrir el mínimo de hoy, no el mínimo entero.
+  const sugerido = Math.max(0, Math.ceil(c.minimoHoy - aportadoHoy(sobre.id) - 0.005));
+  document.getElementById('aportar-monto').value = (!c.vencido && !c.cubiertoHoy && sugerido > 0) ? sugerido : '';
   openSheet('sheet-aportar');
 }
 function confirmarAporte(){
@@ -809,7 +838,7 @@ function sobreCardHTML(sobre){
     sub = `<span style="color:var(--red)">Vencido hace ${c.diasVencido} día${c.diasVencido===1?'':'s'} · faltan ${fmt(c.faltante)}</span>`;
   } else {
     badge = `<span class="badge active">activo</span>`;
-    sub = `Vence ${sobre.fechaObjetivo}${sobre.recurrencia==='mensual' ? ' · mensual' : ''}`;
+    sub = `Vence ${fechaCorta(sobre.fechaObjetivo)}${sobre.recurrencia==='mensual' ? ' · todos los meses' : ''}`;
   }
   const actions = c.vencido
     ? `<div class="card-actions">
@@ -860,7 +889,7 @@ function renderHome(){
   document.getElementById('home-min').textContent = fmt(minimoHoyTotal());
   document.getElementById('home-guardado').textContent = fmt(totalGuardadoActivo());
 
-  const sobresHtml = state.sobres.filter(s => s.estado === 'activo');
+  const sobresHtml = state.sobres.filter(s => s.estado === 'activo' && !s.deudaId); // las cuotas se ven en Deudas
   document.getElementById('home-sobres').innerHTML = sobresHtml.length
     ? sobresHtml.map(sobreCardHTML).join('')
     : `<div class="empty">Todavía no creaste ningún sobre.<br>Tocá + para armar el primero.</div>`;

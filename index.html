@@ -44,11 +44,11 @@
   <div id="home-sobres"></div>
 
   <h2 class="section-title" id="home-deudas-titulo">Deudas</h2>
-  <div id="home-mes-que-viene"></div>
   <div id="home-deudas"></div>
 
   <h2 class="section-title">Cómo viene el mes</h2>
   <div id="home-metricas"></div>
+  <div id="home-mes-que-viene"></div>
 </main>
 
 <!-- CUENTAS -->
@@ -168,7 +168,7 @@
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="sb-titulo">Nuevo sobre</h2>
     <label>Nombre</label>
-    <input id="sb-nombre" placeholder="Ej: Alquiler, Cuota moto">
+    <input id="sb-nombre" placeholder="Ej: Alquiler, Cuota moto" oninput="sugerirIcono('sb-nombre','sb-icons','sb-icon-sel')">
     <label>Tipo de sobre</label>
     <select id="sb-tipo" onchange="actualizarHintTipo()">
       <option value="fijo">Gasto fijo mensual</option>
@@ -242,7 +242,7 @@
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="cat-titulo">Nueva categoría</h2>
     <label>Nombre</label>
-    <input id="cat-nombre" placeholder="Ej: Comida, Nafta">
+    <input id="cat-nombre" placeholder="Ej: Comida, Nafta" oninput="sugerirIcono('cat-nombre','cat-icons','cat-icon-sel')">
     <label>Ícono</label>
     <div class="icon-picker" id="cat-icons"></div>
     <button class="primary" style="width:100%; margin-top:18px;" onclick="crearCategoria()">Crear categoría</button>

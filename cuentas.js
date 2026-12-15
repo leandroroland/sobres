@@ -139,7 +139,7 @@ function actualizarPreviewTarjeta(){
   if (compra && cierre >= 1 && cierre <= 31 && vence >= 1 && vence <= 31){
     const primera = primerVencimientoTarjeta(compra, cierre, vence);
     document.getElementById('dd-vence').value = primera;
-    out.textContent = `Primera cuota: vence el ${primera}.`;
+    out.textContent = `Primera cuota: vence el ${fechaCorta(primera)}.`;
   } else out.textContent = '';
 }
 const abrirNuevaDeudaBase = abrirNuevaDeuda;

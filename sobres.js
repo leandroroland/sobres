@@ -47,7 +47,8 @@ sobreCalc = function(sobre){
   // Mínimo de hoy: lo que faltaba al empezar el día, repartido en los días de trabajo que quedan (hoy incluido).
   if (c.diasRestantes > 0 && isIncomeDayToday()){
     const faltabaAlEmpezar = c.faltante + c.aportadoHoy;
-    c.minimoHoy = faltabaAlEmpezar > 0 ? faltabaAlEmpezar / c.diasRestantes : 0;
+    // En pesos enteros, redondeado para arriba: así "cubierto" es exacto y el último día cierra justo.
+    c.minimoHoy = faltabaAlEmpezar > 0 ? Math.min(Math.ceil(faltabaAlEmpezar / c.diasRestantes - 0.005), Math.ceil(faltabaAlEmpezar)) : 0;
     c.cubiertoHoy = c.minimoHoy > 0 && c.aportadoHoy >= c.minimoHoy - 0.01;
   }
   // Ritmo: cuánto tendrías que tener guardado al cierre de ayer si hubieras ido parejo.
@@ -60,10 +61,15 @@ sobreCalc = function(sobre){
       c.esperado = -deficitInicial + (sobre.monto + deficitInicial) * (pasados / total);
       const guardadoAlEmpezar = sobre.guardado - c.aportadoHoy;
       c.atraso = Math.max(0, centavos(c.esperado - guardadoAlEmpezar));
+      // Lo que había que guardar por día si ibas parejo desde el principio. Si hoy el mínimo es más alto,
+      // es porque hubo días sin aportar: eso es lo que se muestra (el atraso en sí no baja aunque cumplas).
+      c.ritmoParejo = Math.ceil((sobre.monto + deficitInicial) / total);
     }
   }
   return c;
 };
+
+function minimoSubio(c){ return c.atraso > 0 && c.ritmoParejo && c.minimoHoy > c.ritmoParejo * 1.05 + 1; }
 
 /* ---------- Formulario de sobre: tipo ---------- */
 const fillSheetExtrasBase = fillSheetExtras;
@@ -238,7 +244,7 @@ function renderDeficits(){
     <div class="card-name" style="color:var(--red)">Déficit pendiente · ${fmt(total)}</div>
     ${ds.map(d => `<div class="list-row" style="padding:8px 0">
       <div><div class="l-name">${escHtml(d.nombre)}</div>
-      <div class="l-sub">${d.arrastrado ? 'pasó al sobre de este ciclo' : 'sin cubrir'}${d.desde ? ' · vencimiento ' + d.desde : ''}</div></div>
+      <div class="l-sub">${d.arrastrado ? 'pasó al sobre de este ciclo' : 'sin cubrir'}${d.desde ? ' · venció el ' + fechaCorta(d.desde) : ''}</div></div>
       <div class="l-right"><span style="color:var(--red); font-weight:600">${fmt(d.monto)}</span>
       ${d.arrastrado ? '' : `<button style="padding:5px 10px; font-size:12px" onclick="abrirCubrirPendiente('${d.id}')">Cubrir</button>`}</div>
     </div>`).join('')}
@@ -247,17 +253,15 @@ function renderDeficits(){
 
 function renderSobresAgrupados(){
   const box = document.getElementById('home-sobres');
-  const activos = state.sobres.filter(s => s.estado === 'activo');
+  const activos = state.sobres.filter(s => s.estado === 'activo' && !s.deudaId);
   if (!box || !activos.length) return;
   box.innerHTML = ORDEN_TIPOS.map(t => {
     const lista = activos.filter(s => sobreTipo(s) === t);
     if (!lista.length) return '';
     const meta = lista.reduce((a, s) => a + s.monto, 0);
     const guardado = lista.reduce((a, s) => a + Math.max(0, s.guardado), 0);
-    const atraso = lista.reduce((a, s) => a + sobreCalc(s).atraso, 0);
     return `<div class="grupo-sobres">
       <div class="grupo-titulo"><span>${TIPOS_SOBRE[t].label}</span><span>${fmt(guardado)} de ${fmt(meta)}</span></div>
-      ${atraso > 0 ? `<div class="faltante-row" style="color:var(--amber); margin:-4px 0 8px">Atrasado ${fmt(atraso)} contra el ritmo parejo</div>` : ''}
       ${lista.map(sobreCardHTML).join('')}
     </div>`;
   }).join('');
@@ -272,7 +276,7 @@ sobreCardHTML = function(sobre){
   const partes = [];
   if (c.faltante > 0) partes.push(`Falta ${fmt(c.faltante)} en ${c.diasRestantes} día${c.diasRestantes === 1 ? '' : 's'} de trabajo`);
   if (c.faltante > 0 && c.diasRestantes === 0) partes[0] = `Falta ${fmt(c.faltante)} y no quedan días de trabajo antes del vencimiento`;
-  if (c.atraso > 0) partes.push(`<span style="color:var(--amber)">atrasado ${fmt(c.atraso)}</span>`);
+  if (minimoSubio(c)) partes.push(`<span style="color:var(--amber)">por días sin aportar, el mínimo pasó de ${fmt(c.ritmoParejo)} a ${fmt(c.minimoHoy)}</span>`);
   if (sobre.guardado < 0) partes.push(`<span style="color:var(--red)">arrastra ${fmt(-sobre.guardado)} de déficit</span>`);
   return html.replace(/<div class="faltante-row">Falta [^<]*<\/div>/,
     partes.length ? `<div class="faltante-row">${partes.join(' · ')}</div>` : '');
