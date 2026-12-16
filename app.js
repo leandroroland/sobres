@@ -854,7 +854,7 @@ function sobreCardHTML(sobre){
   const faltanteLine = (!c.vencido && sobre.estado === 'activo' && c.faltante > 0)
     ? `<div class="faltante-row">Falta ${fmt(c.faltante)} para completar el sobre</div>` : '';
   return `
-  <div class="card sobre-card sobre-flap ${c.vencido ? 'overdue' : ''}">
+  <div class="card sobre-card sobre-flap ${c.vencido ? 'overdue' : ''}" data-sobre="${sobre.id}">
     <div class="card-top">
       <div class="card-left">
         <div class="icon-box" style="background:var(--${color}-bg); color:var(--${color})">${sobre.icon}</div>

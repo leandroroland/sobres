@@ -50,12 +50,38 @@
     if (el && el.id && el.matches('input, select, textarea')) lab.htmlFor = el.id;
   });
 
+  /* ---------- Barra: una pastilla marca la pestaña activa y se desliza entre ellas ---------- */
+  function moverIndicador(id){
+    const ind = document.querySelector('.tab-ind');
+    const bar = document.querySelector('.tabbar');
+    const tab = document.querySelector(`.tab[data-screen="${id}"]`);
+    if (!ind || !bar) return;
+    if (!tab){ ind.style.opacity = '0'; return; }
+    const b = bar.getBoundingClientRect(), r = tab.getBoundingClientRect();
+    ind.style.opacity = '1';
+    ind.style.width = r.width + 'px';
+    ind.style.transform = `translateX(${r.left - b.left}px)`;
+  }
+  window.addEventListener('resize', () => moverIndicador((document.querySelector('.screen.active') || {}).id));
+  document.fonts && document.fonts.ready.then(() => moverIndicador((document.querySelector('.screen.active') || {}).id));
+
+  /* Al bajar, la barra se achica (solo íconos); al subir o llegar arriba, vuelve entera. */
+  let ultimoY = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY, bar = document.querySelector('.tabbar');
+    if (!bar) return;
+    if (y < 80 || y < ultimoY - 6) bar.classList.remove('mini');
+    else if (y > ultimoY + 6) bar.classList.add('mini');
+    if (Math.abs(y - ultimoY) > 6) ultimoY = y;
+  }, { passive: true });
+
   /* ---------- Cambio de pantalla con View Transitions ---------- */
   function marcarTabs(id){
     document.querySelectorAll('.tab').forEach(t => {
       if (t.dataset.screen === id) t.setAttribute('aria-current', 'page');
       else t.removeAttribute('aria-current');
     });
+    moverIndicador(id);
   }
   function entrar(id){
     const el = document.getElementById(id);
@@ -71,8 +97,9 @@
       return;
     }
     const cambiar = () => { showScreenBase(id); window.scrollTo(0, 0); marcarTabs(id); entrar(id); };
-    if (document.startViewTransition && !reduceMotion.matches) document.startViewTransition(cambiar);
-    else cambiar();
+    if (document.startViewTransition && !reduceMotion.matches) return document.startViewTransition(cambiar).updateCallbackDone;
+    cambiar();
+    return Promise.resolve();
   };
   marcarTabs((document.querySelector('.screen.active') || {}).id);
   entrar('screen-home');

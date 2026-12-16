@@ -99,9 +99,9 @@ renderAll = function(){
 };
 const renderHomePulido = renderHome;
 renderHome = function(){ renderHomePulido(); renderHomePlanResumen(); renderUltimos(); };
-renderHomePlanResumen();
-renderPlanResumen();
-renderUltimos();
+// Un render completo al cargar: así el panel de arriba usa las reglas finales (reparto.js cambia
+// qué cuenta como "guardar hoy") y no queda con el número calculado por un módulo anterior.
+renderAll();
 
 /* ---------- Teclado: la fecha queda plegada ("ahora") salvo que la cambies ---------- */
 function kpFechaTxt(){

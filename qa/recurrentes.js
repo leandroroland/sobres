@@ -103,7 +103,10 @@ const SEED = require('./seed');
   await step('el 15/12 pasó la gracia; pagar Internet desde el aviso con plata libre', async () => {
     await h.setTime('2026-12-15T10:00:00-03:00'); await h.reload();
     check(/pasó la gracia/.test(await page.textContent('#home-avisos')), 'no avisa corte');
-    await h.click('#home-avisos .list-row:has-text("Internet") button:has-text("Pagar")');
+    await h.click('#home-avisos .list-row:has-text("Internet")');
+    check(await page.isVisible('#screen-plan.active'), 'el aviso no lleva a Plan');
+    await page.waitForTimeout(400);
+    await h.click('.sobre-card:has-text("Internet") button:has-text("Pagar")');
     h.note('   ' + await page.textContent('#df-info'));
     await h.click('#sheet-deficit button:has-text("Cubrir con esta cuenta")');
     const s = await S(), r = so(s, 'Internet móvil');

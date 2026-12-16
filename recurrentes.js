@@ -238,17 +238,20 @@ function renderAvisos(){
   const box = document.getElementById('home-avisos');
   if (!box) return;
   const lista = avisosVencimiento();
-  if (!lista.length){ box.innerHTML = ''; return; }
   const urgente = lista.some(x => x.v.vencido);
+  // Punto en la pestaña Plan cuando algo ya venció
+  const tabPlan = document.querySelector('.tab[data-screen="screen-plan"]');
+  if (tabPlan){ tabPlan.classList.toggle('alerta', urgente); tabPlan.setAttribute('aria-label', urgente ? 'Plan, hay algo vencido' : 'Plan'); }
+  if (!lista.length){ box.innerHTML = ''; return; }
   box.innerHTML = `<div class="card ${lista.some(x => x.v.vencido && !x.v.enGracia) ? 'overdue' : ''}" style="margin-bottom:10px">
     <div class="card-name" style="color:${urgente ? 'var(--red)' : 'var(--text)'}">${urgente ? 'Para pagar ya' : 'Vence pronto'}</div>
     ${lista.map(({ s, v }) => {
       const falta = Math.max(0, s.monto - Math.max(0, s.guardado));
-      return `<div class="list-row" style="padding:8px 0">
+      return `<div class="list-row aviso-row tocable" role="button" tabindex="0" onclick="irASobre('${s.id}')">
         <div><div class="l-name">${escHtml(s.icon || '')} ${escHtml(s.nombre)}</div>
         <div class="l-sub" style="color:${colorVencimiento(v)}">${textoVencimiento(s, v)}</div>
         <div class="l-sub">${s.estimado ? '≈ ' : ''}${fmt(s.monto)}${falta > 0 ? ` · en el sobre ${fmt(Math.max(0, s.guardado))}, faltan ${fmt(falta)}` : ' · ya está guardado'}</div></div>
-        <div class="l-right"><button class="${falta > 0 ? '' : 'primary'}" style="padding:6px 12px; font-size:13px" onclick="pagarSobre('${s.id}')">Pagar</button></div>
+        <div class="l-right"><span class="ir-chev" aria-hidden="true"></span></div>
       </div>`;
     }).join('')}
   </div>`;
@@ -349,3 +352,15 @@ renderAll = function(){
 };
 renderAll();
 setTimeout(avisarSiHaceFalta, 1500);
+
+/* Un aviso lleva a su sobre (o a su deuda, si es una cuota) en Plan: ahí se aporta o se paga. */
+function irASobre(sobreId){
+  const s = state.sobres.find(x => x.id === sobreId);
+  if (!s) return;
+  Promise.resolve(showScreen('screen-plan')).then(() => {
+    const el = document.querySelector(s.deudaId ? `[data-deuda="${s.deudaId}"]` : `[data-sobre="${sobreId}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    el.classList.remove('resaltar'); void el.offsetWidth; el.classList.add('resaltar');
+  });
+}
