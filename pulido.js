@@ -233,3 +233,23 @@ abrirAportar = function(sobreId){
   if (!box){ box = document.createElement('div'); box.id = 'aportar-rapidos'; box.className = 'rapidos'; input.after(box); }
   box.innerHTML = opciones.map(([t, v]) => `<button type="button" class="chip" onclick="document.getElementById('aportar-monto').value=${v}">${t} · ${fmt(v)}</button>`).join('');
 };
+
+/* ---------- Tema: Automático / Claro / Oscuro (se guarda en este celular) ---------- */
+function setTema(t){
+  try { localStorage.setItem('sobres_tema', t); } catch (e) {}
+  aplicarTema();
+}
+function aplicarTema(){
+  let t = 'sistema';
+  try { t = localStorage.getItem('sobres_tema') || 'sistema'; } catch (e) {}
+  const root = document.documentElement;
+  if (t === 'claro' || t === 'oscuro') root.dataset.tema = t; else delete root.dataset.tema;
+  document.querySelectorAll('#tema-picker .seg').forEach(b => {
+    const on = b.dataset.tema === t;
+    b.classList.toggle('active', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  const oscuro = t === 'oscuro' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = oscuro ? '#151310' : '#f6f5f4'; m.removeAttribute('media'); });
+}
+aplicarTema();
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', aplicarTema);

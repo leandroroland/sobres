@@ -258,11 +258,11 @@ const AVISO_KEY = 'sobres_aviso_dia';
 function renderAvisosAjustes(){
   const btn = document.getElementById('avisos-btn'), txt = document.getElementById('avisos-estado');
   if (!btn) return;
-  if (!('Notification' in window)){ btn.style.display = 'none'; txt.textContent = 'Este navegador no permite avisos. Los vencimientos igual se ven arriba en el inicio.'; return; }
+  if (!('Notification' in window)){ btn.style.display = 'none'; txt.textContent = 'Este navegador no permite avisos: los ves en el inicio.'; return; }
   const p = Notification.permission;
   btn.style.display = p === 'default' ? '' : 'none';
-  if (p === 'granted') txt.textContent = 'Activados: al abrir la app te aviso si algo vence hoy o mañana, o ya está vencido.';
-  if (p === 'denied') txt.textContent = 'Los avisos están bloqueados para esta app. Se pueden habilitar desde los permisos del navegador.';
+  if (p === 'granted') txt.textContent = '✓ Activados: te aviso si algo vence hoy, mañana o ya venció.';
+  if (p === 'denied') txt.textContent = 'Bloqueados: habilitalos en los permisos del navegador.';
 }
 function activarAvisos(){
   if (!('Notification' in window)) return toast('Este navegador no permite avisos');
