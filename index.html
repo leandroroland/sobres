@@ -185,15 +185,20 @@
 <!-- SHEET: menu añadir -->
 <div class="sheet-overlay" id="sheet-add-menu" onclick="closeSheetBg(event,'sheet-add-menu')">
   <div class="sheet" onclick="event.stopPropagation()">
-    <h2>¿Qué querés añadir?</h2>
+    <h2>Añadir</h2>
     <div class="add-menu">
-      <button class="primary" onclick="abrirNuevoSobre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-envelope"/></svg></span><span class="t">Nuevo sobre<small>Un gasto fijo, una meta o una reserva, con monto y fecha</small></span></button>
-      <button onclick="abrirGastoRecurrente()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg></span><span class="t">Gasto recurrente<small>Internet, monotributo, nafta: lo que pagás sí o sí</small></span></button>
-      <button onclick="abrirGastoLibre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg></span><span class="t">Registrar gasto suelto<small>Sin categoría o con fecha y nota</small></span></button>
-      <button onclick="abrirIngresoRapido()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="t">Ingreso rápido<small>Plata que entra a una cuenta</small></span></button>
-      <button onclick="abrirNuevaDeuda()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-card"/></svg></span><span class="t">Nueva deuda en cuotas<small>Tarjeta, Go Cuotas o un préstamo</small></span></button>
-      <button onclick="abrirNuevaCategoria('gasto')"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg></span><span class="t">Nueva categoría de gasto<small>Aparece en el inicio para cargar rápido</small></span></button>
-      <button onclick="abrirNuevaCategoria('ingreso')"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg></span><span class="t">Nueva categoría de ingreso<small>Para separar tus ingresos</small></span></button>
+      <p class="add-grupo">Anotar</p>
+      <button class="primary" onclick="abrirGastoLibre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg></span><span class="t">Gasto<small>Con nota, fecha o sin categoría</small></span></button>
+      <button onclick="abrirIngresoRapido()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="t">Ingreso<small>Plata que entra a una cuenta</small></span></button>
+      <p class="add-grupo">Planificar</p>
+      <button onclick="abrirNuevoSobre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-envelope"/></svg></span><span class="t">Sobre<small>Gasto fijo, meta o reserva</small></span></button>
+      <button onclick="abrirGastoRecurrente()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg></span><span class="t">Gasto recurrente<small>Internet, monotributo, nafta</small></span></button>
+      <button onclick="abrirNuevaDeuda()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-card"/></svg></span><span class="t">Deuda en cuotas<small>Tarjeta, Go Cuotas, préstamo</small></span></button>
+      <p class="add-grupo">Categorías</p>
+      <div class="add-fila">
+        <button onclick="abrirNuevaCategoria('gasto')"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg></span><span class="t">De gasto</span></button>
+        <button onclick="abrirNuevaCategoria('ingreso')"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg></span><span class="t">De ingreso</span></button>
+      </div>
     </div>
   </div>
 </div>

@@ -43,7 +43,7 @@ const SEED = require('./seed');
     await h.closeSheets();
   });
   await step('nueva deuda después de editar: el formulario vuelve a "nueva"', async () => {
-    await h.menu('Nueva deuda');
+    await h.menu('Deuda en cuotas');
     check(await page.textContent('#dd-titulo') === 'Nueva deuda en cuotas' && await page.inputValue('#dd-nombre') === '', 'quedó en modo edición');
     await h.closeSheets();
   });

@@ -16,7 +16,7 @@ const SEED = require('./seed');
   await h.ev(s => { localStorage.clear(); localStorage.setItem('sobres_app_v2', JSON.stringify(s)); }, SEED());
   await h.reload();
 
-  const crearSobre = async ({ menu = 'Nuevo sobre', nombre, tipo, monto, fecha, rec, uso, cat, cada, gracia, estimado }) => {
+  const crearSobre = async ({ menu = 'Sobre', nombre, tipo, monto, fecha, rec, uso, cat, cada, gracia, estimado }) => {
     await h.menu(menu);
     await h.fill('#sb-nombre', nombre);
     if (tipo) await h.select('#sb-tipo', tipo);
