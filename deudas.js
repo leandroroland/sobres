@@ -160,10 +160,11 @@ function renderDeudas(){
     const haySobres = state.sobres.some(x => x.estado === 'activo');
     const sub = document.getElementById('home-hoy-sub');
     const meta = minimoHoyTotal();
-    sub.classList.toggle('ok', haySobres && pend <= 0 && isIncomeDayToday());
+    sub.classList.toggle('ok', haySobres && pend <= 0 && meta > 0 && isIncomeDayToday());
     sub.innerHTML = !haySobres ? 'Sin sobres todavía'
-      : pend > 0 ? `Libre menos los <b>${fmt(pend)}</b> que faltan guardar hoy`
-      : isIncomeDayToday() ? '✓ Hoy ya guardaste lo tuyo' : 'Hoy no trabajás';
+      : !isIncomeDayToday() ? 'Hoy no trabajás'
+      : pend > 0 ? 'Libre menos lo que falta guardar hoy'
+      : meta > 0 ? '✓ Hoy ya guardaste lo tuyo' : 'Hoy no hace falta guardar';
     // Barra fina: cuánto del "guardar hoy" ya está hecho.
     const meter = document.getElementById('home-hoy-meter');
     if (meter){

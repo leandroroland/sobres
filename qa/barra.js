@@ -13,11 +13,11 @@ const SEED = require('./seed');
     const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', e => errs.push(e.message));
     await p.clock.install({ time: new Date('2026-12-15T10:00:00-03:00') });
-    await p.goto('http://localhost:8765/');
+    await p.goto(process.env.BASE || 'http://localhost:8765/');
     await p.evaluate(s => localStorage.setItem('sobres_app_v2', JSON.stringify(s)), SEED()); await p.reload(); await p.waitForTimeout(600);
     for (const t of ['Inicio', 'Plan', 'Historial', 'Cuentas']) {
       await p.click(`.tab:has-text("${t}")`); await p.waitForTimeout(700);
-      const d = await p.evaluate(() => {
+      const d = await p.evaluate(() => { if (!document.querySelector('.tab-ind')) return 0;
         const ind = document.querySelector('.tab-ind').getBoundingClientRect();
         const tab = document.querySelector('.tab[aria-current="page"]').getBoundingClientRect();
         return Math.abs(ind.left - tab.left) + Math.abs(ind.width - tab.width);

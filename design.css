@@ -913,3 +913,11 @@ body{ padding-bottom:calc(var(--tabbar-h) + var(--tabbar-gap) + 40px + env(safe-
 .tabbar.mini .fab.tab-plus{ width:42px; height:42px; }
 .tab, .fab.tab-plus{ transition:min-height 260ms var(--ease-out), width 260ms var(--ease-out), height 260ms var(--ease-out), color var(--dur-2); }
 @media (prefers-reduced-motion: reduce){ .tab .lbl, .tab, .fab.tab-plus{ transition:none; } }
+/* Formularios: dos campos cortos en una fila; íconos en una tira que se desliza */
+.fila-2{ display:grid; grid-template-columns:1fr 1fr; gap:var(--s3); }
+.fila-2 > div{ min-width:0; }
+.fila-2 input, .fila-2 select{ width:100%; }
+.icon-picker-fila{ display:flex; gap:6px; overflow-x:auto; scroll-snap-type:x proximity; padding:2px 2px 6px; margin:6px -2px 0; scrollbar-width:none; }
+.icon-picker-fila::-webkit-scrollbar{ display:none; }
+.icon-picker-fila button{ flex:0 0 44px; height:44px; scroll-snap-align:start; }
+.icon-picker-fila{ position:relative; }

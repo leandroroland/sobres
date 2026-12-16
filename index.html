@@ -230,9 +230,9 @@
 <div class="sheet-overlay" id="sheet-sobre" onclick="closeSheetBg(event,'sheet-sobre')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="sb-titulo">Nuevo sobre</h2>
-    <label>Nombre</label>
+    <label for="sb-nombre">Nombre</label>
     <input id="sb-nombre" placeholder="Ej: Alquiler, Cuota moto" oninput="sugerirIcono('sb-nombre','sb-icons','sb-icon-sel')">
-    <label>Tipo de sobre</label>
+    <label for="sb-tipo">Tipo</label>
     <select id="sb-tipo" onchange="actualizarHintTipo()">
       <option value="fijo">Gasto fijo mensual</option>
       <option value="operacion">Reserva de operación</option>
@@ -240,38 +240,40 @@
       <option value="respaldo">Fondo de respaldo</option>
     </select>
     <p class="helper" id="sb-tipo-hint"></p>
-    <label>Ícono</label>
-    <div class="icon-picker" id="sb-icons"></div>
-    <label>Monto objetivo</label>
-    <input id="sb-monto" type="number" placeholder="Ej: 300000">
-    <label>Fecha en que necesitás tener el dinero listo</label>
-    <input id="sb-fecha-objetivo" type="date">
-    <label>Vencimiento de pago</label>
-    <select id="sb-recurrencia">
-      <option value="unico">Único (no se repite)</option>
-      <option value="mensual">Mensual (todos los meses)</option>
-    </select>
+    <label id="sb-icons-lbl">Ícono</label>
+    <div class="icon-picker icon-picker-fila" id="sb-icons" role="group" aria-labelledby="sb-icons-lbl"></div>
+    <label for="sb-monto">Monto</label>
+    <input id="sb-monto" type="number" inputmode="numeric" placeholder="Ej: 300000">
+    <div class="fila-2">
+      <div><label for="sb-fecha-objetivo">Para cuándo</label>
+      <input id="sb-fecha-objetivo" type="date"></div>
+      <div><label for="sb-recurrencia">Se repite</label>
+      <select id="sb-recurrencia">
+        <option value="unico">Una sola vez</option>
+        <option value="mensual">Todos los meses</option>
+      </select></div>
+    </div>
     <label for="sb-uso">¿Cómo se usa la plata?</label>
     <select id="sb-uso" onchange="actualizarUsoSobre()">
-      <option value="pago">Se paga de una vez (factura, cuota, alquiler)</option>
-      <option value="consumo">Se va gastando de a poco (nafta, insumos)</option>
+      <option value="pago">Se paga de una vez</option>
+      <option value="consumo">Se gasta de a poco</option>
     </select>
     <div id="sb-consumo-box">
       <label for="sb-cat">Categoría de esos gastos</label>
       <select id="sb-cat"></select>
-      <p class="helper">Cuando cargues un gasto de esa categoría, sale de este sobre. El monto es lo máximo por mes; si sobra, queda para el mes siguiente.</p>
-      <label for="sb-cada-dias">Cada cuántos días gastás, más o menos (opcional)</label>
+      <p class="helper">Los gastos de esa categoría salen de acá. El monto es el tope del mes; lo que sobra pasa al siguiente.</p>
+      <label for="sb-cada-dias">Cada cuántos días, más o menos (opcional)</label>
       <input id="sb-cada-dias" type="number" min="1" max="90" inputmode="numeric" placeholder="Ej: 18">
     </div>
     <div id="sb-pago-box">
-      <label for="sb-gracia">Días de gracia después del vencimiento (opcional)</label>
+      <label for="sb-gracia">Días de gracia (opcional)</label>
       <input id="sb-gracia" type="number" min="0" max="60" inputmode="numeric" placeholder="Ej: 7">
-      <p class="helper">Los días que el servicio sigue andando aunque esté vencido. La app te avisa antes del corte.</p>
+      <p class="helper">Lo que sigue andando después de vencer. Te aviso antes del corte.</p>
       <label class="check-row" style="display:flex; gap:10px; align-items:center; margin-top:12px"><input type="checkbox" id="sb-estimado"> El monto es aproximado (lo confirmás al pagar)</label>
     </div>
-    <label>Cuenta de reserva</label>
+    <label for="sb-cuenta">Se guarda en</label>
     <select id="sb-cuenta"></select>
-    <p class="helper">Esta cuenta pasa a ser exclusiva para este sobre. Para aportarle vas a necesitar plata de otra cuenta.</p>
+    <p class="helper">Una cuenta de reserva: le aportás desde tus cuentas del día.</p>
     <button class="primary" id="sb-submit-btn" style="width:100%; margin-top:18px;" onclick="guardarSobre()">Crear sobre</button>
   </div>
 </div>
@@ -287,7 +289,7 @@
 <div class="sheet-overlay" id="sheet-deuda" onclick="closeSheetBg(event,'sheet-deuda')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="dd-titulo">Nueva deuda en cuotas</h2>
-    <label>¿Qué compraste o qué debés?</label>
+    <label for="dd-nombre">¿Qué compraste o qué debés?</label>
     <input id="dd-nombre" placeholder="Ej: Zapatillas, Celular">
     <label>¿Con qué / a quién?</label>
     <input id="dd-acreedor" list="dd-acreedores" placeholder="Ej: Tarjeta mamá">
@@ -302,10 +304,12 @@
     </div>
     <label for="dd-cat">Categoría de la compra (opcional)</label>
     <select id="dd-cat"></select>
-    <label>Monto total de la compra (opcional)</label>
-    <input id="dd-monto-total" type="number" placeholder="Ej: 150000" oninput="actualizarPreviewTarjeta()">
-    <label>Valor de cada cuota</label>
-    <input id="dd-cuota" type="number" placeholder="Ej: 25000">
+    <div class="fila-2">
+      <div><label for="dd-cuota">Cada cuota</label>
+      <input id="dd-cuota" type="number" inputmode="numeric" placeholder="Ej: 25000"></div>
+      <div><label for="dd-monto-total">Total (opcional)</label>
+      <input id="dd-monto-total" type="number" inputmode="numeric" placeholder="Ej: 150000" oninput="actualizarPreviewTarjeta()"></div>
+    </div>
     <div style="display:flex; gap:10px">
       <div style="flex:1"><label>Cuotas en total</label><input id="dd-total" type="number" placeholder="Ej: 6" oninput="actualizarPreviewTarjeta()"></div>
       <div style="flex:1"><label>Ya pagadas</label><input id="dd-pagadas" type="number" placeholder="0" oninput="actualizarPreviewTarjeta()"></div>
@@ -313,7 +317,7 @@
     <label>Próximo vencimiento</label>
     <input id="dd-vence" type="date">
     <p class="helper" id="dd-preview"></p>
-    <label>Cuenta donde se guarda la plata de la cuota</label>
+    <label for="dd-cuenta">La cuota se guarda en</label>
     <select id="dd-cuenta"></select>
     <p class="helper">Se crea un sobre mensual con el valor de la cuota, así la app te avisa cuánto guardar cada día. Al pagarlo se descuenta una cuota.</p>
     <p class="helper" id="dd-edit-hint" style="display:none">Si cambiás la cuenta, lo guardado para la cuota se muda con el sobre y queda en el historial.</p>
@@ -328,7 +332,7 @@
     <label>Nombre</label>
     <input id="cat-nombre" placeholder="Ej: Comida, Nafta" oninput="sugerirIcono('cat-nombre','cat-icons','cat-icon-sel')">
     <label>Ícono</label>
-    <div class="icon-picker" id="cat-icons"></div>
+    <div class="icon-picker icon-picker-fila" id="cat-icons"></div>
     <button class="primary" style="width:100%; margin-top:18px;" onclick="crearCategoria()">Crear categoría</button>
   </div>
 </div>
@@ -481,14 +485,14 @@
     <h2 id="cd-nombre">Cuenta</h2>
     <div style="text-align:center; margin:6px 0 18px;">
       <div style="font-size:12px; color:var(--text-3);" id="cd-tipo">Saldo actual</div>
-      <div style="font-size:26px; font-weight:600; margin-top:2px;" id="cd-saldo">$0,00</div>
+      <div style="font-size:30px; font-weight:700; letter-spacing:-.02em; margin-top:2px; font-variant-numeric:tabular-nums" id="cd-saldo">$0,00</div>
     </div>
     <div style="display:flex; flex-direction:column; gap:10px;">
-      <button class="primary" id="cd-ingreso-btn" onclick="abrirIngresoCuenta(opcCuentaId)">+ Agregar dinero (ingreso)</button>
+      <button class="primary" id="cd-ingreso-btn" onclick="abrirIngresoCuenta(opcCuentaId)">Anotar un ingreso</button>
       <button onclick="abrirTransferencia(opcCuentaId)">Transferir a otra cuenta</button>
       <button onclick="abrirEditarCuenta(opcCuentaId)">Editar cuenta</button>
-      <button style="color:var(--red)" onclick="eliminarCuentaConfirm(opcCuentaId)">Eliminar cuenta</button>
     </div>
+    <button class="btn-link-peligro" onclick="eliminarCuentaConfirm(opcCuentaId)">Eliminar cuenta</button>
   </div>
 </div>
 
