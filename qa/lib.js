@@ -52,6 +52,11 @@ async function start(opts = {}) {
     },
     async plus() { await page.click('.fab'); await page.waitForSelector('#sheet-add-menu.open'); },
     async menu(text) { await h.plus(); await page.click(`#sheet-add-menu button:has-text("${text}")`); await page.waitForTimeout(250); },
+    async anular(id) {
+      // Gastos/ingresos se anulan desde su hoja de corrección; el resto tiene ✕.
+      if (await page.$(`button[onclick="eliminarMovimiento('${id}')"]`)) await h.click(`button[onclick="eliminarMovimiento('${id}')"]`);
+      else { await h.click(`[onclick="abrirEditarMov('${id}')"]`); await page.click('#sheet-editar-mov .btn-link-peligro'); await page.waitForTimeout(300); }
+    },
     async fill(sel, v) { await page.fill(sel, String(v)); },
     async select(sel, labelOrValue) {
       const ok = await page.evaluate(([s, v]) => {

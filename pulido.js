@@ -85,7 +85,7 @@ function renderUltimos(){
   box.innerHTML = `<h2 class="section-title">Últimos <button class="link-btn" onclick="showScreen('screen-historial')">Ver todo</button></h2>
   <div class="card ultimos-card">
     <div class="hoy-resumen"><span>Hoy</span><span>${[entro ? `entró <b style="color:var(--green)">${fmt(entro)}</b>` : '', salio ? `salió <b style="color:var(--red)">${fmt(salio)}</b>` : ''].filter(Boolean).join(' · ') || 'nada anotado todavía'}</span></div>
-    ${ult.map(m => movRowHTML(m).replace('<div class="list-row mov-row">', `<div class="list-row mov-row tocable" role="button" tabindex="0" onclick="${editable(m) ? `abrirEditarMov('${m.id}')` : `eliminarMovimiento('${m.id}')`}">`)).join('')}
+    ${ult.map((m, i) => (m.fecha !== hoy && m.fecha !== (ult[i-1] || {fecha: hoy}).fecha ? `<div class="dia-sep">${diaLabel(m.fecha)}</div>` : '') + (editable(m) ? movRowHTML(m) : movRowHTML(m).replace('<div class="list-row mov-row">', `<div class="list-row mov-row tocable" role="button" tabindex="0" onclick="eliminarMovimiento('${m.id}')">`))).join('')}
   </div>`;
 }
 
@@ -253,3 +253,11 @@ function aplicarTema(){
 }
 aplicarTema();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', aplicarTema);
+
+/* Filas tocables: Enter / espacio las abren como un botón */
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if ((e.key === 'Enter' || e.key === ' ') && el.classList && el.classList.contains('tocable') && el.getAttribute('role') === 'button'){
+    e.preventDefault(); el.click();
+  }
+});

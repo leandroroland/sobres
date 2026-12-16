@@ -98,7 +98,7 @@ const { start } = require('./lib');
   await step('anular ese gasto con motivo', async () => {
     await h.tab('Historial');
     const id = await h.ev(() => state.movimientos.find(m => m.monto === 500000).id);
-    await h.click(`button[onclick="eliminarMovimiento('${id}')"]`);
+    await h.anular(id);
     await h.click('#sheet-anular button.primary'); h.note('   sin motivo -> ' + await h.toast());
     await h.fill('#an-motivo', 'Me equivoqué de monto'); await h.click('#sheet-anular button.primary');
   });
@@ -149,7 +149,7 @@ const { start } = require('./lib');
   });
   await step('editar gasto Comida a 6500', async () => {
     const id = await h.ev(() => state.movimientos.find(m => m.catNombre === 'Comida').id);
-    await h.click(`button[onclick="abrirEditarMov('${id}')"]`); await h.fill('#em-monto', 6500); await h.click('#sheet-editar-mov button.primary');
+    await h.click(`[onclick="abrirEditarMov('${id}')"]`); await h.fill('#em-monto', 6500); await h.click('#sheet-editar-mov button.primary');
   });
   await step('exportar CSV', async () => {
     const [d] = await Promise.all([page.waitForEvent('download'), page.click('#hist-mas-exportar summary').then(() => page.click('button:has-text("CSV")'))]);
