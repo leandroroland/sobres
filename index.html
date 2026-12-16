@@ -12,6 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>(function(){try{var t=localStorage.getItem('sobres_tema');if(t==='claro'||t==='oscuro')document.documentElement.dataset.tema=t;}catch(e){}})();</script>
 <link rel="stylesheet" href="design.css">
 </head>
 <body>
@@ -20,17 +21,19 @@
 <main class="screen active" id="screen-home" aria-label="Inicio">
   <header class="home-top">
     <span class="home-fecha" id="home-fecha"></span>
-    <button class="sync-pill" id="home-sync" onclick="showScreen('screen-ajustes')"></button>
+    <span class="home-acciones">
+      <button class="sync-pill" id="home-sync" onclick="showScreen('screen-ajustes')"></button>
+      <button class="icon-redondo" onclick="showScreen('screen-ajustes')" aria-label="Ajustes"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg></button>
+    </span>
   </header>
   <section class="hero" aria-labelledby="home-hoy-lbl">
     <div class="hero-lbl" id="home-hoy-lbl">Podés gastar hoy</div>
     <div class="hero-amt" id="home-hoy" aria-live="polite">$0</div>
     <p class="hero-sub" id="home-hoy-sub"></p>
-    <div class="hero-meter" id="home-hoy-meter" aria-hidden="true"><span></span></div>
     <dl class="hero-stats">
       <div><dt>Libre</dt><dd id="home-free">$0</dd></div>
       <div><dt>En sobres</dt><dd id="home-guardado">$0</dd></div>
-      <div hidden><dt>Guardar hoy</dt><dd id="home-min">$0</dd></div>
+      <div><dt>Guardar hoy</dt><dd id="home-min">$0</dd><div class="hero-meter" id="home-hoy-meter" aria-hidden="true"><span></span></div></div>
     </dl>
   </section>
   <div id="home-empezar"></div>
@@ -126,59 +129,78 @@
 
 <!-- AJUSTES -->
 <main class="screen" id="screen-ajustes" aria-label="Ajustes">
-  <div class="topbar"><h1>Ajustes</h1></div>
+  <div class="topbar topbar-back">
+    <button class="back-btn" onclick="showScreen('screen-home')" aria-label="Volver al inicio"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Ajustes</h1>
+  </div>
+
+  <section class="settings-group" aria-labelledby="aj-apariencia">
+    <h2 id="aj-apariencia">Apariencia</h2>
+    <div class="settings-card">
+      <div class="seg-control tema-picker" role="radiogroup" aria-label="Tema" id="tema-picker">
+        <button class="seg" role="radio" data-tema="sistema" onclick="setTema('sistema')">Automático</button>
+        <button class="seg" role="radio" data-tema="claro" onclick="setTema('claro')">Claro</button>
+        <button class="seg" role="radio" data-tema="oscuro" onclick="setTema('oscuro')">Oscuro</button>
+      </div>
+      <p class="helper">Automático sigue al celular.</p>
+    </div>
+  </section>
 
   <section class="settings-group" aria-labelledby="aj-cuenta">
-    <h2 id="aj-cuenta">Cuenta online</h2>
+    <h2 id="aj-cuenta">Cuenta y Cortly</h2>
     <div class="settings-card"><div id="cloud-box"></div></div>
   </section>
 
   <section class="settings-group" aria-labelledby="aj-dias">
-    <h2 id="aj-dias">Días de trabajo</h2>
+    <h2 id="aj-dias">Trabajo</h2>
     <div class="settings-card">
-      <label id="lbl-dias-ingreso">Días que trabajás</label>
+      <label id="lbl-dias-ingreso" style="margin-top:0">Días que trabajás</label>
       <div class="day-picker" id="dias-ingreso-picker" role="group" aria-labelledby="lbl-dias-ingreso"></div>
       <p class="helper">Solo esos días te pido guardar.</p>
-      <label for="dsi-fecha">Días que no abrís (feriados, vacaciones)</label>
-      <div class="row">
-        <input id="dsi-fecha" type="date">
-        <button class="ghost" style="flex:0 0 auto" onclick="agregarDiaSinIngreso()">Agregar</button>
+      <div class="ajuste-fila">
+        <span>Hoy</span>
+        <button class="ghost chip-btn" id="hoy-no-trabajo-btn" onclick="toggleHoyNoTrabajo()">Hoy no trabajo</button>
       </div>
-      <button class="ghost" id="hoy-no-trabajo-btn" style="width:100%; margin-top:8px" onclick="toggleHoyNoTrabajo()">Hoy no trabajo</button>
-      <div id="dias-sin-ingreso-list" style="margin-top:6px"></div>
-      <p class="helper">Lo que falta se reparte entre los días que quedan.</p>
+      <details class="mas">
+        <summary>Feriados y vacaciones</summary>
+        <div class="row">
+          <input id="dsi-fecha" type="date" aria-label="Día que no abrís">
+          <button class="ghost" style="flex:0 0 auto" onclick="agregarDiaSinIngreso()">Agregar</button>
+        </div>
+        <div id="dias-sin-ingreso-list" style="margin-top:6px"></div>
+        <p class="helper">Lo que falta se reparte entre los días que quedan.</p>
+      </details>
     </div>
   </section>
 
   <section class="settings-group" aria-labelledby="aj-avisos">
-    <h2 id="aj-avisos">Avisos de vencimientos</h2>
-    <div class="settings-card stack">
-      <p class="helper" id="avisos-estado" style="margin-top:0">Al abrir la app te aviso en el celular si algo vence hoy o mañana, o ya está vencido.</p>
-      <button class="ghost" id="avisos-btn" onclick="activarAvisos()">Activar avisos en el celular</button>
+    <h2 id="aj-avisos">Avisos</h2>
+    <div class="settings-card">
+      <div class="ajuste-fila">
+        <span id="avisos-estado">Te aviso si algo vence hoy, mañana o ya venció.</span>
+        <button class="ghost chip-btn" id="avisos-btn" onclick="activarAvisos()">Activar</button>
+      </div>
     </div>
   </section>
 
   <section class="settings-group" aria-labelledby="aj-copia">
-    <h2 id="aj-copia">Copia de seguridad</h2>
-    <div class="settings-card stack">
-      <button class="ghost" onclick="exportarDatos()"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>Exportar datos (JSON)</button>
-      <button class="ghost" onclick="document.getElementById('importar-input').click()"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg>Importar datos</button>
+    <h2 id="aj-copia">Tus datos</h2>
+    <div class="settings-card lista-ajustes">
+      <button onclick="exportarDatos()"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg><span>Exportar datos<small>Copia en un archivo (JSON)</small></span></button>
+      <button onclick="document.getElementById('importar-input').click()"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg><span>Importar datos<small>Reemplaza todo lo que hay ahora</small></span></button>
       <input type="file" id="importar-input" accept="application/json,.json" style="display:none" onchange="importarDatos(this)">
-      <p class="helper">Exportá una copia para no perder nada o para pasar tus datos a otro dispositivo. Importar reemplaza todo lo que hay ahora.</p>
+      <button class="peligro" onclick="resetAll()"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Borrar todos los datos<small>No se puede deshacer</small></span></button>
     </div>
   </section>
-
-  <button class="ghost danger-link" style="width:100%" onclick="resetAll()">Borrar todos los datos</button>
 </main>
 
 <div class="chrome-fixed">
-  <button class="fab" onclick="openAddMenu()" aria-label="Añadir"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></button>
   <nav class="tabbar" aria-label="Secciones">
     <button class="tab active" data-screen="screen-home" onclick="showScreen('screen-home')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg></span>Inicio</button>
     <button class="tab" data-screen="screen-plan" onclick="showScreen('screen-plan')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-envelope"/></svg></span>Plan</button>
+    <button class="fab tab-plus" onclick="openAddMenu()" aria-label="Añadir"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></button>
     <button class="tab" data-screen="screen-historial" onclick="showScreen('screen-historial')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg></span>Historial</button>
     <button class="tab" data-screen="screen-cuentas" onclick="showScreen('screen-cuentas')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wallet"/></svg></span>Cuentas</button>
-    <button class="tab" data-screen="screen-ajustes" onclick="showScreen('screen-ajustes')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg></span>Ajustes</button>
   </nav>
 </div>
 
@@ -425,8 +447,9 @@
       <label for="em-fuente">Sale de</label>
       <select id="em-fuente"></select>
     </div>
-    <p class="helper">El original queda anulado en el historial y se carga este en su lugar, con los saldos corregidos.</p>
+    <p class="helper">Se guarda como corrección: el original queda anulado y los saldos se ajustan.</p>
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarEditarMov()">Guardar corrección</button>
+    <button class="btn-link-peligro" onclick="anularDesdeEditar()">Anular movimiento</button>
   </div>
 </div>
 

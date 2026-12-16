@@ -45,7 +45,7 @@ const SEED = require('./seed');
   await step('anular el pago del sobre mensual (¿queda duplicado?)', async () => {
     await h.tab('Historial');
     const id = await h.ev(() => state.movimientos.find(m => m.tipo === 'pago_sobre').id);
-    await h.click(`button[onclick="eliminarMovimiento('${id}')"]`); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
+    await h.anular(id); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
     const s = await S(); h.note('   ' + s.sobres.filter(x => x.nombre === 'Cuchillas').map(x => `${x.estado} ${x.guardado}/${x.monto} ${x.fechaObjetivo}`).join(' | '));
     await h.tab('Inicio');
   });
@@ -53,15 +53,15 @@ const SEED = require('./seed');
   await step('anular aporte', async () => {
     await h.tab('Historial');
     const id = await h.ev(() => state.movimientos.find(m => m.tipo === 'aporte').id);
-    await h.click(`button[onclick="eliminarMovimiento('${id}')"]`); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
+    await h.anular(id); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
   });
   await step('anular transferencia', async () => {
     const id = await h.ev(() => state.movimientos.find(m => m.tipo === 'transferencia').id);
-    await h.click(`button[onclick="eliminarMovimiento('${id}')"]`); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
+    await h.anular(id); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
   });
   await step('anular ajuste', async () => {
     const id = await h.ev(() => state.movimientos.find(m => m.tipo === 'ajuste').id);
-    await h.click(`button[onclick="eliminarMovimiento('${id}')"]`); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
+    await h.anular(id); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
   });
   await step('ver anulados', async () => { await h.click('#hf-anulados-btn'); await h.snap('anulados', true); });
   await step('rango de fechas personalizado', async () => {
@@ -73,12 +73,12 @@ const SEED = require('./seed');
   await step('editar ingreso cambiando de cuenta', async () => {
     const s0 = await S();
     const id = await h.ev(() => state.movimientos.find(m => m.tipo === 'ingreso').id);
-    await h.click(`button[onclick="abrirEditarMov('${id}')"]`); await h.select('#em-cuenta', 'Mercado Pago'); await h.click('#sheet-editar-mov button.primary');
+    await h.click(`[onclick="abrirEditarMov('${id}')"]`); await h.select('#em-cuenta', 'Mercado Pago'); await h.click('#sheet-editar-mov button.primary');
     const s = await S(); h.note(`   Efectivo ${cu(s0, 'Efectivo').saldo}->${cu(s, 'Efectivo').saldo}  MP ${cu(s0, 'Mercado Pago').saldo}->${cu(s, 'Mercado Pago').saldo}`);
   });
   await step('editar gasto y ponerlo en cuenta de reserva (¿permitido?)', async () => {
     const id = await h.ev(() => state.movimientos.find(m => m.tipo === 'gasto').id);
-    await h.click(`button[onclick="abrirEditarMov('${id}')"]`);
+    await h.click(`[onclick="abrirEditarMov('${id}')"]`);
     const opts = await h.ev(() => [...document.querySelectorAll('#em-cuenta option')].map(o => o.textContent));
     h.note('   cuentas ofrecidas: ' + opts.join(', ')); await h.closeSheets();
   });
@@ -137,7 +137,7 @@ const SEED = require('./seed');
   await step('anular ese pago con déficit', async () => {
     await h.tab('Historial');
     const id = await h.ev(() => state.movimientos.find(m => m.tipo === 'pago_sobre').id);
-    await h.click(`button[onclick="eliminarMovimiento('${id}')"]`); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
+    await h.anular(id); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
     const s = await S(); h.note(`   ${s.sobres.filter(x => x.nombre === 'Alquiler').map(x => x.estado + ' ' + x.guardado).join(' | ')}`);
     await h.tab('Inicio');
   });
@@ -149,7 +149,7 @@ const SEED = require('./seed');
     let s = await S(); h.note('   tras pagar: ' + JSON.stringify(s.deudas.map(d => [d.cuotasPagadas, d.proximoVencimiento])));
     await h.tab('Historial');
     const id = await h.ev(() => state.movimientos.find(m => m.tipo === 'pago_sobre').id);
-    await h.click(`button[onclick="eliminarMovimiento('${id}')"]`); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
+    await h.anular(id); await h.fill('#an-motivo', 'prueba'); await h.click('#sheet-anular button.primary');
     s = await S(); h.note('   tras anular: ' + JSON.stringify(s.deudas.map(d => [d.cuotasPagadas, d.proximoVencimiento])) + ' sobres cuota: ' + s.sobres.filter(x => x.deudaId).map(x => x.estado + ' ' + x.guardado + ' ' + x.fechaObjetivo).join(' | '));
     await h.tab('Inicio');
   });

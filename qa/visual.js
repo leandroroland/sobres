@@ -33,7 +33,7 @@ const SEED = require('./seed');
       await p.screenshot({ path: `${out}/${modo}-${sheet}.png` });
       await p.evaluate(() => document.querySelectorAll('.sheet-overlay.open').forEach(el => closeSheet(el.id))); await p.waitForTimeout(300);
     }
-    for (const t of ['Plan', 'Cuentas', 'Historial', 'Ajustes']) { await p.click(`.tab:has-text("${t}")`); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/${modo}-${t}.png`, fullPage: true }); }
+    for (const t of ['Plan', 'Cuentas', 'Historial', 'Ajustes']) { if (t === 'Ajustes') await p.evaluate(() => showScreen('screen-ajustes')); else await p.click(`.tab:has-text("${t}")`); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/${modo}-${t}.png`, fullPage: true }); }
     console.log('errores', errs);
     await ctx.close();
   }

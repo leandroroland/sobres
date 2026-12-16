@@ -64,7 +64,7 @@ const SEED = require('./seed');
       state.cuentas.find(x => x.id === 'c_ef').saldo -= 12000; save(); renderAll(); });
     const libre0 = await h.ev(() => disponibleLibre());
     await h.tab('Historial');
-    await h.click(`button[onclick="abrirEditarMov('g_ins')"]`);
+    await h.click(`[onclick="abrirEditarMov('g_ins')"]`);
     await h.select('#em-fuente', 's_ins'); await h.click('#sheet-editar-mov button.primary');
     const s = await S(), ins = s.sobres.find(x => x.id === 's_ins');
     const g = s.movimientos.find(m => m.reemplazaA === 'g_ins');
@@ -75,7 +75,7 @@ const SEED = require('./seed');
   });
   await step('corregir ese gasto enlazado: monto 15.000 y sigue del sobre', async () => {
     const id = await h.ev(() => state.movimientos.find(m => m.reemplazaA === 'g_ins').id);
-    await h.click(`button[onclick="abrirEditarMov('${id}')"]`);
+    await h.click(`[onclick="abrirEditarMov('${id}')"]`);
     check(await page.inputValue('#em-fuente') === 's_ins', 'no muestra el sobre actual');
     await h.fill('#em-monto', 15000); await h.click('#sheet-editar-mov button.primary');
     const ins = (await S()).sobres.find(x => x.id === 's_ins');
@@ -84,7 +84,7 @@ const SEED = require('./seed');
   await step('pasar el gasto Comida a cuotas: se anula al guardar la deuda', async () => {
     const id = await h.ev(() => state.movimientos.find(m => m.tipo === 'gasto' && m.catId === 'k_comida').id);
     const ef0 = (await S()).cuentas.find(c => c.id === 'c_ef').saldo;
-    await h.click(`button[onclick="abrirEditarMov('${id}')"]`);
+    await h.click(`[onclick="abrirEditarMov('${id}')"]`);
     await h.select('#em-fuente', '__cuotas'); await h.click('#sheet-editar-mov button.primary');
     check((await h.openSheets()).includes('sheet-deuda'), 'no abrió la deuda');
     check(await page.inputValue('#dd-cat') === 'k_comida', 'categoría');

@@ -85,7 +85,7 @@ function renderUltimos(){
   box.innerHTML = `<h2 class="section-title">Últimos <button class="link-btn" onclick="showScreen('screen-historial')">Ver todo</button></h2>
   <div class="card ultimos-card">
     <div class="hoy-resumen"><span>Hoy</span><span>${[entro ? `entró <b style="color:var(--green)">${fmt(entro)}</b>` : '', salio ? `salió <b style="color:var(--red)">${fmt(salio)}</b>` : ''].filter(Boolean).join(' · ') || 'nada anotado todavía'}</span></div>
-    ${ult.map(m => movRowHTML(m).replace('<div class="list-row mov-row">', `<div class="list-row mov-row tocable" role="button" tabindex="0" onclick="${editable(m) ? `abrirEditarMov('${m.id}')` : `eliminarMovimiento('${m.id}')`}">`)).join('')}
+    ${ult.map((m, i) => (m.fecha !== hoy && m.fecha !== (ult[i-1] || {fecha: hoy}).fecha ? `<div class="dia-sep">${diaLabel(m.fecha)}</div>` : '') + (editable(m) ? movRowHTML(m) : movRowHTML(m).replace('<div class="list-row mov-row">', `<div class="list-row mov-row tocable" role="button" tabindex="0" onclick="eliminarMovimiento('${m.id}')">`))).join('')}
   </div>`;
 }
 
@@ -233,3 +233,31 @@ abrirAportar = function(sobreId){
   if (!box){ box = document.createElement('div'); box.id = 'aportar-rapidos'; box.className = 'rapidos'; input.after(box); }
   box.innerHTML = opciones.map(([t, v]) => `<button type="button" class="chip" onclick="document.getElementById('aportar-monto').value=${v}">${t} · ${fmt(v)}</button>`).join('');
 };
+
+/* ---------- Tema: Automático / Claro / Oscuro (se guarda en este celular) ---------- */
+function setTema(t){
+  try { localStorage.setItem('sobres_tema', t); } catch (e) {}
+  aplicarTema();
+}
+function aplicarTema(){
+  let t = 'sistema';
+  try { t = localStorage.getItem('sobres_tema') || 'sistema'; } catch (e) {}
+  const root = document.documentElement;
+  if (t === 'claro' || t === 'oscuro') root.dataset.tema = t; else delete root.dataset.tema;
+  document.querySelectorAll('#tema-picker .seg').forEach(b => {
+    const on = b.dataset.tema === t;
+    b.classList.toggle('active', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  const oscuro = t === 'oscuro' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = oscuro ? '#151310' : '#f6f5f4'; m.removeAttribute('media'); });
+}
+aplicarTema();
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', aplicarTema);
+
+/* Filas tocables: Enter / espacio las abren como un botón */
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if ((e.key === 'Enter' || e.key === ' ') && el.classList && el.classList.contains('tocable') && el.getAttribute('role') === 'button'){
+    e.preventDefault(); el.click();
+  }
+});

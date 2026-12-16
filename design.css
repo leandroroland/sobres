@@ -235,10 +235,10 @@ button[aria-label="Opciones del sobre"]{
 .hero-sub{ font-size:var(--fs-sm); color:var(--text-2); margin:0; min-height:1.3em; }
 .hero-sub b{ font-weight:var(--fw-semi); color:var(--text); }
 .hero-sub.ok{ color:var(--green); }
-.hero-meter{ height:4px; border-radius:var(--r-pill); background:var(--surface-3); overflow:hidden; margin:var(--s2) 0 0; max-width:220px; }
+.hero-meter{ height:3px; border-radius:var(--r-pill); background:var(--surface-3); overflow:hidden; margin:6px 0 0; width:100%; }
 .hero-meter span{ display:block; height:100%; width:0; background:var(--accent); border-radius:inherit; transition:width var(--dur-4) var(--ease-out); }
 .hero-meter[hidden]{ display:none; }
-.hero-stats{ display:flex; gap:var(--s6); margin:var(--s4) 0 0; }
+.hero-stats{ display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--s3); margin:var(--s4) 0 0; width:100%; }
 .hero-stats div{ min-width:0; }
 .hero-stats dt{ font-size:var(--fs-2xs); color:var(--text-3); }
 .hero-stats dd{ margin:1px 0 0; font-size:var(--fs-md); font-weight:var(--fw-semi); color:var(--text); white-space:nowrap; }
@@ -817,3 +817,51 @@ button[aria-label="Calendario del sobre"]{ display:none !important; }
 .add-fila{ display:grid; grid-template-columns:1fr 1fr; gap:var(--s2); }
 .add-menu button{ min-height:52px; border-color:transparent; }
 .add-fila button{ min-height:48px; }
+
+/* ---------- 31. Tema elegido y Ajustes ---------- */
+:root[data-tema="claro"]{ color-scheme:light; }
+:root[data-tema="oscuro"]{ color-scheme:dark; }
+.topbar-back{ justify-content:flex-start; align-items:center; gap:var(--s2); }
+.back-btn{ width:40px; height:40px; min-height:0; padding:0; border-radius:50%; border:none; background:var(--surface); color:var(--text); margin-left:-4px; }
+.tema-picker{ margin:0; }
+.tema-picker::before{ width:calc(33.333% - 2.67px); }
+.tema-picker:has(.seg[data-tema="claro"].active)::before{ transform:translateX(100%); }
+.tema-picker:has(.seg[data-tema="oscuro"].active)::before{ transform:translateX(200%); }
+.tema-picker .seg.active{ color:var(--text); }
+.ajuste-fila{ display:flex; align-items:center; justify-content:space-between; gap:var(--s3); min-height:var(--touch); font-size:var(--fs-sm); color:var(--text-2); }
+.chip-btn{ flex-shrink:0; min-height:36px; padding:6px 14px; border-radius:var(--r-pill); font-size:var(--fs-xs); }
+.lista-ajustes{ padding:var(--s1) var(--s4); }
+.lista-ajustes > button{ display:flex; align-items:center; justify-content:flex-start; gap:var(--s3); width:100%; min-height:56px; padding:var(--s2) 0; background:none; border:none; border-radius:0; text-align:left; color:var(--text); font-weight:var(--fw-medium); }
+.lista-ajustes > button + button, .lista-ajustes > input + button{ border-top:1px solid var(--border); }
+.lista-ajustes > button small{ display:block; font-size:var(--fs-xs); font-weight:var(--fw-regular); color:var(--text-3); }
+.lista-ajustes > button .ic-svg{ color:var(--text-3); }
+.lista-ajustes > button.peligro, .lista-ajustes > button.peligro .ic-svg{ color:var(--red); }
+.settings-group{ margin-bottom:var(--s6); }
+.settings-group > h2{ font-size:var(--fs-2xs) !important; font-weight:var(--fw-semi); color:var(--text-3); text-transform:uppercase; letter-spacing:.06em; margin:0 0 var(--s2) var(--s1); }
+.ajuste-fila small{ font-size:var(--fs-xs); color:var(--text-3); }
+
+/* ---------- 32. Navegación: + en el centro de la barra, Ajustes en el engranaje ---------- */
+.fab.tab-plus{
+  position:relative; right:auto; bottom:auto; flex:0 0 auto; align-self:center;
+  width:52px; height:52px; margin:0 var(--s2); border-radius:18px;
+  box-shadow:0 2px 10px color-mix(in oklch, var(--accent) 40%, transparent);
+}
+.fab.tab-plus .ic-svg{ width:26px; height:26px; stroke-width:2.2; }
+.home-acciones{ display:flex; align-items:center; gap:var(--s2); }
+.icon-redondo{ width:36px; height:36px; min-height:0; padding:0; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--text-2); display:flex; align-items:center; justify-content:center; }
+.icon-redondo .ic-svg{ width:19px; height:19px; }
+/* sin botón flotante: el contenido ya no queda tapado */
+body{ padding-bottom:calc(var(--tabbar-h) + 32px + env(safe-area-inset-bottom)) !important; }
+.toast{ bottom:calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom)) !important; }
+
+/* ---------- 33. Vueltas 4-7 ---------- */
+/* La "solapa" en V cruzaba las esquinas redondeadas y se leía como una línea suelta: fuera. */
+.sobre-flap::before{ display:none; }
+.sobre-card{ padding-top:var(--s4); }
+/* Últimos: el día va como separador cuando no es hoy */
+.ultimos-card .dia-sep{ font-size:var(--fs-xs); color:var(--text-3); padding:var(--s3) 0 var(--s1); }
+/* Historial: la fila entera abre la corrección */
+.list-row.tocable{ cursor:pointer; }
+.list-row.tocable:active{ background:var(--surface-2); }
+.list-row.tocable:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.btn-link-peligro{ display:block; width:100%; margin-top:var(--s2); background:none; border:none; color:var(--red); font-size:var(--fs-sm); font-weight:var(--fw-medium); min-height:44px; }

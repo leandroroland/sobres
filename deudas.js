@@ -162,7 +162,7 @@ function renderDeudas(){
     const meta = minimoHoyTotal();
     sub.classList.toggle('ok', haySobres && pend <= 0 && isIncomeDayToday());
     sub.innerHTML = !haySobres ? 'Sin sobres todavía'
-      : pend > 0 ? `<b>${fmt(pend)}</b> para guardar hoy, ya descontado`
+      : pend > 0 ? 'Ya descontado lo que te toca guardar hoy'
       : isIncomeDayToday() ? '✓ Hoy ya guardaste lo tuyo' : 'Hoy no trabajás';
     // Barra fina: cuánto del "guardar hoy" ya está hecho.
     const meter = document.getElementById('home-hoy-meter');
@@ -171,6 +171,8 @@ function renderDeudas(){
       meter.firstElementChild.style.width = meta > 0 ? Math.round(Math.max(0, Math.min(1, 1 - pend / meta)) * 100) + '%' : '0';
     }
     hoy.classList.toggle('negativo', podesGastarHoy() < 0);
+    const minEl = document.getElementById('home-min');
+    if (minEl) minEl.textContent = !isIncomeDayToday() || meta <= 0 ? '—' : pend > 0 ? fmt(pend) : '✓ listo';
   }
 }
 const renderAllOriginal = renderAll;

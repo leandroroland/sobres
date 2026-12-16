@@ -78,8 +78,13 @@ function editable(m){ return (m.tipo === 'gasto' || m.tipo === 'ingreso') && m.o
 const movRowHTMLBase = movRowHTML;
 movRowHTML = function(m){
   // Misma fila de siempre, con botón de editar (gastos e ingresos) y ✕ que anula.
+  // Gastos e ingresos: tocás la fila y se abre para corregir o anular (sin iconos sueltos).
+  // El resto (aportes, transferencias, ajustes, Cortly): ✕ que anula.
+  if (editable(m)) return movRowHTMLBase(m)
+    .replace('<div class="list-row mov-row">', `<div class="list-row mov-row tocable" role="button" tabindex="0" aria-label="Editar movimiento" onclick="abrirEditarMov('${m.id}')">`)
+    .replace(/<button class="del-btn"[^>]*>✕<\/button>/, '');
   return movRowHTMLBase(m).replace(/<button class="del-btn"[^>]*>✕<\/button>/,
-    `${editable(m) ? `<button class="del-btn" onclick="abrirEditarMov('${m.id}')" aria-label="Editar">✎</button>` : ''}<button class="del-btn" onclick="eliminarMovimiento('${m.id}')" aria-label="Anular">✕</button>`);
+    `<button class="del-btn" onclick="eliminarMovimiento('${m.id}')" aria-label="Anular">✕</button>`);
 };
 function filaAnuladaHTML(m){
   return `<div class="list-row" style="opacity:.55">
@@ -358,3 +363,11 @@ const renderHomeHist = renderHome;
 renderHome = function(){ renderHomeHist(); renderMetricas(); };
 
 renderAll();
+
+function anularDesdeEditar(){
+  // Pasa de una hoja a la otra sin cerrar el historial del navegador (si no, el "atrás" cerraría la nueva).
+  const id = editMovId;
+  document.getElementById('sheet-editar-mov').classList.remove('open');
+  if (openSheetsCount > 0) openSheetsCount--;
+  if (id) eliminarMovimiento(id);
+}

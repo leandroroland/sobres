@@ -431,7 +431,7 @@ async function renderCloud(){
   if (!cloudUser){
     box.innerHTML = `
       <p class="helper">Respaldo en la nube y cobros de Cortly automáticos.</p>
-      <label for="cl-email">Mail</label><input id="cl-email" type="email" autocomplete="email">
+      <label for="cl-email" style="margin-top:10px">Mail</label><input id="cl-email" type="email" autocomplete="email">
       <label for="cl-pass">Contraseña</label><input id="cl-pass" type="password" autocomplete="current-password">
       <div style="display:flex; gap:8px; margin-top:14px">
         <button class="primary" style="flex:1" onclick="cloudEntrar(false)">Entrar</button>
@@ -452,14 +452,14 @@ async function renderCloud(){
   const selCat = cfg ? catApp[cfg.categoria_id] : null;
   const ultima = cfg?.ultima_corrida_at ? new Date(cfg.ultima_corrida_at).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : 'todavía no';
   box.innerHTML = `
-    <p class="helper" style="margin-top:0">Conectado como <b>${escHtml(cloudUser.email)}</b></p>
-    <p class="helper">${est}</p>
+    <div class="ajuste-fila" style="margin-top:-6px"><span><b style="color:var(--text)">${escHtml(cloudUser.email)}</b><br><small>${est}</small></span></div>
     <div style="display:flex; gap:8px">
       <button class="ghost" style="flex:1" onclick="cloudSync()">Sincronizar</button>
       <button class="ghost" style="flex:1" onclick="cloudSalir()">Cerrar sesión</button>
     </div>
-    <label style="margin-top:22px; font-size:13px; font-weight:600; color:var(--text)">Ingresos de Cortly (LRB Studio)</label>
-    <p class="helper">Cada cobro que anotás en Cortly entra solo como ingreso, cada 15 minutos. Los fiados entran recién cuando te los pagan. Los cobros anteriores a la activación se guardan en la nube solo como historial (no tocan tus saldos).</p>
+    <details class="mas" ${cfg ? '' : 'open'}>
+    <summary>Cobros de Cortly${cfg ? (cfg.activo ? ' · activos' : ' · pausados') : ''}</summary>
+    <p class="helper" style="margin-top:0">Cada cobro entra solo como ingreso (cada 15 min). Los fiados, cuando te los pagan. Lo anterior queda como historial.</p>
     <label>Cobros en efectivo van a</label><select id="co-efectivo">${opt(state.cuentas, selEf)}</select>
     <label>Transferencias, débito y QR van a</label><select id="co-digital">${opt(state.cuentas, selDg)}</select>
     <label>Categoría de ingreso (opcional)</label><select id="co-cat"><option value="">Sin categoría</option>${opt(state.categoriasIngreso, selCat)}</select>
@@ -467,7 +467,8 @@ async function renderCloud(){
     <button class="primary" style="width:100%; margin-top:10px" onclick="cortlyGuardar()">${cfg ? 'Guardar' : 'Activar'}</button>
     ${cfg ? `<button class="ghost" style="width:100%; margin-top:8px" onclick="cortlySincronizarAhora()">Traer cobros ahora</button>
     <button class="ghost" style="width:100%; margin-top:8px" onclick="abrirCortlyHist()">Ver ingresos por mes y por día</button>
-    <p class="helper">Última revisión: ${ultima}${cfg.ultimo_error ? ' · ⚠ ' + escHtml(cfg.ultimo_error) : ''}</p>` : ''}`;
+    <p class="helper">Última revisión: ${ultima}${cfg.ultimo_error ? ' · ⚠ ' + escHtml(cfg.ultimo_error) : ''}</p>` : ''}
+    </details>`;
 }
 
 cloudInit();

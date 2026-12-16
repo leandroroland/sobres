@@ -45,7 +45,11 @@ Hojas con `role="dialog"`, foco al abrir y vuelta al cerrar, fondo `inert`. Pest
 - Después de anotar: aviso con **Deshacer** (5 s; anula con motivo “Deshecho al anotar”) y la fila nueva resaltada en Últimos.
 - **Este mes** vive en Historial, que abre en el mes con Entró / Salió / Neto.
 - **Plan** = lo que se planifica: Tu camino (fases 1–4), En sobres / Falta juntar / Deudas, sobres por tipo, deudas, cómo viene el mes.
-- **Historial**: el período siempre a la vista; Filtros y Exportar plegados; totales Entró / Salió / Neto; cada fila con el ícono de su categoría o sobre.
+- **Barra de abajo**: Inicio · Plan · **+** (centro, abre Añadir) · Historial · Cuentas. Ajustes no es pestaña: se abre con el engranaje arriba a la derecha del inicio (y el estado de la nube al lado) y vuelve con ←.
+- **Ajustes** en grupos con título chico: Apariencia (Automático / Claro / Oscuro, guardado en `sobres_tema`, `data-tema` en `<html>`), Cuenta y Cortly, Trabajo (días, “hoy no trabajo”, feriados plegados), Avisos, Tus datos (exportar, importar, borrar en rojo al final).
+- **Tarjeta de arriba**: ocupa el 100%; Libre / En sobres / Guardar hoy en 3 columnas iguales, con la barrita de avance debajo de Guardar hoy.
+- **Historial**: el período siempre a la vista; Filtros y Exportar plegados; totales Entró / Salió / Neto; cada fila con el ícono de su categoría o sobre. Gastos e ingresos: se toca la fila para corregir y desde ahí se anula (sin ✎ ni ✕ sueltos); el resto (aportes, transferencias, Cortly) tiene ✕.
+- Las tarjetas de sobre no llevan la solapa en V (se leía como línea suelta).
 - **Cuentas**: total arriba (para usar vs. en sobres), agrupadas en Para el día y Reservas.
 - Lo que explica un cálculo va en un plegable `details.mas` (“Cómo lo calculo”), no en la tarjeta.
 - Montos en pesos enteros (`fmt` redondea solo al mostrar).
