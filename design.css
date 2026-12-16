@@ -865,3 +865,59 @@ body{ padding-bottom:calc(var(--tabbar-h) + 32px + env(safe-area-inset-bottom)) 
 .list-row.tocable:active{ background:var(--surface-2); }
 .list-row.tocable:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 .btn-link-peligro{ display:block; width:100%; margin-top:var(--s2); background:none; border:none; color:var(--red); font-size:var(--fs-sm); font-weight:var(--fw-medium); min-height:44px; }
+
+/* ---------- 34. Ronda 4 ---------- */
+/* Avisos: la fila lleva al sobre o la deuda en Plan */
+.aviso-row{ padding:var(--s2) 0; }
+.ir-chev{ display:inline-block; width:18px; height:18px; background:var(--text-3);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat; }
+/* Al llegar desde un aviso, la tarjeta destella una vez */
+@keyframes resaltar{ 0%,40%{ box-shadow:0 0 0 2px var(--accent); } 100%{ box-shadow:0 0 0 2px transparent; } }
+.resaltar{ animation:resaltar 1.6s var(--ease-out, ease-out); }
+/* Barra inferior flotante (2026): pastilla separada del borde, + integrado, indicador que se desliza */
+:root{ --tabbar-gap: 10px; }
+.tabbar{
+  left:var(--s3); right:var(--s3); bottom:calc(var(--tabbar-gap) + env(safe-area-inset-bottom));
+  align-items:center; padding:6px; border-radius:28px;
+  border:1px solid color-mix(in oklch, var(--border) 80%, transparent);
+  background:color-mix(in oklch, var(--surface) 82%, transparent);
+  box-shadow:0 1px 2px oklch(0 0 0 / .06), 0 10px 30px oklch(0 0 0 / .12);
+}
+.tab{ position:relative; z-index:1; min-height:52px; gap:2px; border-radius:22px; transition:color var(--dur-2) var(--ease-out); }
+.tab .ic{ width:auto; height:26px; background:none !important; }
+.tab.active{ color:var(--accent); font-weight:var(--fw-semi); }
+.tab:active .ic{ transform:scale(.9); transition:transform 80ms; }
+.tab-ind{
+  position:absolute; z-index:0; left:0; top:6px; bottom:6px; width:0; opacity:0;
+  border-radius:22px; background:var(--accent-bg); pointer-events:none;
+  transition:transform 380ms var(--ease-spring), width 380ms var(--ease-spring), opacity var(--dur-2);
+}
+@media (prefers-reduced-motion: reduce){ .tab-ind{ transition:none; } }
+/* punto rojo: algo venció */
+.tab.alerta .ic::after{ content:""; position:absolute; top:6px; left:calc(50% + 8px); width:8px; height:8px; border-radius:50%; background:var(--red); box-shadow:0 0 0 2px var(--surface); }
+.fab.tab-plus{ width:50px; height:50px; margin:0 var(--s1); border-radius:50%; transition:transform 160ms var(--ease-out), box-shadow var(--dur-2); }
+.fab.tab-plus:active{ transform:scale(.92); }
+body{ padding-bottom:calc(var(--tabbar-h) + var(--tabbar-gap) + 40px + env(safe-area-inset-bottom)) !important; }
+.toast{ bottom:calc(var(--tabbar-h) + var(--tabbar-gap) + 20px + env(safe-area-inset-bottom)) !important; }
+/* La barra no se funde entre pantallas: se ve en vivo y la pastilla se desliza */
+::view-transition-old(chrome){ display:none; }
+::view-transition-new(chrome){ animation:none; }
+.tabbar{ background:color-mix(in oklch, var(--surface) 94%, transparent); -webkit-backdrop-filter:saturate(1.6) blur(20px); backdrop-filter:saturate(1.6) blur(20px); }
+:root[data-tema="oscuro"] .tabbar{ box-shadow:0 10px 30px oklch(0 0 0 / .5); }
+@media (prefers-color-scheme: dark){ :root:not([data-tema="claro"]) .tabbar{ box-shadow:0 10px 30px oklch(0 0 0 / .5); } }
+/* Barra mini al bajar: solo íconos, más baja */
+.tab .lbl{ display:block; overflow:hidden; max-height:16px; transition:max-height 260ms var(--ease-out), opacity 200ms; }
+.tabbar.mini .tab{ min-height:40px; }
+.tabbar.mini .tab .lbl{ max-height:0; opacity:0; }
+.tabbar.mini .fab.tab-plus{ width:42px; height:42px; }
+.tab, .fab.tab-plus{ transition:min-height 260ms var(--ease-out), width 260ms var(--ease-out), height 260ms var(--ease-out), color var(--dur-2); }
+@media (prefers-reduced-motion: reduce){ .tab .lbl, .tab, .fab.tab-plus{ transition:none; } }
+/* Formularios: dos campos cortos en una fila; íconos en una tira que se desliza */
+.fila-2{ display:grid; grid-template-columns:1fr 1fr; gap:var(--s3); }
+.fila-2 > div{ min-width:0; }
+.fila-2 input, .fila-2 select{ width:100%; }
+.icon-picker-fila{ display:flex; gap:6px; overflow-x:auto; scroll-snap-type:x proximity; padding:2px 2px 6px; margin:6px -2px 0; scrollbar-width:none; }
+.icon-picker-fila::-webkit-scrollbar{ display:none; }
+.icon-picker-fila button{ flex:0 0 44px; height:44px; scroll-snap-align:start; }
+.icon-picker-fila{ position:relative; }

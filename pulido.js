@@ -99,9 +99,9 @@ renderAll = function(){
 };
 const renderHomePulido = renderHome;
 renderHome = function(){ renderHomePulido(); renderHomePlanResumen(); renderUltimos(); };
-renderHomePlanResumen();
-renderPlanResumen();
-renderUltimos();
+// Un render completo al cargar: así el panel de arriba usa las reglas finales (reparto.js cambia
+// qué cuenta como "guardar hoy") y no queda con el número calculado por un módulo anterior.
+renderAll();
 
 /* ---------- Teclado: la fecha queda plegada ("ahora") salvo que la cambies ---------- */
 function kpFechaTxt(){
@@ -261,3 +261,23 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); el.click();
   }
 });
+
+/* ---------- Íconos: el elegido queda a la vista en la tira, y se anuncia como elegido ---------- */
+const buildIconPickerPulido = buildIconPicker;
+buildIconPicker = function(containerId, key){
+  const prev = document.getElementById(containerId);
+  const scroll = prev ? prev.scrollLeft : 0;
+  buildIconPickerPulido.apply(this, arguments);
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('sel') ? 'true' : 'false'));
+  if (!el.classList.contains('icon-picker-fila')) return;
+  el.scrollLeft = scroll;
+  const mostrarElegido = () => {
+    const sel = el.querySelector('.sel');
+    if (sel && el.clientWidth && (sel.offsetLeft < el.scrollLeft || sel.offsetLeft + sel.offsetWidth > el.scrollLeft + el.clientWidth))
+      el.scrollLeft = sel.offsetLeft - 8;
+  };
+  mostrarElegido();
+  requestAnimationFrame(() => requestAnimationFrame(mostrarElegido)); // si la hoja recién se abre
+};

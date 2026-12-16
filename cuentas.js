@@ -40,8 +40,8 @@ fillSheetExtras = function(id){
     const c = state.cuentas.find(x => x.id === opcCuentaId);
     const comprometido = state.sobres.filter(s => s.cuentaId === c.id && s.estado === 'activo')
       .reduce((a, s) => a + Math.max(0, s.guardado), 0);
-    document.getElementById('cd-tipo').textContent = FUNCIONES_CUENTA[cuentaFuncion(c)].label
-      + (cuentaEsReserva(c.id) ? ` · ${fmt(comprometido)} comprometido en sobres` : ' · plata de uso diario');
+    document.getElementById('cd-tipo').textContent = cuentaEsReserva(c.id)
+      ? (comprometido ? `Reserva · ${fmt(comprometido)} de sobres` : 'Reserva · sin sobres') : FUNCIONES_CUENTA[cuentaFuncion(c)].label;
     // A una reserva la plata entra aportando a un sobre, no como ingreso.
     const btnIng = document.getElementById('cd-ingreso-btn');
     if (btnIng) btnIng.style.display = cuentaEsReserva(c.id) ? 'none' : '';
