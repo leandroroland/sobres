@@ -452,12 +452,12 @@ function abrirAportar(sobreId){
   document.getElementById('aportar-titulo').textContent = 'Aportar a ' + sobre.nombre;
   const c = sobreCalc(sobre);
   if (c.vencido){
-    document.getElementById('aportar-info').textContent = `Faltan ${fmt(c.faltante)} para completar el sobre · vencido`;
+    document.getElementById('aportar-info').textContent = `Vencido · faltan ${fmt(c.faltante)}`;
   } else if (c.cubiertoHoy){
-    document.getElementById('aportar-info').textContent = `Ya cubriste el mínimo de hoy (${fmt(c.minimoHoy)}). Faltan ${fmt(c.faltante)} para completar el sobre.`;
+    document.getElementById('aportar-info').textContent = `✓ Hoy cubierto · faltan ${fmt(c.faltante)}`;
   } else {
     const yaHoy = aportadoHoy(sobre.id);
-    document.getElementById('aportar-info').textContent = `Mínimo de hoy: ${fmt(c.minimoHoy)}${yaHoy > 0 ? ` (ya pusiste ${fmt(yaHoy)})` : ''} · faltan ${fmt(c.faltante)} para completar el sobre`;
+    document.getElementById('aportar-info').textContent = `Hoy ${fmt(c.minimoHoy)}${yaHoy > 0 ? ` (ya pusiste ${fmt(yaHoy)})` : ''} · faltan ${fmt(c.faltante)}`;
   }
   // Sugiere lo que falta para cubrir el mínimo de hoy, no el mínimo entero.
   const sugerido = Math.max(0, Math.ceil(c.minimoHoy - aportadoHoy(sobre.id) - 0.005));

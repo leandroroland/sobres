@@ -801,3 +801,12 @@ button[aria-label="Calendario del sobre"]{ display:none !important; }
 .vf-monto{ text-align:right; font-weight:var(--fw-semi); white-space:nowrap; }
 .vf-monto small{ font-weight:var(--fw-medium); }
 .stat{ border-color:transparent; }
+
+/* ---------- 29. Minimal: una sola familia de superficies en toda la app ---------- */
+.card, .summary-card, .settings-card, .stat{ border-color:transparent !important; }
+.card.overdue{ border-color:var(--red-border) !important; }
+.rapidos{ display:flex; flex-wrap:wrap; gap:var(--s2); margin-top:var(--s2); }
+.rapidos .chip{ min-height:34px; font-size:var(--fs-xs); }
+.hist-pie{ margin-top:var(--s5); }
+#historial-list .del-btn{ opacity:.55; }
+#historial-list .del-btn:hover, #historial-list .del-btn:focus-visible{ opacity:1; }

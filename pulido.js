@@ -217,3 +217,19 @@ openSheet = function(){
   document.getElementById('toast')?.classList.remove('show');
   return openSheetPulido.apply(this, arguments);
 };
+
+/* ---------- Aportar: montos de un toque (lo de hoy / todo lo que falta) ---------- */
+const abrirAportarPulido = abrirAportar;
+abrirAportar = function(sobreId){
+  abrirAportarPulido.apply(this, arguments);
+  const s = state.sobres.find(x => x.id === sobreId);
+  const input = document.getElementById('aportar-monto');
+  if (!s || !input) return;
+  const c = sobreCalc(s);
+  const hoy = Math.max(0, Math.ceil(c.minimoHoy - aportadoHoy(s.id) - 0.005));
+  const falta = Math.ceil(c.faltante);
+  const opciones = [hoy > 0 && ['Lo de hoy', hoy], falta > 0 && falta !== hoy && ['Todo lo que falta', falta]].filter(Boolean);
+  let box = document.getElementById('aportar-rapidos');
+  if (!box){ box = document.createElement('div'); box.id = 'aportar-rapidos'; box.className = 'rapidos'; input.after(box); }
+  box.innerHTML = opciones.map(([t, v]) => `<button type="button" class="chip" onclick="document.getElementById('aportar-monto').value=${v}">${t} · ${fmt(v)}</button>`).join('');
+};

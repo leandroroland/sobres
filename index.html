@@ -108,6 +108,11 @@
       </div>
       <button class="ghost hist-limpiar" onclick="limpiarFiltrosHist()">Limpiar filtros</button>
     </details>
+  </div>
+  <div class="hist-totales" id="hist-resumen"></div>
+  <button class="ghost" id="hf-anulados-btn" style="width:100%; margin-bottom:10px; font-size:12.5px" onclick="toggleVerAnulados()"></button>
+  <div id="historial-list"></div>
+  <div class="hist-herr hist-pie">
     <details class="mas hist-mas" id="hist-mas-exportar">
       <summary>Exportar</summary>
       <div class="hist-acciones">
@@ -117,9 +122,6 @@
       </div>
     </details>
   </div>
-  <div class="hist-totales" id="hist-resumen"></div>
-  <button class="ghost" id="hf-anulados-btn" style="width:100%; margin-bottom:10px; font-size:12.5px" onclick="toggleVerAnulados()"></button>
-  <div id="historial-list"></div>
 </main>
 
 <!-- AJUSTES -->
@@ -134,17 +136,17 @@
   <section class="settings-group" aria-labelledby="aj-dias">
     <h2 id="aj-dias">Días de trabajo</h2>
     <div class="settings-card">
-      <label id="lbl-dias-ingreso">Días con ingresos (para calcular el mínimo diario)</label>
+      <label id="lbl-dias-ingreso">Días que trabajás</label>
       <div class="day-picker" id="dias-ingreso-picker" role="group" aria-labelledby="lbl-dias-ingreso"></div>
-      <p class="helper">Los días que no marques no te van a pedir un mínimo, aunque siempre podés aportar si querés.</p>
-      <label for="dsi-fecha">Días puntuales sin ingreso (feriados, vacaciones, días que no abrís)</label>
+      <p class="helper">Solo esos días te pido guardar.</p>
+      <label for="dsi-fecha">Días que no abrís (feriados, vacaciones)</label>
       <div class="row">
         <input id="dsi-fecha" type="date">
         <button class="ghost" style="flex:0 0 auto" onclick="agregarDiaSinIngreso()">Agregar</button>
       </div>
       <button class="ghost" id="hoy-no-trabajo-btn" style="width:100%; margin-top:8px" onclick="toggleHoyNoTrabajo()">Hoy no trabajo</button>
       <div id="dias-sin-ingreso-list" style="margin-top:6px"></div>
-      <p class="helper">Lo que falta guardar se reparte solo entre los días de trabajo que quedan.</p>
+      <p class="helper">Lo que falta se reparte entre los días que quedan.</p>
     </div>
   </section>
 
