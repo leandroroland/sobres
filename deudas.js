@@ -158,11 +158,19 @@ function renderDeudas(){
     const pend = pendienteGuardarHoy();
     hoy.textContent = fmt(podesGastarHoy());
     const haySobres = state.sobres.some(x => x.estado === 'activo');
-    document.getElementById('home-hoy-sub').textContent = !haySobres
-      ? 'Armá tus sobres con el + y te digo cuánto guardar cada día'
-      : pend > 0
-      ? `después de guardar ${fmt(pend)} hoy en tus sobres y cuotas`
-      : (isIncomeDayToday() ? 'ya cubriste lo que tenías que guardar hoy' : 'hoy no trabajás: no hace falta guardar');
+    const sub = document.getElementById('home-hoy-sub');
+    const meta = minimoHoyTotal();
+    sub.classList.toggle('ok', haySobres && pend <= 0 && isIncomeDayToday());
+    sub.innerHTML = !haySobres ? 'Sin sobres todavía'
+      : pend > 0 ? `<b>${fmt(pend)}</b> para guardar hoy, ya descontado`
+      : isIncomeDayToday() ? '✓ Hoy ya guardaste lo tuyo' : 'Hoy no trabajás';
+    // Barra fina: cuánto del "guardar hoy" ya está hecho.
+    const meter = document.getElementById('home-hoy-meter');
+    if (meter){
+      meter.hidden = !(haySobres && meta > 0 && isIncomeDayToday());
+      meter.firstElementChild.style.width = meta > 0 ? Math.round(Math.max(0, Math.min(1, 1 - pend / meta)) * 100) + '%' : '0';
+    }
+    hoy.classList.toggle('negativo', podesGastarHoy() < 0);
   }
 }
 const renderAllOriginal = renderAll;

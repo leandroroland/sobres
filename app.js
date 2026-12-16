@@ -912,7 +912,7 @@ function renderHome(){
           ${catEditMode ? `<span class="cat-del-badge" onclick="event.stopPropagation(); eliminarCategoriaConfirm('${catTab}','${cat.id}')">✕</span>` : ''}
           <div class="icon-box" style="background:var(--${color}-bg); color:var(--${color})">${cat.icon}</div>
           <div class="name">${cat.nombre}</div>
-          <div class="amt">${fmt(total)} este mes</div>
+          <div class="amt">${fmt(total)} <span>· ${MESES_CORTOS[new Date().getMonth()]}</span></div>
         </button>`;
       }).join('')
     : `<div class="empty" style="grid-column:1/-1;">Sin categorías de ${catTab === 'gasto' ? 'gasto' : 'ingreso'} todavía.</div>`;
@@ -990,30 +990,33 @@ function movIcono(m){
   return { txt, color };
 }
 function movRowHTML(m){
-  let nombre = '', signo = '', color = 'var(--text)';
+  // Nombre corto (qué) y debajo dónde y cuándo: se lee de un vistazo.
+  let nombre = '', donde = '', signo = '', color = 'var(--text)';
+  const sobreNom = () => m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado';
   if (m.tipo === 'aporte'){
-    nombre = 'Guardado en ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado') + (m.origenCuentaNombre ? ' · desde ' + m.origenCuentaNombre : '');
+    nombre = 'Guardado en ' + sobreNom(); donde = m.origenCuentaNombre ? 'desde ' + m.origenCuentaNombre : '';
     signo = ''; color = 'var(--text-2)';
   } else if (m.tipo === 'pago_sobre'){
-    nombre = 'Pago · ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado');
+    nombre = 'Pago de ' + sobreNom();
     signo = '-'; color = 'var(--red)';
   } else if (m.tipo === 'retiro_sobre'){
-    nombre = 'Sacado de ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado') + (m.destinoCuentaNombre ? ' · a ' + m.destinoCuentaNombre : '');
+    nombre = 'Sacado de ' + sobreNom(); donde = m.destinoCuentaNombre ? 'a ' + m.destinoCuentaNombre : '';
     signo = ''; color = 'var(--text-2)';
   } else if (m.tipo === 'ingreso'){
-    nombre = (m.origen === 'cortly' ? 'Cortly' : 'Ingreso') + (m.catNombre ? ' · ' + m.catNombre : '') + ' · ' + (m.cuentaNombre || 'cuenta');
+    nombre = m.catNombre || 'Ingreso'; donde = [m.origen === 'cortly' ? 'Cortly' : '', m.cuentaNombre].filter(Boolean).join(' · ');
     signo = '+'; color = 'var(--green)';
   } else if (m.tipo === 'ajuste'){
-    nombre = (m.inicial ? 'Saldo inicial · ' : 'Ajuste de saldo · ') + (m.cuentaNombre || 'cuenta');
+    nombre = m.inicial ? 'Saldo inicial' : 'Ajuste de saldo'; donde = m.cuentaNombre || '';
     signo = m.monto >= 0 ? '+' : '-'; color = 'var(--text-2)';
   } else if (m.tipo === 'transferencia'){
-    nombre = `Transferencia · ${m.origenNombre || ''} → ${m.destinoNombre || ''}`;
+    nombre = 'Transferencia'; donde = `${m.origenNombre || ''} → ${m.destinoNombre || ''}`;
     signo = ''; color = 'var(--text-2)';
   } else {
-    nombre = (m.catNombre || (state.categorias.find(c => c.id === m.catId)||{}).nombre || 'Gasto suelto') + (m.cuentaNombre ? ' · ' + m.cuentaNombre : '');
+    nombre = m.catNombre || (state.categorias.find(c => c.id === m.catId)||{}).nombre || 'Gasto suelto'; donde = m.cuentaNombre || '';
     signo = '-'; color = 'var(--red)';
   }
-  const horaTxt = [m.hora, m.descripcion ? escHtml(m.descripcion) : '', m.metodo ? escHtml(m.metodo) : ''].filter(Boolean).join(' · ');
+  nombre = escHtml(nombre);
+  const horaTxt = [escHtml(donde), m.hora, m.descripcion ? escHtml(m.descripcion) : '', m.metodo ? escHtml(m.metodo) : ''].filter(Boolean).join(' · ');
   const ic = movIcono(m);
   return `<div class="list-row mov-row">
     <div class="mov-main"><span class="icon-box mov-ic" aria-hidden="true" style="background:var(--${ic.color}-bg); color:var(--${ic.color})">${ic.txt}</span><div class="mov-txt"><div class="l-name">${nombre}</div><div class="l-sub">${horaTxt}</div></div></div>

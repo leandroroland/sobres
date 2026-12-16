@@ -217,35 +217,32 @@ button[aria-label="Opciones del sobre"]{
 }
 
 /* ---------- 6. Panel del día (inicio) ---------- */
-.hero{
-  position:relative; overflow:hidden;
-  background:var(--hero-bg); color:var(--hero-text);
-  border-radius:var(--r-xl);
-  padding:var(--s8) var(--s5) var(--s5);
-  margin:var(--s2) 0 var(--s3);
-}
-/* Firma: la solapa del sobre, dibujada con dos líneas */
-.hero::before, .sobre-flap::before{
+/* Minimalista: sin bloque de color; el número manda y lo demás susurra. */
+.hero{ position:relative; padding:var(--s2) 0 var(--s4); margin:0 0 var(--s2); border-bottom:1px solid var(--border); }
+.sobre-flap::before{
   content:""; position:absolute; left:0; right:0; top:0; height:22px; pointer-events:none;
   background:
-    linear-gradient(to bottom right, transparent calc(50% - 0.75px), var(--flap, var(--hero-line)) 50%, transparent calc(50% + 0.75px)) left top / 50.2% 100% no-repeat,
-    linear-gradient(to bottom left,  transparent calc(50% - 0.75px), var(--flap, var(--hero-line)) 50%, transparent calc(50% + 0.75px)) right top / 50.2% 100% no-repeat;
+    linear-gradient(to bottom right, transparent calc(50% - 0.75px), var(--flap, var(--border)) 50%, transparent calc(50% + 0.75px)) left top / 50.2% 100% no-repeat,
+    linear-gradient(to bottom left,  transparent calc(50% - 0.75px), var(--flap, var(--border)) 50%, transparent calc(50% + 0.75px)) right top / 50.2% 100% no-repeat;
 }
-.hero-lbl{ font-size:var(--fs-sm); font-weight:var(--fw-medium); color:var(--hero-text-2); }
+.hero-lbl{ font-size:var(--fs-sm); font-weight:var(--fw-medium); color:var(--text-3); }
 .hero-amt{
-  font-size:var(--fs-3xl); font-weight:var(--fw-bold); letter-spacing:-0.035em; line-height:1.05;
-  margin:6px 0 4px; color:var(--hero-text) !important;
-  font-variant-numeric: tabular-nums;
+  font-size:46px; font-weight:var(--fw-bold); letter-spacing:-0.04em; line-height:1.05;
+  margin:2px 0 6px; color:var(--text) !important; font-variant-numeric: tabular-nums;
 }
-.hero-amt .cents{ font-size:.5em; letter-spacing:-0.01em; opacity:.75; margin-left:1px; vertical-align:.62em; }
-.hero-sub{ font-size:var(--fs-sm); color:var(--hero-text-2); margin:0; min-height:1.3em; }
-.hero-stats{
-  display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--s2);
-  margin:var(--s5) 0 0; padding:var(--s4) 0 0; border-top:1px solid var(--hero-line);
-}
+.hero-amt .cents{ font-size:.5em; opacity:.6; vertical-align:.62em; }
+.hero-amt.negativo{ color:var(--red) !important; }
+.hero-sub{ font-size:var(--fs-sm); color:var(--text-2); margin:0; min-height:1.3em; }
+.hero-sub b{ font-weight:var(--fw-semi); color:var(--text); }
+.hero-sub.ok{ color:var(--green); }
+.hero-meter{ height:4px; border-radius:var(--r-pill); background:var(--surface-3); overflow:hidden; margin:var(--s2) 0 0; max-width:220px; }
+.hero-meter span{ display:block; height:100%; width:0; background:var(--accent); border-radius:inherit; transition:width var(--dur-4) var(--ease-out); }
+.hero-meter[hidden]{ display:none; }
+.hero-stats{ display:flex; gap:var(--s6); margin:var(--s4) 0 0; }
 .hero-stats div{ min-width:0; }
-.hero-stats dt{ font-size:var(--fs-2xs); color:var(--hero-text-2); line-height:1.25; }
-.hero-stats dd{ margin:3px 0 0; font-size:var(--fs-sm); font-weight:var(--fw-semi); color:var(--hero-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hero-stats dt{ font-size:var(--fs-2xs); color:var(--text-3); }
+.hero-stats dd{ margin:1px 0 0; font-size:var(--fs-md); font-weight:var(--fw-semi); color:var(--text); white-space:nowrap; }
+.hero-stats div:nth-child(2) dd{ color:var(--kraft); }
 
 /* ---------- 7. Tarjetas y resúmenes ---------- */
 .card{
@@ -661,11 +658,6 @@ details.mas[open] > summary::after{ transform:rotate(-135deg) translate(-2px,-2p
 #plan-resumen .camino-card{ margin-bottom:var(--s3); }
 
 /* ---------- 21. Revisión UX vuelta 2: historial, cuentas, anotar ---------- */
-.hero-plan{
-  display:block; width:100%; text-align:left; min-height:0; margin-top:var(--s2);
-  padding:8px 12px; border-radius:var(--r-sm); border:1px solid var(--hero-line);
-  background:oklch(1 0 0 / 0.08); color:var(--hero-text); font-size:var(--fs-xs); font-weight:var(--fw-medium); line-height:1.4;
-}
 
 /* Anotar: fichas compactas, 3 por fila, para tocar rápido con una mano */
 #home-categorias{ grid-template-columns:repeat(3, 1fr); gap:var(--s2); }
@@ -727,7 +719,6 @@ details.mas[open] > summary::after{ transform:rotate(-135deg) translate(-2px,-2p
 .sync-pill.error::before{ background:var(--amber); }
 @keyframes pulso{ to{ opacity:.3; } }
 @media (prefers-reduced-motion: reduce){ .sync-pill.sync::before{ animation:none; } }
-.home-top + .hero{ margin-top:0; }
 /* Sobres: el botón de aportar acompaña, no domina la tarjeta */
 .sobre-card .card-actions button:not(.primary), #home-deudas .card-actions button:not(.primary){ min-height:40px; font-size:var(--fs-sm); }
 
@@ -757,9 +748,6 @@ details.mas[open] > summary::after{ transform:rotate(-135deg) translate(-2px,-2p
 @keyframes recien{ 0%,30%{ background:var(--accent-bg); } 100%{ background:transparent; } }
 @media (prefers-reduced-motion: reduce){ .list-row.recien{ animation:none; background:var(--accent-bg); } }
 /* El panel del día ocupa menos: anotar es lo principal */
-.hero{ padding:var(--s6) var(--s5) var(--s4); }
-.hero-amt{ font-size:38px; }
-.hero-stats{ margin-top:var(--s3) !important; padding-top:var(--s3) !important; }
 
 /* ---------- 25. Vuelta 6: primeros pasos y estados vacíos ---------- */
 .empezar-card{ margin-top:var(--s3); }
@@ -773,3 +761,23 @@ details.mas[open] > summary::after{ transform:rotate(-135deg) translate(-2px,-2p
 .paso-txt{ font-size:var(--fs-sm); font-weight:var(--fw-semi); }
 .paso-txt small{ display:block; font-size:var(--fs-xs); font-weight:var(--fw-regular); color:var(--text-3); text-decoration:none; }
 .empty-btn{ width:100%; font:inherit; font-size:var(--fs-sm); font-weight:var(--fw-semi); color:var(--accent); background:transparent; cursor:pointer; padding:var(--s6) var(--s5); }
+
+/* ---------- 26. Minimal (dic 16): anotar ---------- */
+.anotar-head{ display:flex; align-items:center; justify-content:space-between; gap:var(--s3); margin:var(--s6) 0 var(--s3); }
+.anotar-head .section-title{ margin:0 !important; }
+.seg-control.mini{ width:auto; margin:0; padding:3px; border-radius:var(--r-pill); }
+.seg-control.mini .seg{ min-height:32px; padding:0 14px; font-size:var(--fs-xs); border-radius:var(--r-pill); }
+.seg-control.mini::before{ top:3px; bottom:3px; left:3px; width:calc(50% - 3px); border-radius:var(--r-pill); }
+#home-categorias .cat-card{ border-color:transparent; background:var(--surface); min-height:88px; }
+#home-categorias .cat-card .amt span{ color:var(--text-3); opacity:.8; }
+/* Últimos: la fila entera se toca para corregir; sin íconos sueltos */
+#home-ultimos .del-btn{ display:none; }
+#home-ultimos .list-row.tocable{ cursor:pointer; }
+#home-ultimos .list-row.tocable:active{ background:var(--surface-2); }
+.ultimos-card{ border-color:transparent; }
+
+/* ---------- 27. Minimal: tarjetas del inicio sin borde, una sola familia ---------- */
+#screen-home .card{ border-color:transparent; }
+#screen-home .card.overdue{ border-color:var(--red-border); }
+.reparto-mini .eyebrow{ font-size:var(--fs-2xs); }
+.plan-mini-top b{ font-size:var(--fs-md); }

@@ -24,19 +24,22 @@
   </header>
   <section class="hero" aria-labelledby="home-hoy-lbl">
     <div class="hero-lbl" id="home-hoy-lbl">Podés gastar hoy</div>
-    <div class="hero-amt" id="home-hoy" aria-live="polite">$0,00</div>
+    <div class="hero-amt" id="home-hoy" aria-live="polite">$0</div>
     <p class="hero-sub" id="home-hoy-sub"></p>
+    <div class="hero-meter" id="home-hoy-meter" aria-hidden="true"><span></span></div>
     <dl class="hero-stats">
-      <div><dt>Disponible libre</dt><dd id="home-free">$0,00</dd></div>
-      <div><dt>Guardar hoy</dt><dd id="home-min">$0,00</dd></div>
-      <div><dt>En sobres</dt><dd id="home-guardado">$0,00</dd></div>
+      <div><dt>Libre</dt><dd id="home-free">$0</dd></div>
+      <div><dt>En sobres</dt><dd id="home-guardado">$0</dd></div>
+      <div hidden><dt>Guardar hoy</dt><dd id="home-min">$0</dd></div>
     </dl>
   </section>
   <div id="home-empezar"></div>
-  <h2 class="section-title" id="home-anotar-titulo">Anotar</h2>
-  <div class="seg-control" role="tablist" aria-label="Categorías">
-    <button class="seg tab-gasto active" id="seg-gasto" role="tab" onclick="setCatTab('gasto')">Gastos</button>
-    <button class="seg tab-ingreso" id="seg-ingreso" role="tab" onclick="setCatTab('ingreso')">Ingresos</button>
+  <div class="anotar-head">
+    <h2 class="section-title" id="home-anotar-titulo">Anotar</h2>
+    <div class="seg-control mini" role="tablist" aria-label="Categorías">
+      <button class="seg tab-gasto active" id="seg-gasto" role="tab" onclick="setCatTab('gasto')">Gasto</button>
+      <button class="seg tab-ingreso" id="seg-ingreso" role="tab" onclick="setCatTab('ingreso')">Ingreso</button>
+    </div>
   </div>
   <div id="cat-edit-bar-slot"></div>
   <div class="cat-grid" id="home-categorias"></div>

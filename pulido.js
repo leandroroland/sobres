@@ -40,19 +40,19 @@ function renderHomePlanResumen(){
   const pct = e.meta ? Math.min(100, Math.round(e.guardado / e.meta * 100)) : 0;
   const prox = proximosVencimientos(30).filter(x => x.v.dias > 3).slice(0, 3); // los de 0-3 días ya están arriba en avisos
   const estado = e.vencidos ? `<span style="color:var(--red)">${e.vencidos} vencido${e.vencidos === 1 ? '' : 's'}</span>`
-    : e.atrasados ? `${e.atrasados} esperando el aporte de hoy` : 'todo al día';
+    : e.atrasados ? `${e.atrasados} esperan el aporte de hoy` : 'todo al día';
   box.innerHTML = `<h2 class="section-title">Sobres</h2>
   <button class="card link-card plan-mini" onclick="showScreen('screen-plan')" aria-label="Ver sobres y deudas en Plan">
     <span class="plan-mini-top">
-      <span><b>${fmt(e.guardado)}</b> <small>guardado de ${fmt(e.meta)}</small></span>
+      <span><b>${fmt(e.guardado)}</b> <small>de ${fmt(e.meta)}</small></span>
       <svg class="ic-svg chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </span>
     <span class="progress"><span class="fill" style="width:${pct}%"></span></span>
     <span class="plan-mini-sub">${e.total} sobre${e.total === 1 ? '' : 's'} · ${estado}</span>
     ${prox.length ? `<span class="plan-mini-lista">${prox.map(({ s, v, falta }) => `<span class="pm-fila">
         <span class="pm-ic" aria-hidden="true">${escHtml(s.icon || '')}</span>
-        <span class="pm-nombre">${escHtml(s.nombre)}<small>${fechaCorta(s.fechaObjetivo)} · en ${v.dias} días</small></span>
-        <span class="pm-monto">${falta > 0 ? 'faltan ' + fmt(falta) : '<span style="color:var(--green)">listo</span>'}</span>
+        <span class="pm-nombre">${escHtml(s.nombre)}<small>${fechaCorta(s.fechaObjetivo)} · ${v.dias} días</small></span>
+        <span class="pm-monto">${falta > 0 ? 'faltan ' + fmt(falta) : '<span style="color:var(--green)">✓ listo</span>'}</span>
       </span>`).join('')}</span>` : ''}
   </button>`;
 }
@@ -82,10 +82,10 @@ function renderUltimos(){
   const hoyMovs = state.movimientos.filter(m => m.fecha === hoy);
   const entro = hoyMovs.filter(m => m.tipo === 'ingreso').reduce((a, m) => a + m.monto, 0);
   const salio = hoyMovs.filter(m => m.tipo === 'gasto' || m.tipo === 'pago_sobre').reduce((a, m) => a + m.monto, 0);
-  box.innerHTML = `<h2 class="section-title">Últimos movimientos <button class="link-btn" onclick="showScreen('screen-historial')">Ver todo</button></h2>
+  box.innerHTML = `<h2 class="section-title">Últimos <button class="link-btn" onclick="showScreen('screen-historial')">Ver todo</button></h2>
   <div class="card ultimos-card">
     <div class="hoy-resumen"><span>Hoy</span><span>${[entro ? `entró <b style="color:var(--green)">${fmt(entro)}</b>` : '', salio ? `salió <b style="color:var(--red)">${fmt(salio)}</b>` : ''].filter(Boolean).join(' · ') || 'nada anotado todavía'}</span></div>
-    ${ult.map(m => movRowHTML(m)).join('')}
+    ${ult.map(m => movRowHTML(m).replace('<div class="list-row mov-row">', `<div class="list-row mov-row tocable" role="button" tabindex="0" onclick="${editable(m) ? `abrirEditarMov('${m.id}')` : `eliminarMovimiento('${m.id}')`}">`)).join('')}
   </div>`;
 }
 
@@ -132,7 +132,7 @@ function renderHomeTop(){
   if (!b) return;
   const st = typeof cloudStatus !== 'undefined' ? cloudStatus : { estado: 'local' };
   const logueado = typeof cloudUser !== 'undefined' && cloudUser;
-  const [txt, cls, aria] = !logueado ? ['Solo en este celular', 'local', 'Sin cuenta online: tocá para entrar y guardar en la nube']
+  const [txt, cls, aria] = !logueado ? ['Sin nube', 'local', 'Sin cuenta online: tocá para entrar y guardar en la nube']
     : st.estado === 'ok' ? [`Al día${st.detalle ? ' · ' + st.detalle : ''}`, 'ok', 'Sincronizado con la nube y Cortly']
     : st.estado === 'sincronizando' ? ['Sincronizando…', 'sync', 'Sincronizando']
     : st.estado === 'error' ? ['Sin sincronizar', 'error', 'No se pudo sincronizar: tocá para ver el detalle']
