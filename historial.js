@@ -329,29 +329,29 @@ function renderMetricas(){
   const box = document.getElementById('home-metricas');
   if (!box) return;
   const m = metricas();
-  const pct = m.cobertura == null ? '—' : (m.cobertura * 100).toFixed(1).replace('.', ',') + '%';
   const color = { vencido: 'var(--red)', critico: 'var(--red)', ajustado: 'var(--amber)', ok: 'var(--text-2)' };
   const etiqueta = { vencido: 'vencido', critico: 'crítico', ajustado: 'ajustado', ok: 'en camino' };
+  const formula = `${fmt(m.libre)} libre hoy + ${fmt(m.netoPorDia)} netos por día de trabajo × ${m.diasProx} días − ${fmt(m.faltaSobres)} que falta juntar${m.faltaDeficits ? ` − ${fmt(m.faltaDeficits)} de déficit` : ''}. Ritmo de tus últimos ${m.diasRitmo} días de trabajo.`;
   box.innerHTML = `
-  <div class="summary-card" style="margin-bottom:10px">
-    <div class="lbl">Próximos 30 días</div>
+  <div class="card mes-card">
+    <span class="eyebrow">Próximos 30 días</span>
     ${m.proyeccion == null
-      ? `<div class="lbl" style="margin-top:4px">Cuando tengas 3 días de trabajo cargados te muestro si te alcanza para lo que vence. Por ahora: ${fmt(m.libre)} libre y ${fmt(m.faltaSobres + m.faltaDeficits)} por juntar.</div>`
-      : `<div class="val" style="color:${m.proyeccion < 0 ? 'var(--red)' : 'var(--green)'}">${m.proyeccion < 0 ? 'Te faltarían ' : 'Te sobrarían '}${fmt(Math.abs(m.proyeccion))}</div>
-    <div class="lbl" style="margin-top:4px">${fmt(m.libre)} libre hoy + ${fmt(m.netoPorDia)} que te quedan por día trabajado × ${m.diasProx} días − ${fmt(m.faltaSobres)} que falta juntar para lo que vence${m.faltaDeficits ? ` − ${fmt(m.faltaDeficits)} de déficit` : ''}. Ritmo de tus últimos ${m.diasRitmo} días de trabajo.</div>`}
+      ? `<div class="mes-val">${fmt(m.faltaSobres + m.faltaDeficits)} <small>por juntar</small></div>
+         <p class="mes-sub">Con 3 días de trabajo cargados te digo si alcanza.</p>`
+      : `<div class="mes-val" style="color:${m.proyeccion < 0 ? 'var(--red)' : 'var(--green)'}">${m.proyeccion < 0 ? 'Faltarían ' : 'Sobrarían '}${fmt(Math.abs(m.proyeccion))}</div>
+         <details class="mas"><summary>Cómo lo calculo</summary><div class="mas-cuerpo"><p>${formula}</p></div></details>`}
   </div>
-  <div class="summary-card" style="margin-bottom:10px">
-    <div class="lbl">Ritmo del mes</div>
-    <div class="progress-row"><span>Neto ${fmt(m.ingMes - m.gasMes)}</span><span>Promedio por día trabajado ${fmt(m.promedioDiario)}</span></div>
-    <div class="progress-row"><span>Sobres que vencen este mes: ${fmt(m.guardadoMes)} de ${fmt(m.metaMes)}</span><span>${pct}</span></div>
-    <div class="lbl" style="margin-top:4px">${m.diasTrabajados} día${m.diasTrabajados === 1 ? '' : 's'} de trabajo hechos · quedan ${m.diasQuedan} este mes</div>
+  <div class="stat-row">
+    <div class="stat"><span class="lbl">Neto del mes</span><span class="val">${fmt(m.ingMes - m.gasMes)}</span></div>
+    <div class="stat"><span class="lbl">Por día</span><span class="val">${fmt(m.promedioDiario)}</span></div>
+    <div class="stat"><span class="lbl">Sobres del mes</span><span class="val">${m.cobertura == null ? '—' : Math.round(m.cobertura * 100) + '%'}</span></div>
   </div>
-  ${m.criticos.length ? `<div class="summary-card" style="margin-bottom:10px">
-    <div class="lbl">Próximos vencimientos con faltante</div>
-    ${m.criticos.map(c => `<div class="progress-row" style="margin-top:6px">
-      <span>${diaLabel(c.fecha)} · ${escHtml(c.items.map(i => i.nombre).join(', '))}</span>
-      <span style="color:${color[c.nivel]}">${fmt(c.falta)} · ${etiqueta[c.nivel]}</span></div>
-      <div class="lbl">${c.nivel === 'vencido' ? 'ya venció' : `${c.dias} día${c.dias === 1 ? '' : 's'} de trabajo · ${fmt(c.porDiaNecesario)} por día`}</div>`).join('')}
+  <p class="helper" style="margin:0 0 var(--s3)">${m.diasTrabajados} de ${m.diasTrabajados + m.diasQuedan} días de trabajo del mes</p>
+  ${m.criticos.length ? `<div class="card mes-card">
+    <span class="eyebrow">Vencimientos con faltante</span>
+    ${m.criticos.map(c => `<div class="venc-fila">
+      <span class="vf-txt">${escHtml(c.items.map(i => i.nombre).join(', '))}<small>${diaLabel(c.fecha)}${c.nivel === 'vencido' ? '' : ` · ${fmt(c.porDiaNecesario)}/día`}</small></span>
+      <span class="vf-monto">${fmt(c.falta)}<small style="color:${color[c.nivel]}">${etiqueta[c.nivel]}</small></span></div>`).join('')}
   </div>` : ''}`;
 }
 const renderHomeHist = renderHome;

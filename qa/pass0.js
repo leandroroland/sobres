@@ -160,7 +160,7 @@ const { start } = require('./lib');
   // Calendario
   await h.tab('Inicio');
   await step('calendario sobre', async () => {
-    await h.click('.sobre-card:has-text("Cuchillas") button[aria-label="Calendario del sobre"]'); await h.snap('calendario'); await h.closeSheets();
+    await h.click('.sobre-card:has-text("Cuchillas") button[aria-label="Opciones del sobre"]'); await h.click('#sheet-sobre-opciones button:has-text("Ver calendario")'); await h.snap('calendario'); await h.closeSheets();
   });
 
   // Día siguiente / vencimientos

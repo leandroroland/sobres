@@ -781,3 +781,23 @@ details.mas[open] > summary::after{ transform:rotate(-135deg) translate(-2px,-2p
 #screen-home .card.overdue{ border-color:var(--red-border); }
 .reparto-mini .eyebrow{ font-size:var(--fs-2xs); }
 .plan-mini-top b{ font-size:var(--fs-md); }
+
+/* ---------- 28. Minimal: Plan (sobres, deudas, mes) ---------- */
+#screen-plan .card{ border-color:transparent; }
+#screen-plan .card.overdue{ border-color:var(--red-border); }
+button[aria-label="Calendario del sobre"]{ display:none !important; }
+.sobre-card .progress-row b, .deuda-card .progress-row b{ color:var(--text); font-weight:var(--fw-semi); }
+.sobre-card .card-actions, .deuda-card .card-actions{ justify-content:flex-end; margin-top:var(--s2); }
+.sobre-card .card-actions button, .deuda-card .card-actions button{ flex:0 0 auto; min-height:36px !important; padding:6px 18px; border-radius:var(--r-pill); font-size:var(--fs-sm); }
+.sobre-card .card-actions button:not(.primary), .deuda-card .card-actions button:not(.primary){ background:var(--accent-bg); color:var(--accent); border-color:transparent; }
+.sobre-card .faltante-row, .deuda-card .faltante-row{ font-size:var(--fs-xs); }
+.mes-card{ margin-bottom:var(--s2) !important; }
+.mes-val{ font-size:var(--fs-xl); font-weight:var(--fw-semi); letter-spacing:-0.02em; margin-top:2px; }
+.mes-val small{ font-size:var(--fs-sm); font-weight:var(--fw-regular); color:var(--text-3); }
+.mes-sub{ font-size:var(--fs-xs); color:var(--text-3); margin:4px 0 0; }
+.venc-fila{ display:flex; justify-content:space-between; gap:var(--s3); padding:10px 0 2px; font-size:var(--fs-sm); }
+.venc-fila + .venc-fila{ border-top:1px solid var(--border); }
+.vf-txt small, .vf-monto small{ display:block; font-size:var(--fs-2xs); color:var(--text-3); }
+.vf-monto{ text-align:right; font-weight:var(--fw-semi); white-space:nowrap; }
+.vf-monto small{ font-weight:var(--fw-medium); }
+.stat{ border-color:transparent; }

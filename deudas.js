@@ -106,20 +106,20 @@ function deudaCardHTML(d){
   const s = sobreDeDeuda(d);
   const dias = diffDays(todayStr(), d.proximoVencimiento);
   const vence = dias < 0 ? `<span style="color:var(--red)">venció hace ${-dias} día${dias === -1 ? '' : 's'}</span>`
-    : dias === 0 ? '<span style="color:var(--amber)">vence hoy</span>' : `vence el ${fechaCorta(d.proximoVencimiento)} (en ${dias} día${dias === 1 ? '' : 's'})`;
+    : dias === 0 ? '<span style="color:var(--amber)">vence hoy</span>' : `vence ${fechaCorta(d.proximoVencimiento)}`;
   // La cuota del mes es un sobre: acá se ve y se le aporta, sin repetirla en la lista de sobres.
   let cuota = '';
   if (s){
     const c = sobreCalc(s);
     const pct = Math.max(0, Math.min(100, Math.round((s.guardado / s.monto) * 100)));
     const estadoHoy = c.vencido ? '' : !isIncomeDayToday() ? 'hoy no hace falta'
-      : c.cubiertoHoy ? '<span style="color:var(--green)">✓ mínimo de hoy cubierto</span>' : c.minimoHoy > 0 ? 'mín hoy ' + fmt(c.minimoHoy) : '';
+      : c.cubiertoHoy ? '<span style="color:var(--green)">✓ hoy cubierto</span>' : c.minimoHoy > 0 ? 'hoy ' + fmt(c.minimoHoy) : '';
     const extra = [];
-    if (typeof minimoSubio === "function" && minimoSubio(c)) extra.push(`<span style="color:var(--amber)">por días sin aportar, el mínimo pasó de ${fmt(c.ritmoParejo)} a ${fmt(c.minimoHoy)}</span>`);
+    if (typeof minimoSubio === "function" && minimoSubio(c)) extra.push(`<span style="color:var(--amber)">↑ subió de ${fmt(c.ritmoParejo)} por días sin aportar</span>`);
     if (s.guardado < 0) extra.push(`<span style="color:var(--red)">arrastra ${fmt(-s.guardado)} de déficit</span>`);
     const lista = s.guardado >= s.monto;
     cuota = `<div class="cuota-mes">
-      <div class="progress-row"><span>Cuota del mes: ${fmt(Math.max(0, s.guardado))} de ${fmt(s.monto)}</span><span>${estadoHoy}</span></div>
+      <div class="progress-row"><span>Cuota: <b>${fmt(Math.max(0, s.guardado))}</b> de ${fmt(s.monto)}</span><span>${estadoHoy}</span></div>
       <div class="progress"><div class="fill ${c.vencido ? 'danger' : ''}" style="width:${pct}%"></div></div>
       ${extra.length ? `<div class="faltante-row">${extra.join(' · ')}</div>` : ''}
       <div class="card-actions">
@@ -135,12 +135,12 @@ function deudaCardHTML(d){
         <div class="icon-box" style="background:var(--red-bg); color:var(--red)">💳</div>
         <div>
           <div class="card-name">${escHtml(d.nombre)}</div>
-          <div class="card-sub">${d.acreedor ? escHtml(d.acreedor) + ' · ' : ''}cuota ${fmt(d.montoCuota)} · ${vence}</div>
+          <div class="card-sub">${d.acreedor ? escHtml(d.acreedor) + ' · ' : ''}${vence}</div>
         </div>
       </div>
       <button style="padding:4px 7px; border:none; background:none; font-size:15px; color:var(--text-3);" onclick="eliminarDeudaConfirm('${d.id}')" aria-label="Eliminar deuda">✕</button>
     </div>
-    ${d.cuotasTotal ? `<div class="faltante-row" style="margin-top:0">${d.cuotasPagadas || 0} de ${d.cuotasTotal} cuotas pagadas · faltan ${rest} (${fmt(pend)})</div>` : ''}
+    ${d.cuotasTotal ? `<div class="faltante-row" style="margin-top:0">${d.cuotasPagadas || 0} de ${d.cuotasTotal} cuotas · quedan ${fmt(pend)}</div>` : ''}
     ${cuota}
   </div>`;
 }

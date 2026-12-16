@@ -837,10 +837,10 @@ function sobreCardHTML(sobre){
   let badge, sub;
   if (c.vencido){
     badge = `<span class="badge overdue">vencido</span>`;
-    sub = `<span style="color:var(--red)">Vencido hace ${c.diasVencido} día${c.diasVencido===1?'':'s'} · faltan ${fmt(c.faltante)}</span>`;
+    sub = `<span style="color:var(--red)">Venció hace ${c.diasVencido} día${c.diasVencido===1?'':'s'}</span>`;
   } else {
     badge = `<span class="badge active">activo</span>`;
-    sub = `Vence ${fechaCorta(sobre.fechaObjetivo)}${sobre.recurrencia==='mensual' ? ' · todos los meses' : ''}`;
+    sub = `${fechaCorta(sobre.fechaObjetivo)}${sobre.recurrencia==='mensual' ? ' · mensual' : ''}`;
   }
   const actions = c.vencido
     ? `<div class="card-actions">
@@ -871,13 +871,13 @@ function sobreCardHTML(sobre){
     </div>
     <div class="progress"><div class="fill ${c.vencido?'danger':''}" style="width:${pctClamped}%"></div></div>
     <div class="progress-row">
-      <span>${fmt(sobre.guardado)} de ${fmt(sobre.monto)}</span>
+      <span><b>${fmt(sobre.guardado)}</b> de ${fmt(sobre.monto)}</span>
       <span style="${c.cubiertoHoy ? 'color:var(--green); font-weight:500;' : ''}">${
         c.vencido ? '' :
         c.faltante <= 0 ? '<span style="color:var(--green)">✓ completo</span>' :
-        !isIncomeDayToday() ? 'hoy no hace falta' :
-        c.cubiertoHoy ? '✓ mínimo de hoy cubierto' :
-        'mín hoy ' + fmt(c.minimoHoy)
+        !isIncomeDayToday() ? 'hoy no' :
+        c.cubiertoHoy ? '✓ hoy cubierto' :
+        'hoy ' + fmt(c.minimoHoy)
       }</span>
     </div>
     ${faltanteLine}
