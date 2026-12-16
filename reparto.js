@@ -523,7 +523,7 @@ function renderReparto(){
     : plan.yaRepartido > 0 ? 'Ya repartiste lo de hoy'
     : plan.ingreso > 0 ? `Entraron ${fmt(plan.ingreso)}: queda libre`
     : 'Todavía no entró nada hoy';
-  const miniSub = aSobres > 0 ? `Te quedan ${fmt(plan.libre + vivirHoy)} para hoy · ${escHtml(destinos.slice(0, 2).join(', '))}${destinos.length > 2 ? ` y ${destinos.length - 2} más` : ''}`
+  const miniSub = aSobres > 0 ? `Si repartís quedan ${fmt(plan.libre + vivirHoy)} libres · ${escHtml(destinos.slice(0, 2).join(', '))}${destinos.length > 2 ? ` y ${destinos.length - 2} más` : ''}`
     : vd.fuente === 'nada' ? 'Poné cuánto necesitás por día para vivir'
     : `Fase ${fase.n} · ${escHtml(fase.nombre)}`;
   const accion = aSobres > 0 || plan.delColchon > 0;

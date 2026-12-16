@@ -3,7 +3,9 @@
 Todo vive en `design.css` (tokens + componentes) y `ui.js` (comportamiento de interfaz). Las plantillas JS usan solo clases y tokens de acá; no agregues colores sueltos.
 
 ## Idea
-Una herramienta de uso diario, rápida con una mano. La interfaz desaparece en la tarea; el único gesto propio es **la solapa del sobre**: dos líneas finas en V arriba del panel del día y de cada tarjeta de sobre.
+Una herramienta de uso diario, rápida con una mano. La interfaz desaparece en la tarea; el único gesto propio es **la solapa del sobre**: dos líneas finas en V arriba de cada tarjeta de sobre.
+
+**Minimalista (dic 2026):** pocas palabras, un número que manda por bloque, superficies sin borde (una sola familia de tarjetas), color solo para significado (verde entra, rojo sale o vencido, ámbar aviso, madera = sobres, índigo = acción). El panel del día no tiene fondo de color: número grande sobre el fondo, una línea de estado y una barra fina de lo guardado hoy.
 
 ## Tema
 Claro u oscuro según el sistema (`color-scheme: light dark` + `light-dark()`): de día en el local con luz fuerte, de noche en casa. Colores en OKLCH.
@@ -14,7 +16,6 @@ Claro u oscuro según el sistema (`color-scheme: light dark` + `light-dark()`): 
 | `--border`, `--border-strong` | Bordes (las tarjetas usan borde, no sombra) |
 | `--text`, `--text-2`, `--text-3` | Texto principal, secundario, terciario (≥4.5:1) |
 | `--accent` (+ `-bg`, `-border`, `--on-accent`) | Tinta índigo: acción principal, selección, foco |
-| `--hero-*` | Panel “Podés gastar hoy” |
 | `--green` | Ingresos · `--red` gastos/vencido · `--amber` atraso/aviso |
 | `--purple` / `--kraft` | Plata guardada en sobres (papel madera) |
 | `--blue` | Alias de `--accent` |
@@ -49,3 +50,9 @@ Hojas con `role="dialog"`, foco al abrir y vuelta al cerrar, fondo `inert`. Pest
 - Lo que explica un cálculo va en un plegable `details.mas` (“Cómo lo calculo”), no en la tarjeta.
 - Montos en pesos enteros (`fmt` redondea solo al mostrar).
 - El teclado entra entero en una pantalla de 740 px: cuenta y “sale de” en una fila, nota visible, fecha plegada en “ahora”.
+
+### Reglas de texto
+- Un dato por línea, con el número primero o en negrita: “Faltan $240.000 · 20 días de trabajo”, “hoy $12.000”, “0 de 6 cuotas · quedan $120.000”.
+- La explicación de un cálculo va plegada (“Cómo lo calculo”), nunca en la tarjeta.
+- Movimientos: nombre corto (qué) y abajo dónde · hora · nota.
+- Menú Añadir agrupado: Anotar (Gasto, Ingreso) → Planificar (Sobre, Gasto recurrente, Deuda) → Categorías.

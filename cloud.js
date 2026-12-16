@@ -430,7 +430,7 @@ async function renderCloud(){
   if (!sb){ box.innerHTML = `<p class="helper">No se pudo cargar el servicio online.</p>`; return; }
   if (!cloudUser){
     box.innerHTML = `
-      <p class="helper">Guardá todo en la nube para no perder nada y recibir automáticamente los cobros de Cortly.</p>
+      <p class="helper">Respaldo en la nube y cobros de Cortly automáticos.</p>
       <label for="cl-email">Mail</label><input id="cl-email" type="email" autocomplete="email">
       <label for="cl-pass">Contraseña</label><input id="cl-pass" type="password" autocomplete="current-password">
       <div style="display:flex; gap:8px; margin-top:14px">

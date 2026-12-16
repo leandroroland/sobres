@@ -31,7 +31,7 @@ const { start } = require('./lib');
   // Categorías
   for (const [t, n] of [['gasto', 'Comida'], ['gasto', 'Nafta moto'], ['gasto', 'Insumos'], ['ingreso', 'Cortes'], ['ingreso', 'Propinas']]) {
     await step(`categoría ${t} ${n}`, async () => {
-      await h.menu(t === 'gasto' ? 'Nueva categoría de gasto' : 'Nueva categoría de ingreso');
+      await h.menu(t === 'gasto' ? 'De gasto' : 'De ingreso');
       await h.fill('#cat-nombre', n); await h.click('#sheet-categoria button.primary');
     });
   }
@@ -44,7 +44,7 @@ const { start } = require('./lib');
     await h.select('#kp-cuenta', 'Efectivo'); await h.click('#kp-confirm-btn');
   });
   await step('ingreso rápido 30000 a MP', async () => {
-    await h.menu('Ingreso rápido'); await h.select('#ic-cuenta', 'Mercado Pago'); await h.fill('#ic-monto', 30000);
+    await h.menu('Ingreso'); await h.select('#ic-cuenta', 'Mercado Pago'); await h.fill('#ic-monto', 30000);
     await h.click('#sheet-ingreso-cuenta button.primary');
   });
 
@@ -57,7 +57,7 @@ const { start } = require('./lib');
   ];
   for (const [n, t, m, f, r] of sobres) {
     await step(`sobre ${n}`, async () => {
-      await h.menu('Nuevo sobre');
+      await h.menu('Sobre');
       await h.fill('#sb-nombre', n); await h.select('#sb-tipo', t); await h.fill('#sb-monto', m);
       await h.fill('#sb-fecha-objetivo', f); await h.select('#sb-recurrencia', r); await h.select('#sb-cuenta', 'Brubank reserva');
       await h.click('#sb-submit-btn');
@@ -87,11 +87,11 @@ const { start } = require('./lib');
     await h.fill('#kp-nota', 'almuerzo'); await h.click('#kp-confirm-btn');
   });
   await step('gasto suelto Insumos 12000 con nota', async () => {
-    await h.menu('Registrar gasto suelto'); await h.fill('#gasto-monto', 12000); await h.select('#gasto-cat-select', '');
+    await h.menu('Gasto'); await h.fill('#gasto-monto', 12000); await h.select('#gasto-cat-select', '');
     await h.select('#gasto-cuenta', 'Mercado Pago'); await h.fill('#gasto-nota', 'gel y talco'); await h.click('#sheet-gasto button.primary');
   });
   await step('gasto que deja la cuenta en negativo', async () => {
-    await h.menu('Registrar gasto suelto'); await h.fill('#gasto-monto', 500000);
+    await h.menu('Gasto'); await h.fill('#gasto-monto', 500000);
     await h.select('#gasto-cuenta', 'Efectivo'); await h.click('#sheet-gasto button.primary');
     const s = await h.state(); h.note('   saldo Efectivo: ' + s.cuentas.find(c => c.nombre === 'Efectivo').saldo);
   });
@@ -106,7 +106,7 @@ const { start } = require('./lib');
 
   // Deuda
   await step('deuda tarjeta mamá 6 cuotas', async () => {
-    await h.menu('Nueva deuda');
+    await h.menu('Deuda en cuotas');
     await h.fill('#dd-nombre', 'Máquina de corte'); await h.fill('#dd-acreedor', 'Tarjeta mamá');
     await h.fill('#dd-compra', '2026-12-10'); await page.fill('#dd-cierre', '5'); await page.dispatchEvent('#dd-cierre', 'input');
     await page.fill('#dd-dia-vence', '12'); await page.dispatchEvent('#dd-dia-vence', 'input');
@@ -116,7 +116,7 @@ const { start } = require('./lib');
     await h.select('#dd-cuenta', 'Brubank reserva'); await h.click('#sheet-deuda button.primary');
   });
   await step('deuda Go Cuotas sin tarjeta', async () => {
-    await h.menu('Nueva deuda');
+    await h.menu('Deuda en cuotas');
     await h.fill('#dd-nombre', 'Zapatillas'); await h.fill('#dd-acreedor', 'Go Cuotas'); await h.fill('#dd-cuota', 15000);
     await h.fill('#dd-total', 4); await h.fill('#dd-pagadas', 1); await h.fill('#dd-vence', '2026-12-20');
     await h.select('#dd-cuenta', 'Brubank reserva'); await h.click('#sheet-deuda button.primary');
@@ -160,7 +160,7 @@ const { start } = require('./lib');
   // Calendario
   await h.tab('Inicio');
   await step('calendario sobre', async () => {
-    await h.click('.sobre-card:has-text("Cuchillas") button[aria-label="Calendario del sobre"]'); await h.snap('calendario'); await h.closeSheets();
+    await h.click('.sobre-card:has-text("Cuchillas") button[aria-label="Opciones del sobre"]'); await h.click('#sheet-sobre-opciones button:has-text("Ver calendario")'); await h.snap('calendario'); await h.closeSheets();
   });
 
   // Día siguiente / vencimientos

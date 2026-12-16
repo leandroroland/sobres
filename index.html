@@ -24,19 +24,22 @@
   </header>
   <section class="hero" aria-labelledby="home-hoy-lbl">
     <div class="hero-lbl" id="home-hoy-lbl">Podés gastar hoy</div>
-    <div class="hero-amt" id="home-hoy" aria-live="polite">$0,00</div>
+    <div class="hero-amt" id="home-hoy" aria-live="polite">$0</div>
     <p class="hero-sub" id="home-hoy-sub"></p>
+    <div class="hero-meter" id="home-hoy-meter" aria-hidden="true"><span></span></div>
     <dl class="hero-stats">
-      <div><dt>Disponible libre</dt><dd id="home-free">$0,00</dd></div>
-      <div><dt>Guardar hoy</dt><dd id="home-min">$0,00</dd></div>
-      <div><dt>En sobres</dt><dd id="home-guardado">$0,00</dd></div>
+      <div><dt>Libre</dt><dd id="home-free">$0</dd></div>
+      <div><dt>En sobres</dt><dd id="home-guardado">$0</dd></div>
+      <div hidden><dt>Guardar hoy</dt><dd id="home-min">$0</dd></div>
     </dl>
   </section>
   <div id="home-empezar"></div>
-  <h2 class="section-title" id="home-anotar-titulo">Anotar</h2>
-  <div class="seg-control" role="tablist" aria-label="Categorías">
-    <button class="seg tab-gasto active" id="seg-gasto" role="tab" onclick="setCatTab('gasto')">Gastos</button>
-    <button class="seg tab-ingreso" id="seg-ingreso" role="tab" onclick="setCatTab('ingreso')">Ingresos</button>
+  <div class="anotar-head">
+    <h2 class="section-title" id="home-anotar-titulo">Anotar</h2>
+    <div class="seg-control mini" role="tablist" aria-label="Categorías">
+      <button class="seg tab-gasto active" id="seg-gasto" role="tab" onclick="setCatTab('gasto')">Gasto</button>
+      <button class="seg tab-ingreso" id="seg-ingreso" role="tab" onclick="setCatTab('ingreso')">Ingreso</button>
+    </div>
   </div>
   <div id="cat-edit-bar-slot"></div>
   <div class="cat-grid" id="home-categorias"></div>
@@ -105,6 +108,11 @@
       </div>
       <button class="ghost hist-limpiar" onclick="limpiarFiltrosHist()">Limpiar filtros</button>
     </details>
+  </div>
+  <div class="hist-totales" id="hist-resumen"></div>
+  <button class="ghost" id="hf-anulados-btn" style="width:100%; margin-bottom:10px; font-size:12.5px" onclick="toggleVerAnulados()"></button>
+  <div id="historial-list"></div>
+  <div class="hist-herr hist-pie">
     <details class="mas hist-mas" id="hist-mas-exportar">
       <summary>Exportar</summary>
       <div class="hist-acciones">
@@ -114,9 +122,6 @@
       </div>
     </details>
   </div>
-  <div class="hist-totales" id="hist-resumen"></div>
-  <button class="ghost" id="hf-anulados-btn" style="width:100%; margin-bottom:10px; font-size:12.5px" onclick="toggleVerAnulados()"></button>
-  <div id="historial-list"></div>
 </main>
 
 <!-- AJUSTES -->
@@ -131,17 +136,17 @@
   <section class="settings-group" aria-labelledby="aj-dias">
     <h2 id="aj-dias">Días de trabajo</h2>
     <div class="settings-card">
-      <label id="lbl-dias-ingreso">Días con ingresos (para calcular el mínimo diario)</label>
+      <label id="lbl-dias-ingreso">Días que trabajás</label>
       <div class="day-picker" id="dias-ingreso-picker" role="group" aria-labelledby="lbl-dias-ingreso"></div>
-      <p class="helper">Los días que no marques no te van a pedir un mínimo, aunque siempre podés aportar si querés.</p>
-      <label for="dsi-fecha">Días puntuales sin ingreso (feriados, vacaciones, días que no abrís)</label>
+      <p class="helper">Solo esos días te pido guardar.</p>
+      <label for="dsi-fecha">Días que no abrís (feriados, vacaciones)</label>
       <div class="row">
         <input id="dsi-fecha" type="date">
         <button class="ghost" style="flex:0 0 auto" onclick="agregarDiaSinIngreso()">Agregar</button>
       </div>
       <button class="ghost" id="hoy-no-trabajo-btn" style="width:100%; margin-top:8px" onclick="toggleHoyNoTrabajo()">Hoy no trabajo</button>
       <div id="dias-sin-ingreso-list" style="margin-top:6px"></div>
-      <p class="helper">Lo que falta guardar se reparte solo entre los días de trabajo que quedan.</p>
+      <p class="helper">Lo que falta se reparte entre los días que quedan.</p>
     </div>
   </section>
 
@@ -180,15 +185,20 @@
 <!-- SHEET: menu añadir -->
 <div class="sheet-overlay" id="sheet-add-menu" onclick="closeSheetBg(event,'sheet-add-menu')">
   <div class="sheet" onclick="event.stopPropagation()">
-    <h2>¿Qué querés añadir?</h2>
+    <h2>Añadir</h2>
     <div class="add-menu">
-      <button class="primary" onclick="abrirNuevoSobre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-envelope"/></svg></span><span class="t">Nuevo sobre<small>Un gasto fijo, una meta o una reserva, con monto y fecha</small></span></button>
-      <button onclick="abrirGastoRecurrente()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg></span><span class="t">Gasto recurrente<small>Internet, monotributo, nafta: lo que pagás sí o sí</small></span></button>
-      <button onclick="abrirGastoLibre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg></span><span class="t">Registrar gasto suelto<small>Sin categoría o con fecha y nota</small></span></button>
-      <button onclick="abrirIngresoRapido()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="t">Ingreso rápido<small>Plata que entra a una cuenta</small></span></button>
-      <button onclick="abrirNuevaDeuda()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-card"/></svg></span><span class="t">Nueva deuda en cuotas<small>Tarjeta, Go Cuotas o un préstamo</small></span></button>
-      <button onclick="abrirNuevaCategoria('gasto')"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg></span><span class="t">Nueva categoría de gasto<small>Aparece en el inicio para cargar rápido</small></span></button>
-      <button onclick="abrirNuevaCategoria('ingreso')"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg></span><span class="t">Nueva categoría de ingreso<small>Para separar tus ingresos</small></span></button>
+      <p class="add-grupo">Anotar</p>
+      <button class="primary" onclick="abrirGastoLibre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg></span><span class="t">Gasto<small>Con nota, fecha o sin categoría</small></span></button>
+      <button onclick="abrirIngresoRapido()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="t">Ingreso<small>Plata que entra a una cuenta</small></span></button>
+      <p class="add-grupo">Planificar</p>
+      <button onclick="abrirNuevoSobre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-envelope"/></svg></span><span class="t">Sobre<small>Gasto fijo, meta o reserva</small></span></button>
+      <button onclick="abrirGastoRecurrente()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg></span><span class="t">Gasto recurrente<small>Internet, monotributo, nafta</small></span></button>
+      <button onclick="abrirNuevaDeuda()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-card"/></svg></span><span class="t">Deuda en cuotas<small>Tarjeta, Go Cuotas, préstamo</small></span></button>
+      <p class="add-grupo">Categorías</p>
+      <div class="add-fila">
+        <button onclick="abrirNuevaCategoria('gasto')"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg></span><span class="t">De gasto</span></button>
+        <button onclick="abrirNuevaCategoria('ingreso')"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg></span><span class="t">De ingreso</span></button>
+      </div>
     </div>
   </div>
 </div>
@@ -358,6 +368,7 @@
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="so-titulo">Sobre</h2>
     <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+      <button onclick="closeSheet('sheet-sobre-opciones'); abrirCalendarioSobre(opcSobreId)">Ver calendario</button>
       <button onclick="abrirEditarSobre(opcSobreId)">Editar sobre</button>
       <button id="so-retirar-btn" onclick="eliminarTrasRetiro = false; abrirRetirarSobre(opcSobreId)">Quitar dinero (corregir error)</button>
       <button style="color:var(--red)" onclick="eliminarSobreConfirm(opcSobreId)">Eliminar sobre</button>

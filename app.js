@@ -452,12 +452,12 @@ function abrirAportar(sobreId){
   document.getElementById('aportar-titulo').textContent = 'Aportar a ' + sobre.nombre;
   const c = sobreCalc(sobre);
   if (c.vencido){
-    document.getElementById('aportar-info').textContent = `Faltan ${fmt(c.faltante)} para completar el sobre · vencido`;
+    document.getElementById('aportar-info').textContent = `Vencido · faltan ${fmt(c.faltante)}`;
   } else if (c.cubiertoHoy){
-    document.getElementById('aportar-info').textContent = `Ya cubriste el mínimo de hoy (${fmt(c.minimoHoy)}). Faltan ${fmt(c.faltante)} para completar el sobre.`;
+    document.getElementById('aportar-info').textContent = `✓ Hoy cubierto · faltan ${fmt(c.faltante)}`;
   } else {
     const yaHoy = aportadoHoy(sobre.id);
-    document.getElementById('aportar-info').textContent = `Mínimo de hoy: ${fmt(c.minimoHoy)}${yaHoy > 0 ? ` (ya pusiste ${fmt(yaHoy)})` : ''} · faltan ${fmt(c.faltante)} para completar el sobre`;
+    document.getElementById('aportar-info').textContent = `Hoy ${fmt(c.minimoHoy)}${yaHoy > 0 ? ` (ya pusiste ${fmt(yaHoy)})` : ''} · faltan ${fmt(c.faltante)}`;
   }
   // Sugiere lo que falta para cubrir el mínimo de hoy, no el mínimo entero.
   const sugerido = Math.max(0, Math.ceil(c.minimoHoy - aportadoHoy(sobre.id) - 0.005));
@@ -837,10 +837,10 @@ function sobreCardHTML(sobre){
   let badge, sub;
   if (c.vencido){
     badge = `<span class="badge overdue">vencido</span>`;
-    sub = `<span style="color:var(--red)">Vencido hace ${c.diasVencido} día${c.diasVencido===1?'':'s'} · faltan ${fmt(c.faltante)}</span>`;
+    sub = `<span style="color:var(--red)">Venció hace ${c.diasVencido} día${c.diasVencido===1?'':'s'}</span>`;
   } else {
     badge = `<span class="badge active">activo</span>`;
-    sub = `Vence ${fechaCorta(sobre.fechaObjetivo)}${sobre.recurrencia==='mensual' ? ' · todos los meses' : ''}`;
+    sub = `${fechaCorta(sobre.fechaObjetivo)}${sobre.recurrencia==='mensual' ? ' · mensual' : ''}`;
   }
   const actions = c.vencido
     ? `<div class="card-actions">
@@ -871,13 +871,13 @@ function sobreCardHTML(sobre){
     </div>
     <div class="progress"><div class="fill ${c.vencido?'danger':''}" style="width:${pctClamped}%"></div></div>
     <div class="progress-row">
-      <span>${fmt(sobre.guardado)} de ${fmt(sobre.monto)}</span>
+      <span><b>${fmt(sobre.guardado)}</b> de ${fmt(sobre.monto)}</span>
       <span style="${c.cubiertoHoy ? 'color:var(--green); font-weight:500;' : ''}">${
         c.vencido ? '' :
         c.faltante <= 0 ? '<span style="color:var(--green)">✓ completo</span>' :
-        !isIncomeDayToday() ? 'hoy no hace falta' :
-        c.cubiertoHoy ? '✓ mínimo de hoy cubierto' :
-        'mín hoy ' + fmt(c.minimoHoy)
+        !isIncomeDayToday() ? 'hoy no' :
+        c.cubiertoHoy ? '✓ hoy cubierto' :
+        'hoy ' + fmt(c.minimoHoy)
       }</span>
     </div>
     ${faltanteLine}
@@ -912,7 +912,7 @@ function renderHome(){
           ${catEditMode ? `<span class="cat-del-badge" onclick="event.stopPropagation(); eliminarCategoriaConfirm('${catTab}','${cat.id}')">✕</span>` : ''}
           <div class="icon-box" style="background:var(--${color}-bg); color:var(--${color})">${cat.icon}</div>
           <div class="name">${cat.nombre}</div>
-          <div class="amt">${fmt(total)} este mes</div>
+          <div class="amt">${fmt(total)} <span>· ${MESES_CORTOS[new Date().getMonth()]}</span></div>
         </button>`;
       }).join('')
     : `<div class="empty" style="grid-column:1/-1;">Sin categorías de ${catTab === 'gasto' ? 'gasto' : 'ingreso'} todavía.</div>`;
@@ -990,30 +990,33 @@ function movIcono(m){
   return { txt, color };
 }
 function movRowHTML(m){
-  let nombre = '', signo = '', color = 'var(--text)';
+  // Nombre corto (qué) y debajo dónde y cuándo: se lee de un vistazo.
+  let nombre = '', donde = '', signo = '', color = 'var(--text)';
+  const sobreNom = () => m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado';
   if (m.tipo === 'aporte'){
-    nombre = 'Guardado en ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado') + (m.origenCuentaNombre ? ' · desde ' + m.origenCuentaNombre : '');
+    nombre = 'Guardado en ' + sobreNom(); donde = m.origenCuentaNombre ? 'desde ' + m.origenCuentaNombre : '';
     signo = ''; color = 'var(--text-2)';
   } else if (m.tipo === 'pago_sobre'){
-    nombre = 'Pago · ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado');
+    nombre = 'Pago de ' + sobreNom();
     signo = '-'; color = 'var(--red)';
   } else if (m.tipo === 'retiro_sobre'){
-    nombre = 'Sacado de ' + (m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId)||{}).nombre || 'sobre eliminado') + (m.destinoCuentaNombre ? ' · a ' + m.destinoCuentaNombre : '');
+    nombre = 'Sacado de ' + sobreNom(); donde = m.destinoCuentaNombre ? 'a ' + m.destinoCuentaNombre : '';
     signo = ''; color = 'var(--text-2)';
   } else if (m.tipo === 'ingreso'){
-    nombre = (m.origen === 'cortly' ? 'Cortly' : 'Ingreso') + (m.catNombre ? ' · ' + m.catNombre : '') + ' · ' + (m.cuentaNombre || 'cuenta');
+    nombre = m.catNombre || 'Ingreso'; donde = [m.origen === 'cortly' ? 'Cortly' : '', m.cuentaNombre].filter(Boolean).join(' · ');
     signo = '+'; color = 'var(--green)';
   } else if (m.tipo === 'ajuste'){
-    nombre = (m.inicial ? 'Saldo inicial · ' : 'Ajuste de saldo · ') + (m.cuentaNombre || 'cuenta');
+    nombre = m.inicial ? 'Saldo inicial' : 'Ajuste de saldo'; donde = m.cuentaNombre || '';
     signo = m.monto >= 0 ? '+' : '-'; color = 'var(--text-2)';
   } else if (m.tipo === 'transferencia'){
-    nombre = `Transferencia · ${m.origenNombre || ''} → ${m.destinoNombre || ''}`;
+    nombre = 'Transferencia'; donde = `${m.origenNombre || ''} → ${m.destinoNombre || ''}`;
     signo = ''; color = 'var(--text-2)';
   } else {
-    nombre = (m.catNombre || (state.categorias.find(c => c.id === m.catId)||{}).nombre || 'Gasto suelto') + (m.cuentaNombre ? ' · ' + m.cuentaNombre : '');
+    nombre = m.catNombre || (state.categorias.find(c => c.id === m.catId)||{}).nombre || 'Gasto suelto'; donde = m.cuentaNombre || '';
     signo = '-'; color = 'var(--red)';
   }
-  const horaTxt = [m.hora, m.descripcion ? escHtml(m.descripcion) : '', m.metodo ? escHtml(m.metodo) : ''].filter(Boolean).join(' · ');
+  nombre = escHtml(nombre);
+  const horaTxt = [escHtml(donde), m.hora, m.descripcion ? escHtml(m.descripcion) : '', m.metodo ? escHtml(m.metodo) : ''].filter(Boolean).join(' · ');
   const ic = movIcono(m);
   return `<div class="list-row mov-row">
     <div class="mov-main"><span class="icon-box mov-ic" aria-hidden="true" style="background:var(--${ic.color}-bg); color:var(--${ic.color})">${ic.txt}</span><div class="mov-txt"><div class="l-name">${nombre}</div><div class="l-sub">${horaTxt}</div></div></div>

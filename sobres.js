@@ -274,9 +274,9 @@ sobreCardHTML = function(sobre){
   const c = sobreCalc(sobre);
   if (c.vencido || sobre.estado !== 'activo') return html;
   const partes = [];
-  if (c.faltante > 0) partes.push(`Falta ${fmt(c.faltante)} en ${c.diasRestantes} día${c.diasRestantes === 1 ? '' : 's'} de trabajo`);
-  if (c.faltante > 0 && c.diasRestantes === 0) partes[0] = `Falta ${fmt(c.faltante)} y no quedan días de trabajo antes del vencimiento`;
-  if (minimoSubio(c)) partes.push(`<span style="color:var(--amber)">por días sin aportar, el mínimo pasó de ${fmt(c.ritmoParejo)} a ${fmt(c.minimoHoy)}</span>`);
+  if (c.faltante > 0) partes.push(`Faltan ${fmt(c.faltante)} · ${c.diasRestantes} día${c.diasRestantes === 1 ? '' : 's'} de trabajo`);
+  if (c.faltante > 0 && c.diasRestantes === 0) partes[0] = `Faltan ${fmt(c.faltante)} · sin días de trabajo antes`;
+  if (minimoSubio(c)) partes.push(`<span style="color:var(--amber)">↑ subió de ${fmt(c.ritmoParejo)} por días sin aportar</span>`);
   if (sobre.guardado < 0) partes.push(`<span style="color:var(--red)">arrastra ${fmt(-sobre.guardado)} de déficit</span>`);
   return html.replace(/<div class="faltante-row">Falta [^<]*<\/div>/,
     partes.length ? `<div class="faltante-row">${partes.join(' · ')}</div>` : '');
