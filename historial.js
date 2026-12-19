@@ -17,9 +17,9 @@ function cuentasDeMov(m){
 }
 function nombreCuenta(id){ return (state.cuentas.find(c => c.id === id) || {}).nombre || ''; }
 function nombreCategoria(m){
-  if (m.catNombre) return m.catNombre;
+  // El nombre de hoy de la categoría (si la renombraste); si ya no existe, el que tenía al anotarlo.
   const c = [...state.categorias, ...state.categoriasIngreso].find(x => x.id === m.catId);
-  return c ? c.nombre : '';
+  return c ? c.nombre : (m.catNombre || '');
 }
 function nombreSobre(m){ return m.sobreNombre || (state.sobres.find(s => s.id === m.sobreId) || {}).nombre || ''; }
 

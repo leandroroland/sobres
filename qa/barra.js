@@ -15,7 +15,7 @@ const SEED = require('./seed');
     await p.clock.install({ time: new Date('2026-12-15T10:00:00-03:00') });
     await p.goto(process.env.BASE || 'http://localhost:8765/');
     await p.evaluate(s => localStorage.setItem('sobres_app_v2', JSON.stringify(s)), SEED()); await p.reload(); await p.waitForTimeout(600);
-    for (const t of ['Inicio', 'Plan', 'Historial', 'Cuentas']) {
+    for (const t of ['Inicio', 'Plan', 'Stats', 'Cuentas']) {
       await p.click(`.tab:has-text("${t}")`); await p.waitForTimeout(700);
       const d = await p.evaluate(() => { if (!document.querySelector('.tab-ind')) return 0;
         const ind = document.querySelector('.tab-ind').getBoundingClientRect();
@@ -28,7 +28,7 @@ const SEED = require('./seed');
     await p.evaluate(() => window.scrollTo(0, 99999)); await p.waitForTimeout(400);
     if (!(await p.evaluate(() => document.querySelector('.tabbar').classList.contains('mini')))) { fallas++; console.log('FALLA la barra no se achica al bajar'); }
     await p.screenshot({ path: `${out}/${modo}-Cuentas-fondo.png` });
-    await p.click('.tab:has-text("Historial")'); await p.waitForTimeout(500);
+    await p.click('.tab:has-text("Stats")'); await p.waitForTimeout(500);
     await p.evaluate(() => window.scrollTo(0, 600)); await p.waitForTimeout(300);
     await p.evaluate(() => window.scrollTo(0, 400)); await p.waitForTimeout(400);
     if (await p.evaluate(() => document.querySelector('.tabbar').classList.contains('mini'))) { fallas++; console.log('FALLA la barra no vuelve al subir'); }

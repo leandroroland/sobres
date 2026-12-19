@@ -54,7 +54,7 @@
   function moverIndicador(id){
     const ind = document.querySelector('.tab-ind');
     const bar = document.querySelector('.tabbar');
-    const tab = document.querySelector(`.tab[data-screen="${id}"]`);
+    const tab = document.querySelector(`.tab[data-screen="${id}"]`) || [...document.querySelectorAll('.tab[data-sub]')].find(t => t.dataset.sub.split(' ').includes(id));
     if (!ind || !bar) return;
     if (!tab){ ind.style.opacity = '0'; return; }
     const b = bar.getBoundingClientRect(), r = tab.getBoundingClientRect();
@@ -78,7 +78,7 @@
   /* ---------- Cambio de pantalla con View Transitions ---------- */
   function marcarTabs(id){
     document.querySelectorAll('.tab').forEach(t => {
-      if (t.dataset.screen === id) t.setAttribute('aria-current', 'page');
+      if (t.dataset.screen === id || (t.dataset.sub || '').split(' ').includes(id)) t.setAttribute('aria-current', 'page');
       else t.removeAttribute('aria-current');
     });
     moverIndicador(id);

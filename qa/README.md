@@ -16,6 +16,7 @@ node qa/<script>.js        # OUT=carpeta para las capturas
 | `recurrentes.js`, `sugerencias.js` | Gastos que se repiten y sobres de consumo |
 | `edicion.js` | Editar deudas, sobres y de dónde salió un gasto |
 | `reparto.js` | Reparto del ingreso del día, fases y pronóstico |
+| `hoy.js` | Para gastar hoy (ingreso del día, medianoche), confirmar reparto, editar categoría, plan por fecha, Stats → Movimientos |
 | `visual.js` | Capturas claro/oscuro y chequeos de accesibilidad |
 
 `lib.js` → `h.click(sel)` usa la copia visible del botón o cambia a la pestaña donde está.
