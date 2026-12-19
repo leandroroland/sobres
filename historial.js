@@ -112,6 +112,7 @@ renderHistorial = function(){
   const nAct = ['hf-tipo', 'hf-cuenta', 'hf-cat', 'hf-texto'].filter(id => { const el = document.getElementById(id); return el && el.value; }).length;
   const cnt = document.getElementById('hf-cuenta-activos');
   if (cnt) cnt.textContent = nAct ? `· ${nAct} activo${nAct === 1 ? '' : 's'}` : '';
+  const limpiar = document.querySelector('.hist-limpiar'); if (limpiar) limpiar.hidden = !nAct; // solo si hay algo filtrado
   const btn = document.getElementById('hf-anulados-btn');
   const an = anuladosFiltrados();
   if (btn){ btn.textContent = histVerAnulados ? 'Ocultar anulados' : `Ver anulados (${an.length})`; btn.style.display = an.length ? '' : 'none'; }
@@ -129,7 +130,7 @@ eliminarMovimiento = function(movId){
   if (!m) return;
   anularMovId = movId;
   document.getElementById('an-info').textContent =
-    `${TIPOS_MOV[m.tipo] || m.tipo} de ${fmt(Math.abs(m.monto))} del ${m.fecha}. Se revierte su efecto en cuentas y sobres, y queda en el historial como anulado.`;
+    `${TIPOS_MOV[m.tipo] || m.tipo} de ${fmt(Math.abs(m.monto))} del ${fechaCorta(m.fecha)}. Se deshace en tus cuentas y queda tachado en Movimientos.`;
   document.getElementById('an-motivo').value = '';
   openSheet('sheet-anular');
 };

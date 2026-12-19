@@ -154,7 +154,7 @@ sobreCardHTML = function(sobre){
   const c = sobreCalc(sobre);
   if (!c.vencido && c.faltante <= 0 && sobre.estado === 'activo'){
     html = html.replace('<span style="color:var(--green)">✓ completo</span>',
-      `<span style="color:var(--green)">✓ listo · juntaste ${fmt(Math.max(0, sobre.guardado))}</span>`);
+      `<span style="color:var(--green)">✓ listo</span>`);
   }
   return html;
 };
@@ -279,6 +279,8 @@ function toggleLineaReparto(sobreId){
 }
 function toggleAdelanto(){ if (!repartoBorrador) return; repartoBorrador.adelantar = !repartoBorrador.adelantar; renderConfirmarReparto(); }
 // Las líneas que van: sin adelanto, cada sobre lleva solo lo de hoy.
+// En la hoja ya se ve si es adelanto (casilla): la línea solo dice cuándo vence.
+function notaCorta(nota){ return (nota || '').split(' · ').filter(t => !/^adelanto/.test(t)).join(' · '); }
 function lineasDelBorrador(){
   const { plan, fuera, adelantar } = repartoBorrador;
   return plan.lineas.filter(l => l.sobreId && l.monto > 0)
@@ -318,10 +320,10 @@ function renderConfirmarReparto(){
         <span class="ruta-txt"><b>${verbo(r)}</b><small>${ruta(r)}</small></span>
         <span class="ruta-monto">${fmt(r.total)}</span>
       </div>
-      ${r.origenId !== r.destinoId ? (alias
+      ${r.origenId !== r.destinoId && fn(r.origenId) !== 'efectivo' ? (alias
         ? `<button class="ruta-alias" onclick="copiarAlias('${r.destinoId}')" aria-label="Copiar alias ${escHtml(alias)}"><span>Alias/CBU</span><b>${escHtml(alias)}</b><span class="ra-copiar">Copiar</span></button>`
         : `<button class="ruta-alias vacio" onclick="closeSheet('sheet-reparto-ok'); opcCuentaId='${r.destinoId}'; showScreen('screen-cuentas'); openSheet('sheet-editar-cuenta')">+ Cargar alias o CBU de ${nom(r.destinoId)}</button>`) : ''}
-      <div class="ruta-lineas">${r.lineas.map(l => `<div class="r-linea"><span class="r-ic" aria-hidden="true">${escHtml(l.icon || '•')}</span><span class="r-txt">${escHtml(l.nombre)}${l.nota ? `<small>${escHtml(l.nota)}</small>` : ''}</span><span class="r-monto">${fmt(l.monto)}</span></div>`).join('')}</div>
+      <div class="ruta-lineas">${r.lineas.map(l => `<div class="r-linea"><span class="r-ic" aria-hidden="true">${escHtml(l.icon || '•')}</span><span class="r-txt">${escHtml(l.nombre)}${notaCorta(l.nota) ? `<small>${escHtml(notaCorta(l.nota))}</small>` : ''}</span><span class="r-monto">${fmt(l.monto)}</span></div>`).join('')}</div>
     </div>`;
   }).join('');
   const sacadasHTML = todas.length > 1 || fuera.size ? `<details class="mas" ${fuera.size ? 'open' : ''}>

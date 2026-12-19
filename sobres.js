@@ -79,6 +79,7 @@ fillSheetExtras = function(id){
     const sel = document.getElementById('sb-tipo');
     const s = editingSobreId && state.sobres.find(x => x.id === editingSobreId);
     sel.value = s ? sobreTipo(s) : 'fijo';
+    if (!s) document.getElementById('sb-recurrencia').value = 'mensual'; // fijo mensual por defecto
     actualizarHintTipo();
   }
 };
@@ -117,7 +118,7 @@ function abrirSheetDeficit(nombre, falta, mensual){
   document.getElementById('df-titulo').textContent = deficitPendienteId ? `Cubrir déficit · ${nombre}` : `Pagar ${nombre}`;
   document.getElementById('df-info').textContent = deficitPendienteId
     ? `Quedan ${fmt(falta)} sin cubrir.`
-    : `El sobre tiene ${fmt(falta)} menos de lo que hay que pagar. ¿De dónde sale esa diferencia?`;
+    : `Faltan ${fmt(falta)}. ¿De dónde salen?`;
   const resp = sobresRespaldo(deficitSobreId);
   document.getElementById('df-respaldo').innerHTML = resp.length
     ? resp.map(r => `<option value="${r.id}">${escHtml(r.nombre)} · ${fmt(r.guardado)}</option>`).join('')
@@ -278,7 +279,7 @@ sobreCardHTML = function(sobre){
   const dCal = sobre.fechaObjetivo ? diffDays(todayStr(), sobre.fechaObjetivo) : null;
   if (c.faltante > 0) partes.push(`Faltan ${fmt(c.faltante)}${dCal != null ? ` · vence en ${dCal} día${dCal === 1 ? '' : 's'}` : ''}`);
   if (c.faltante > 0 && c.diasRestantes === 0) partes.push('<span style="color:var(--amber)">no trabajás antes de que venza</span>');
-  if (minimoSubio(c)) partes.push('<span style="color:var(--amber)">atrasado: hoy pide más</span>');
+  if (minimoSubio(c)) partes.push('<span style="color:var(--amber)">venís atrasado, hoy toca más</span>');
   if (sobre.guardado < 0) partes.push(`<span style="color:var(--red)">arrastra ${fmt(-sobre.guardado)} de déficit</span>`);
   return html.replace(/<div class="faltante-row">Falta [^<]*<\/div>/,
     partes.length ? `<div class="faltante-row">${partes.join(' · ')}</div>` : '');

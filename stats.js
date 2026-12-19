@@ -156,7 +156,7 @@ function renderStats(){
       <div><dt>Entró${r.recortado ? ` desde el ${fechaIni}` : ''}</dt><dd>${fmt(entro)}</dd>${deltaHTML(pct(entro, entroAnt), 'sube')}</div>
       <div><dt>Salió</dt><dd>${fmt(salio)}</dd>${hayGastosAnt ? deltaHTML(pct(salio, salioAnt), 'baja') : ''}</div>
     </dl>
-    ${r.recortado && totalMesTodo > entro ? `<div class="st-ref"><span>Entró en todo ${nombreMes(mk)}<small>lo que ves en Movimientos; lo de antes del ${fechaIni} no se cuenta acá</small></span><b>${fmt(totalMesTodo)}</b></div>` : ''}
+    ${r.recortado && totalMesTodo > entro ? `<div class="st-ref"><span>Entró en todo ${nombreMes(mk)}<small>con lo de antes del ${fechaIni}, que no cuenta</small></span><b>${fmt(totalMesTodo)}</b></div>` : ''}
     ${diasUso < 14 && yaAnota() ? `<p class="st-aviso">Llevás ${diasUso} día${diasUso === 1 ? '' : 's'} anotando: tomalo como referencia, se afina con las semanas.</p>` : ''}
     ${hayGastosAnt ? `<p class="st-nota">${[hayGastosAnt ? comparaTxt : ''].filter(Boolean).join(' · ')}${usaCortly() && !r.recortado ? ' · cobros de Cortly' : ''}</p>` : ''}
   </section>`;
@@ -175,7 +175,7 @@ function renderStats(){
       <div class="st-fila"><span>Gastás por día de trabajo</span><b>${fmt(porDia)}</b></div>
       ${meta ? `<div class="st-meter${usoPct > 100 ? ' pasado' : ''}" role="img" aria-label="${usoPct}% de tu meta para vivir"><span style="width:${Math.min(100, usoPct)}%"></span></div>
       <div class="st-fila chica"><span>Tu meta para vivir: ${fmt(meta)}</span><span style="color:${usoPct > 100 ? 'var(--red)' : 'var(--green)'}">${usoPct > 100 ? `te pasás ${fmt(porDia - meta)}` : `te sobran ${fmt(meta - porDia)}`}</span></div>` : ''}
-      ${r.enCurso ? `<div class="st-fila borde"><span>A este ritmo el mes cierra en</span><b>${fmt(cierre)}</b></div>` : ''}
+      ${r.enCurso ? `<div class="st-fila borde"><span>A este ritmo gastás en el mes</span><b>${fmt(cierre)}</b></div>` : ''}
     </div></section>` : '';
 
   // 3. En qué se va
@@ -189,7 +189,7 @@ function renderStats(){
         const ant = catsAnt.get(c.id);
         return `<button class="st-cat" onclick="verMovimientosCategoria('${escHtml(c.id)}','${r.desde}','${r.hasta}')" aria-label="${escHtml(c.nombre)}: ${fmt(c.total)}, ${Math.round(c.total / salio * 100)}% de lo que salió. Ver movimientos">
           <span class="st-cat-top"><span class="st-cat-n">${escHtml(c.icon || '')} ${escHtml(c.nombre)}</span><span class="st-cat-v"><b>${fmt(c.total)}</b> <small>${Math.round(c.total / salio * 100)}%</small></span></span>
-          <span class="st-bar"><span style="width:${Math.max(2, Math.round(c.total / maxCat * 100))}%"></span></span>
+          <span class="st-bar"><span style="width:${Math.max(2, Math.round(c.total / maxCat * 100))}%;background:var(--${COLOR_KEYS.includes(c.color) ? c.color : colorFor(String(c.id))})"></span></span>
           ${ant != null && hayGastosAnt ? `<span class="st-cat-sub">${c.veces} ${c.veces === 1 ? 'vez' : 'veces'} · ${deltaHTML(pct(c.total, ant), 'baja')} ${comparaTxt}</span>` : `<span class="st-cat-sub">${c.veces} ${c.veces === 1 ? 'vez' : 'veces'}</span>`}
         </button>`;
       }).join('')}
@@ -256,7 +256,7 @@ function renderStats(){
   const fijosMes = state.sobres.filter(s => s.estado === 'activo' && s.recurrencia === 'mensual' && ['fijo', 'operacion'].includes(sobreTipo(s))).reduce((a, s) => a + s.monto, 0);
   const mesesIng = [1, 2, 3].map(i => totalIngresos(rangoMes(addMonthsClamped(mesDe(hoy) + '-01', -i, 1).slice(0, 7)))).filter(x => x > 0);
   const ingMedio = mesesIng.length ? mesesIng.reduce((a, b) => a + b, 0) / mesesIng.length : (r.enCurso && diasTrab ? entro / diasTrab * diasMes : entro);
-  const carga = ingMedio > 0 ? Math.round(fijosMes / ingMedio * 100) : null;
+  const carga = ingMedio > 0 && fijosMes > 0 ? Math.round(fijosMes / ingMedio * 100) : null;
   const deudas = typeof deudasActivas === 'function' ? deudasActivas() : [];
   const deudaTotal = deudas.reduce((a, d) => a + (deudaPendiente(d) || 0), 0);
   const mesesDeuda = deudas.reduce((a, d) => Math.max(a, cuotasRestantes(d) || 0), 0);
@@ -264,7 +264,7 @@ function renderStats(){
   const salud = `<section aria-labelledby="st-salud"><h2 class="section-title" id="st-salud">Qué tan firme estás</h2>
     <div class="st-tiles">
       <div class="card st-tile ${cubre == null ? '' : cubre >= 5 ? 'bien' : cubre >= 2 ? 'ojo' : 'mal'}"><span class="lbl">Sin cobrar te alcanza</span><b>${cubre == null ? '—' : textoDias(cubre).replace(' de vivir', '')}</b><small>${cubre == null ? 'Poné cuánto necesitás por día en el reparto' : `libre${respaldo ? ' + colchón' : ''}, a ${fmt(meta)} por día`}</small></div>
-      <div class="card st-tile ${semaforo(carga)}"><span class="lbl">Fijos del mes</span><b>${carga == null ? '—' : carga + '%'}</b><small>${fmt(fijosMes)} de ${fmt(ingMedio)} que entra por mes</small></div>
+      <div class="card st-tile ${semaforo(carga)}"><span class="lbl">Fijos del mes</span><b>${carga == null ? '—' : carga + '%'}</b><small>${carga == null ? (fijosMes ? 'falta ver cuánto entra' : 'sin sobres fijos todavía') : `${fmt(fijosMes)} de ${fmt(ingMedio)} que entra por mes`}</small></div>
       <div class="card st-tile ${deudaTotal ? 'ojo' : 'bien'}"><span class="lbl">Deudas</span><b>${fmt(deudaTotal)}</b><small>${deudaTotal ? `terminás en ${mesesDeuda} ${mesesDeuda === 1 ? 'mes' : 'meses'}` : 'sin deudas cargadas'}</small></div>
     </div>
     <details class="mas"><summary>Cómo leerlo</summary><div class="mas-cuerpo">

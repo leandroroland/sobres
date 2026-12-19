@@ -81,8 +81,17 @@ Hojas con `role="dialog"`, foco al abrir y vuelta al cerrar, fondo `inert`. Pest
 - **Sin ✕ sueltas**: categorías se eliminan desde su hoja; deudas tienen ⋮ (Editar / Eliminar); aportes, transferencias y ajustes se tocan para anular (con motivo).
 - **Días**: en tarjetas y reparto, días de calendario (“vence en 22 días”, “vence 10 ene”); el monto de “hoy” ya considera los días de trabajo.
 - **Texto en rem** (`--fs-*` y todo `font-size`): sigue el tamaño de letra del celular.
-- **Íconos**: app = sobre de papel madera con un billete verde sobre índigo (`icon-*.png` “any”, `icon-maskable-*.png` con margen para Android, `apple-touch-icon.png`, `favicon.svg`). Ajustes = engranaje. Menú +: Gasto ↑ rojo, Ingreso ↓ verde. Títulos de grupo en minúscula normal (sin mayúsculas espaciadas), sin brillo en el +.
+- **Íconos**: app = sobre crema con solapa y sello índigo, un billete verde y otro sobre lila detrás, sobre fondo índigo en degradé (`icon-*.png` “any”, `icon-maskable-*.png` con margen para Android, `apple-touch-icon.png`, `favicon.svg`). Se regeneran con `python3 tools/icono.py`. Ajustes = engranaje. Menú +: Gasto ↑ rojo, Ingreso ↓ verde. Títulos de grupo en minúscula normal (sin mayúsculas espaciadas), sin brillo en el +.
 - **Inicio** ya no repite el resumen de Sobres (está en Plan). **Plan**: “Cómo viene el mes” muestra Próximos 30 días; lo demás va plegado en “Más del mes”.
 - **Stats**: “Entró desde el 5 dic” y la fila “Entró en todo diciembre” (lo que muestra Movimientos). El % que te quedó solo aparece con 14 días anotando y gastos en al menos la mitad de los días trabajados. Días de la semana con dos letras (Ma, Mi).
 - **Cuenta**: el detalle muestra sus últimos 8 movimientos, “Anotar gasto / Anotar ingreso” y “Ver todos” (Movimientos filtrado).
 - Probado en `qa/auditoria.js`.
+
+## Ronda dic 19 · diseño
+- **Título + control en la misma fila** (Anotar · Gasto/Ingreso): el título va con `margin:0` dentro de `.anotar-head` y la fila centra en vertical. No darle margen por id al título.
+- **Bordes**: títulos de grupo (Ajustes, Plan) alineados con el borde de las tarjetas (16 px), sin sangría extra.
+- **Sobre nuevo**: “Gasto fijo mensual” arranca con “Se repite: Todos los meses”; Meta y Fondo de respaldo pasan a “Una sola vez”.
+- **Reparto**: si la plata sale de Efectivo no se ofrece alias/CBU; cada línea solo dice cuándo vence (si es adelanto ya lo dice la casilla).
+- **Montos legibles**: bajo cada campo de plata se ve “$12.000” mientras escribís (`.eco-monto`, en ui.js).
+- **Stats**: barras de “En qué se va” con el color de la categoría (rojo solo es error o salida puntual); “A este ritmo gastás en el mes”; “Fijos del mes” sin “$0 de $0” cuando falta información.
+- **Textos cortos**: “✓ listo” (el monto ya está al lado), “venís atrasado, hoy toca más”, “Faltan $X. ¿De dónde salen?”, anular muestra la fecha como “13 dic”. “Limpiar filtros” solo aparece si hay algo filtrado.
