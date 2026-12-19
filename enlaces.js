@@ -27,7 +27,7 @@ function llenarFuentes(pref, catId){
   const sel = document.getElementById(pref + '-fuente');
   if (!sel) return;
   const sobres = sobresParaGastar();
-  sel.innerHTML = `<option value="">Plata libre</option>` +
+  sel.innerHTML = `<option value="">Lo disponible</option>` +
     sobres.map(s => `<option value="${s.id}">Sobre ${escHtml(s.icon || '')} ${escHtml(s.nombre)} · tiene ${fmt(Math.max(0, s.guardado))}</option>`).join('') +
     `<option value="${FUENTE_CUOTAS}">En cuotas (tarjeta, Go Cuotas): crea la deuda</option>`;
   const auto = fuentePreferida || (sobreDeCategoria(catId) || {}).id || '';
@@ -75,7 +75,7 @@ document.getElementById('gasto-cat-select')?.addEventListener('change', e => {
 /* ---------- Gasto que sale de un sobre ---------- */
 let creditoSobre = 0;
 const okSaldoNegativoEnlaces = okSaldoNegativo;
-okSaldoNegativo = function(cuenta, monto){ return okSaldoNegativoEnlaces(cuenta, monto - creditoSobre); };
+okSaldoNegativo = function(cuenta, monto, reintento){ return okSaldoNegativoEnlaces(cuenta, monto - creditoSobre, reintento); };
 
 function vincularGastoASobre(g, s){
   const cubierto = centavos(Math.min(g.monto, Math.max(0, s.guardado)));
@@ -143,6 +143,7 @@ function abrirDeudaDesdeGasto(pref){
   document.getElementById('dd-nombre').value = nota || (cat ? cat.nombre : '');
   document.getElementById('dd-monto-total').value = monto;
   document.getElementById('dd-compra').value = fecha;
+  const tj = document.getElementById('dd-tarjeta'); if (tj) tj.open = true; // compra con fecha: casi siempre tarjeta
   if (notaEl) notaEl.value = '';
   actualizarPreviewTarjeta();
   toast('Completá las cuotas y la tarjeta');

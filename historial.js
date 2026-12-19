@@ -83,8 +83,10 @@ movRowHTML = function(m){
   if (editable(m)) return movRowHTMLBase(m)
     .replace('<div class="list-row mov-row">', `<div class="list-row mov-row tocable" role="button" tabindex="0" aria-label="Editar movimiento" onclick="abrirEditarMov('${m.id}')">`)
     .replace(/<button class="del-btn"[^>]*>✕<\/button>/, '');
-  return movRowHTMLBase(m).replace(/<button class="del-btn"[^>]*>✕<\/button>/,
-    `<button class="del-btn" onclick="eliminarMovimiento('${m.id}')" aria-label="Anular">✕</button>`);
+  // El resto (aportes, transferencias, ajustes, Cortly): tocar la fila abre la hoja de anular (con motivo), sin ✕ suelta.
+  return movRowHTMLBase(m)
+    .replace('<div class="list-row mov-row">', `<div class="list-row mov-row tocable" role="button" tabindex="0" aria-label="Ver o anular movimiento" onclick="eliminarMovimiento('${m.id}')">`)
+    .replace(/<button class="del-btn"[^>]*>✕<\/button>/, '');
 };
 function filaAnuladaHTML(m){
   return `<div class="list-row" style="opacity:.55">
@@ -272,7 +274,7 @@ async function compartirResumen(){
     await navigator.clipboard.writeText(txt); toast('Resumen copiado');
   } catch (e){
     if (e && e.name === 'AbortError') return;
-    try { await navigator.clipboard.writeText(txt); toast('Resumen copiado'); } catch (_) { prompt('Copiá el resumen:', txt); }
+    try { await navigator.clipboard.writeText(txt); toast('Resumen copiado'); } catch (_) { pedir({ titulo: 'Copiá el resumen', ok: 'Listo', no: 'Cerrar', campo: { label: 'Resumen', valor: txt } }); }
   }
 }
 
@@ -346,18 +348,12 @@ function renderMetricas(){
       : `<div class="mes-val" style="color:${m.proyeccion < 0 ? 'var(--red)' : 'var(--green)'}">${m.proyeccion < 0 ? 'Faltarían ' : 'Sobrarían '}${fmt(Math.abs(m.proyeccion))}</div>
          <details class="mas"><summary>Cómo lo calculo</summary><div class="mas-cuerpo"><p>${formula}</p></div></details>`}
   </div>
-  <div class="stat-row">
-    <div class="stat"><span class="lbl">Neto del mes</span><span class="val">${fmt(m.ingMes - m.gasMes)}</span></div>
-    <div class="stat"><span class="lbl">Por día</span><span class="val">${fmt(m.promedioDiario)}</span></div>
-    <div class="stat"><span class="lbl">Sobres del mes</span><span class="val">${m.cobertura == null ? '—' : Math.round(m.cobertura * 100) + '%'}</span></div>
-  </div>
-  <p class="helper" style="margin:0 0 var(--s3)">${m.diasTrabajados} de ${m.diasTrabajados + m.diasQuedan} días de trabajo del mes</p>
-  ${m.criticos.length ? `<div class="card mes-card">
-    <span class="eyebrow">Vencimientos con faltante</span>
-    ${m.criticos.map(c => `<div class="venc-fila">
-      <span class="vf-txt">${escHtml(c.items.map(i => i.nombre).join(', '))}<small>${diaLabel(c.fecha)}${c.nivel === 'vencido' ? '' : ` · ${fmt(c.porDiaNecesario)}/día`}</small></span>
-      <span class="vf-monto">${fmt(c.falta)}<small style="color:${color[c.nivel]}">${etiqueta[c.nivel]}</small></span></div>`).join('')}
-  </div>` : ''}`;
+  <details class="mas"><summary>Más del mes</summary><div class="mas-cuerpo">
+    <div class="st-fila"><span>Neto del mes</span><b>${fmt(m.ingMes - m.gasMes)}</b></div>
+    <div class="st-fila"><span>Entra por día trabajado</span><b>${fmt(m.promedioDiario)}</b></div>
+    <div class="st-fila"><span>Lo que vence este mes, juntado</span><b>${m.cobertura == null ? '—' : Math.round(m.cobertura * 100) + '%'}</b></div>
+    <div class="st-fila"><span>Días de trabajo que quedan</span><b>${m.diasQuedan}</b></div>
+  </div></details>`;
 }
 const renderHomeHist = renderHome;
 renderHome = function(){ renderHomeHist(); renderMetricas(); };

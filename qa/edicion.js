@@ -22,7 +22,7 @@ const SEED = require('./seed');
   await h.reload();
 
   await step('editar deuda: cuota, cuotas, pagadas, vencimiento, categoría y cuenta', async () => {
-    await h.click('.deuda-card:has-text("Máquina") button[aria-label="Editar"]');
+    await h.click('.deuda-card:has-text("Máquina") button[aria-label="Opciones de la deuda"]'); await h.click('#sheet-deuda-opciones button:has-text("Editar")');
     check(await page.inputValue('#dd-nombre') === 'Máquina' && await page.inputValue('#dd-cuota') === '20000', 'no cargó los datos');
     await h.fill('#dd-nombre', 'Máquina Wahl'); await h.fill('#dd-monto-total', ''); await h.fill('#dd-total', 5); await h.fill('#dd-cuota', 22000);
     await h.fill('#dd-pagadas', 1); await h.fill('#dd-vence', '2027-01-15');
@@ -35,8 +35,8 @@ const SEED = require('./seed');
     h.note('   ' + (await page.textContent('.deuda-card')).replace(/\s+/g, ' ').trim());
   });
   await step('editar deuda con tarjeta: la próxima cuota respeta las ya pagadas', async () => {
-    await h.click('.deuda-card button[aria-label="Editar"]');
-    await h.fill('#dd-compra', '2026-10-10'); await h.fill('#dd-cierre', 25); await h.fill('#dd-dia-vence', 5);
+    await h.click('.deuda-card button[aria-label="Opciones de la deuda"]'); await h.click('#sheet-deuda-opciones button:has-text("Editar")');
+    await page.evaluate(() => { document.getElementById('dd-tarjeta').open = true; }); await h.fill('#dd-compra', '2026-10-10'); await h.fill('#dd-cierre', 25); await h.fill('#dd-dia-vence', 5);
     await page.dispatchEvent('#dd-dia-vence', 'input');
     h.note('   ' + await page.textContent('#dd-preview') + ' → ' + await page.inputValue('#dd-vence'));
     check(await page.inputValue('#dd-vence') === '2026-12-05', 'esperaba 5/12 (primera 5/11 + 1 pagada)');

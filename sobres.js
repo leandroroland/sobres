@@ -246,7 +246,7 @@ function renderDeficits(){
       <div><div class="l-name">${escHtml(d.nombre)}</div>
       <div class="l-sub">${d.arrastrado ? 'pasó al sobre de este ciclo' : 'sin cubrir'}${d.desde ? ' · venció el ' + fechaCorta(d.desde) : ''}</div></div>
       <div class="l-right"><span style="color:var(--red); font-weight:600">${fmt(d.monto)}</span>
-      ${d.arrastrado ? '' : `<button style="padding:5px 10px; font-size:12px" onclick="abrirCubrirPendiente('${d.id}')">Cubrir</button>`}</div>
+      ${d.arrastrado ? '' : `<button style="padding:5px 10px; font-size:0.75rem" onclick="abrirCubrirPendiente('${d.id}')">Cubrir</button>`}</div>
     </div>`).join('')}
   </div>`;
 }
@@ -274,9 +274,11 @@ sobreCardHTML = function(sobre){
   const c = sobreCalc(sobre);
   if (c.vencido || sobre.estado !== 'activo') return html;
   const partes = [];
-  if (c.faltante > 0) partes.push(`Faltan ${fmt(c.faltante)} · ${c.diasRestantes} día${c.diasRestantes === 1 ? '' : 's'} de trabajo`);
-  if (c.faltante > 0 && c.diasRestantes === 0) partes[0] = `Faltan ${fmt(c.faltante)} · sin días de trabajo antes`;
-  if (minimoSubio(c)) partes.push(`<span style="color:var(--amber)">↑ subió de ${fmt(c.ritmoParejo)} por días sin aportar</span>`);
+  // Días de calendario (como en el resto de la app); el monto de "hoy" ya tiene en cuenta los días de trabajo.
+  const dCal = sobre.fechaObjetivo ? diffDays(todayStr(), sobre.fechaObjetivo) : null;
+  if (c.faltante > 0) partes.push(`Faltan ${fmt(c.faltante)}${dCal != null ? ` · vence en ${dCal} día${dCal === 1 ? '' : 's'}` : ''}`);
+  if (c.faltante > 0 && c.diasRestantes === 0) partes.push('<span style="color:var(--amber)">no trabajás antes de que venza</span>');
+  if (minimoSubio(c)) partes.push('<span style="color:var(--amber)">atrasado: hoy pide más</span>');
   if (sobre.guardado < 0) partes.push(`<span style="color:var(--red)">arrastra ${fmt(-sobre.guardado)} de déficit</span>`);
   return html.replace(/<div class="faltante-row">Falta [^<]*<\/div>/,
     partes.length ? `<div class="faltante-row">${partes.join(' · ')}</div>` : '');

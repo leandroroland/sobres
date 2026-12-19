@@ -87,12 +87,14 @@ const { start } = require('./lib');
     await h.fill('#kp-nota', 'almuerzo'); await h.click('#kp-confirm-btn');
   });
   await step('gasto suelto Insumos 12000 con nota', async () => {
-    await h.menu('Gasto'); await h.fill('#gasto-monto', 12000); await h.select('#gasto-cat-select', '');
-    await h.select('#gasto-cuenta', 'Mercado Pago'); await h.fill('#gasto-nota', 'gel y talco'); await h.click('#sheet-gasto button.primary');
+    await h.menu('Gasto'); await h.select('#kp-cat', '');
+    for (const d of ['1', '2', '000']) await h.click(`#sheet-keypad button:text-is("${d}")`);
+    await h.select('#kp-cuenta', 'Mercado Pago'); await h.fill('#kp-nota', 'gel y talco'); await h.click('#kp-confirm-btn');
   });
   await step('gasto que deja la cuenta en negativo', async () => {
-    await h.menu('Gasto'); await h.fill('#gasto-monto', 500000);
-    await h.select('#gasto-cuenta', 'Efectivo'); await h.click('#sheet-gasto button.primary');
+    await h.menu('Gasto');
+    for (const d of ['5', '0', '0', '000']) await h.click(`#sheet-keypad button:text-is("${d}")`);
+    await h.select('#kp-cuenta', 'Efectivo'); await h.click('#kp-confirm-btn');
     const s = await h.state(); h.note('   saldo Efectivo: ' + s.cuentas.find(c => c.nombre === 'Efectivo').saldo);
   });
   await step('anular ese gasto con motivo', async () => {
@@ -108,7 +110,7 @@ const { start } = require('./lib');
   await step('deuda tarjeta mamá 6 cuotas', async () => {
     await h.menu('Deuda en cuotas');
     await h.fill('#dd-nombre', 'Máquina de corte'); await h.fill('#dd-acreedor', 'Tarjeta mamá');
-    await h.fill('#dd-compra', '2026-12-10'); await page.fill('#dd-cierre', '5'); await page.dispatchEvent('#dd-cierre', 'input');
+    await page.evaluate(() => { document.getElementById('dd-tarjeta').open = true; }); await h.fill('#dd-compra', '2026-12-10'); await page.fill('#dd-cierre', '5'); await page.dispatchEvent('#dd-cierre', 'input');
     await page.fill('#dd-dia-vence', '12'); await page.dispatchEvent('#dd-dia-vence', 'input');
     await page.fill('#dd-monto-total', '120000'); await page.dispatchEvent('#dd-monto-total', 'input');
     await page.fill('#dd-total', '6'); await page.dispatchEvent('#dd-total', 'input');

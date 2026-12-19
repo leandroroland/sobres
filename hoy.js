@@ -37,16 +37,16 @@ function diasDeVivir(monto){
 function textoDias(d){
   if (d == null) return '';
   if (d < 1) return 'menos de un día de vivir';
-  const r = Math.floor(d * 2) / 2;
-  return `${String(r).replace('.', ',')} día${r === 1 ? '' : 's'} de vivir`;
+  const r = Math.floor(d);
+  return `${r} día${r === 1 ? '' : 's'} de vivir`;
 }
 
 // Qué hacer con lo de días anteriores: gastarlo antes que lo de hoy; si el plan todavía tiene que cubrir
 // lo que vence (fases 1-2), lo que no uses va al reparto.
 function consejoPrevio(g){
   const fase = typeof faseActual === 'function' ? faseActual(state.sobres.filter(s => s.estado === 'activo')).n : 4;
-  const base = g.ingreso <= 0 ? 'Si hoy necesitás gastar, usá esto' : 'Gastá primero de acá';
-  return fase <= 2 ? `${base}; lo que no uses, al reparto` : base;
+  const base = g.ingreso <= 0 ? 'Si hoy necesitás gastar, usá esto' : 'Si te falta para hoy, usá esto';
+  return fase <= 2 ? `${base}. Lo que no uses lo podés adelantar en el reparto.` : base + '.';
 }
 const renderDeudasHoy = renderDeudas;
 renderDeudas = function(){
@@ -265,7 +265,8 @@ function armarTransferencias(lineas){
 
 function abrirConfirmarReparto(){
   const plan = planReparto();
-  repartoBorrador = { plan, fuera: new Set() };
+  // El adelanto (lo que sobra y adelanta vencimientos) es opcional: viene marcado los días de trabajo, no los libres.
+  repartoBorrador = { plan, fuera: new Set(), adelantar: plan.trabajaHoy || !plan.deHoy };
   if (document.getElementById('sheet-reparto')?.classList.contains('open')) switchSheet('sheet-reparto', 'sheet-reparto-ok');
   else openSheet('sheet-reparto-ok');
   renderConfirmarReparto();
@@ -275,6 +276,14 @@ function toggleLineaReparto(sobreId){
   const f = repartoBorrador.fuera;
   f.has(sobreId) ? f.delete(sobreId) : f.add(sobreId);
   renderConfirmarReparto();
+}
+function toggleAdelanto(){ if (!repartoBorrador) return; repartoBorrador.adelantar = !repartoBorrador.adelantar; renderConfirmarReparto(); }
+// Las líneas que van: sin adelanto, cada sobre lleva solo lo de hoy.
+function lineasDelBorrador(){
+  const { plan, fuera, adelantar } = repartoBorrador;
+  return plan.lineas.filter(l => l.sobreId && l.monto > 0)
+    .map(l => adelantar ? l : { ...l, monto: l.monto - (l.adelanto || 0), nota: (l.nota || '').split(' · ').filter(t => !/adelanto|reserva del mes|colchón|^meta$/.test(t)).join(' · ') })
+    .filter(l => l.monto > 0 && !fuera.has(l.sobreId));
 }
 function copiarAlias(cuentaId){
   const alias = cuentaInfo(cuentaId).alias || '';
@@ -288,10 +297,11 @@ function renderConfirmarReparto(){
   if (!box || !repartoBorrador) return;
   const { plan, fuera } = repartoBorrador;
   const todas = plan.lineas.filter(l => l.sobreId && l.monto > 0);
-  const elegidas = todas.filter(l => !fuera.has(l.sobreId));
+  const elegidas = lineasDelBorrador();
   const { rutas } = armarTransferencias(elegidas);
   const total = elegidas.reduce((a, l) => a + l.monto, 0);
-  const sacado = todas.filter(l => fuera.has(l.sobreId)).reduce((a, l) => a + l.monto, 0);
+  const sacado = todas.reduce((a, l) => a + l.monto, 0) - total;
+  const deHoyEleg = elegidas.reduce((a, l) => { const o = todas.find(x => x.sobreId === l.sobreId); return a + Math.min(l.monto, o.monto - (o.adelanto || 0)); }, 0);
   const vivir = plan.lineas.filter(l => l.clave === 'vivir').reduce((a, l) => a + l.monto, 0);
   const nom = id => escHtml((state.cuentas.find(c => c.id === id) || {}).nombre || 'cuenta');
   const fn = id => { const c = state.cuentas.find(x => x.id === id); return typeof cuentaFuncion === 'function' ? cuentaFuncion(c) : (c || {}).funcion; };
@@ -321,6 +331,10 @@ function renderConfirmarReparto(){
   box.innerHTML = `
     <p class="helper" style="margin-top:0">${origenTxt}</p>
     <div class="ok-total"><span>Apartás</span><b>${fmt(total)}</b></div>
+    <div class="ok-queda" style="margin-top:0">
+      <div><span>Lo de hoy</span><b>${fmt(deHoyEleg)}</b></div>
+      ${plan.adelantoTotal > 0 ? `<label class="r-check"><input type="checkbox" ${repartoBorrador.adelantar ? 'checked' : ''} onchange="toggleAdelanto()"><span>Adelantar con lo libre</span><b>${fmt(plan.adelantoTotal)}</b></label>` : ''}
+    </div>
     ${rutas.length ? `<div class="rutas">${rutasHTML}</div>` : '<p class="reparto-bajada">No queda nada para apartar hoy.</p>'}
     ${plan.delColchon > 0 ? `<div class="ruta"><div class="ruta-head"><span class="ruta-n" aria-hidden="true">🛟</span><span class="ruta-txt"><b>Colchón → ${nom((cuentasIngreso()[0] || {}).id)}</b><small>Día flojo: para vivir hoy</small></span><span class="ruta-monto">${fmt(plan.delColchon)}</span></div></div>` : ''}
     <div class="ok-queda">
@@ -335,7 +349,7 @@ function renderConfirmarReparto(){
 function confirmarReparto(){
   if (!repartoBorrador) return;
   const { plan, fuera } = repartoBorrador;
-  const elegidas = plan.lineas.filter(l => l.sobreId && l.monto > 0 && !fuera.has(l.sobreId));
+  const elegidas = lineasDelBorrador();
   const { aportes } = armarTransferencias(elegidas);
   const nuevos = [];
   let total = 0;

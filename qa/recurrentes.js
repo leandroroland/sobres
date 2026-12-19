@@ -84,13 +84,13 @@ const SEED = require('./seed');
   });
 
   await step('gasto recurrente Internet 14.000, vence el 3, 7 días de gracia', async () => {
-    await crearSobre({ menu: 'Gasto recurrente', nombre: 'Internet móvil', monto: 14000, fecha: '2026-12-03', gracia: 7 });
+    await crearSobre({ menu: 'Sobre', rec: 'mensual', nombre: 'Internet móvil', monto: 14000, fecha: '2026-12-03', gracia: 7 });
     const s = so(await S(), 'Internet móvil');
     check(s.recurrencia === 'mensual' && s.graciaDias === 7 && !s.consumo, JSON.stringify(s));
     h.note('   aviso: ' + (await page.textContent('#home-avisos')).replace(/\s+/g, ' ').trim());
   });
   await step('monotributo con monto aproximado', async () => {
-    await crearSobre({ menu: 'Gasto recurrente', nombre: 'Monotributo', monto: 40000, fecha: '2026-12-20', estimado: true });
+    await crearSobre({ menu: 'Sobre', rec: 'mensual', nombre: 'Monotributo', monto: 40000, fecha: '2026-12-20', estimado: true });
     check(so(await S(), 'Monotributo').estimado === true, 'estimado');
   });
   await step('el 8/12 Internet está en gracia', async () => {

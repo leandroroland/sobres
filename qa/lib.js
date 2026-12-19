@@ -56,7 +56,7 @@ async function start(opts = {}) {
     async menu(text) { await h.plus(); await page.click(`#sheet-add-menu button:has-text("${text}")`); await page.waitForTimeout(250); },
     async anular(id) {
       // Gastos/ingresos se anulan desde su hoja de corrección; el resto tiene ✕.
-      if (await page.$(`button[onclick="eliminarMovimiento('${id}')"]`)) await h.click(`button[onclick="eliminarMovimiento('${id}')"]`);
+      if (await page.$(`[onclick="eliminarMovimiento('${id}')"]`)) await h.click(`[onclick="eliminarMovimiento('${id}')"]`);
       else { await h.click(`[onclick="abrirEditarMov('${id}')"]`); await page.click('#sheet-editar-mov .btn-link-peligro'); await page.waitForTimeout(300); }
     },
     async fill(sel, v) { await page.fill(sel, String(v)); },
@@ -68,15 +68,25 @@ async function start(opts = {}) {
       }, [sel, labelOrValue]);
       if (!ok) throw new Error(`opción "${labelOrValue}" no encontrada en ${sel}`);
     },
+    // Las confirmaciones ahora son una hoja de la app: se responden como antes con nextDialog (por defecto, Sí).
+    async responderHoja() {
+      await page.waitForTimeout(120);
+      if (!(await page.$('#sheet-confirmar.open'))) return;
+      const v = page._nextDialog; page._nextDialog = undefined;
+      log.push('[hoja] ' + ((await page.textContent('#cf-titulo')) || '') + ' ' + ((await page.textContent('#cf-texto')) || ''));
+      if (v === false) { await page.click('#cf-no'); return; }
+      if (typeof v === 'string' && !(await page.$('#cf-campo[hidden]'))) await page.fill('#cf-input', v);
+      await page.click('#cf-ok'); await page.waitForTimeout(250);
+    },
     async click(sel) {
       // Si el botón está en otra pestaña (p. ej. sobres y deudas viven en Plan), ir a esa pestaña primero.
       // Si hay una copia visible (p. ej. el mismo movimiento en el inicio y en el historial), se usa esa.
       const visible = page.locator(sel + ' >> visible=true').first();
-      if (await visible.count()){ await visible.click(); await page.waitForTimeout(200); return; }
+      if (await visible.count()){ await visible.click(); await page.waitForTimeout(200); await h.responderHoja(); return; }
       const loc = page.locator(sel).first();
       const pantalla = (await loc.count()) && await loc.evaluate(el => { const sc = el.closest('.screen'); return sc && !sc.classList.contains('active') ? sc.getAttribute('aria-label') : ''; });
       if (pantalla) await h.tab(pantalla);
-      await page.click(sel); await page.waitForTimeout(200);
+      await page.click(sel); await page.waitForTimeout(200); await h.responderHoja();
     },
     async setTime(t) { await page.clock.setFixedTime(new Date(t)); },
     async reload() { await page.reload(); await page.waitForTimeout(400); },

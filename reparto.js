@@ -280,17 +280,19 @@ function planReparto(){
   const activos = state.sobres.filter(s => s.estado === 'activo');
   const porFecha = (a, b) => (a.fechaObjetivo || '9999').localeCompare(b.fechaObjetivo || '9999');
   const aportes = new Map();
-  const sumar = (s, monto, nota) => { if (monto <= 0) return; const l = aportes.get(s.id) || { sobre: s, monto: 0, notas: [] }; l.monto += monto; if (nota) l.notas.push(nota); aportes.set(s.id, l); };
+  // Cada aporte se marca como "de hoy" (lo que pide el ritmo diario, igual que Guardar hoy) o "adelanto" (lo que sobra y adelanta vencimientos).
+  const trabajaHoy = isIncomeDayToday();
+  const sumar = (s, monto, nota, adelanto) => { if (monto <= 0) return; const l = aportes.get(s.id) || { sobre: s, monto: 0, adelanto: 0, notas: [] }; l.monto += monto; if (adelanto || !trabajaHoy) l.adelanto += monto; if (nota) l.notas.push(nota); aportes.set(s.id, l); };
   const faltaDe = s => Math.max(0, sobreCalc(s).faltante - (aportes.get(s.id)?.monto || 0));
   const comprometibles = activos.filter(x => ['fijo', 'operacion'].includes(sobreTipo(x)));
-  const notaVence = (s, c) => c.diasRestantes ? `vence en ${c.diasRestantes} día${c.diasRestantes === 1 ? '' : 's'} de trabajo` : '';
+  const notaVence = (s) => s.fechaObjetivo ? `vence ${fechaCorta(s.fechaObjetivo)}` : '';
 
   // 1. Vencido, entero.
   const vencidos = comprometibles.filter(x => x.fechaObjetivo && x.fechaObjetivo < hoy && sobreCalc(x).faltante > 0).sort(porFecha);
-  for (const s of vencidos) sumar(s, tomar(faltaDe(s)), 'vencido: pagalo cuanto antes');
+  for (const s of vencidos){ const l0 = aportes.get(s.id); sumar(s, tomar(faltaDe(s)), 'vencido: pagalo cuanto antes'); const l = aportes.get(s.id); if (l && !trabajaHoy) l.adelanto = l0 ? l0.adelanto : 0; }
   // 2. Lo que vence pronto.
   const prontos = comprometibles.filter(x => !vencidos.includes(x) && vencePronto(x, hoy)).sort(porFecha);
-  for (const s of prontos){ const { pedido, c } = pedidoPonderado(s, hoy); sumar(s, tomar(pedido), notaVence(s, c) + ' · lo junto un día antes'); }
+  for (const s of prontos){ const { pedido, c } = pedidoPonderado(s, hoy); sumar(s, tomar(pedido), notaVence(s) + ' · lo junto un día antes'); }
   // 3. Vivir hoy.
   const vd = vivirDelDia();
   const necesitaVivir = Math.max(0, vd.monto - Math.max(gastadoHoy(hoy), previo.vivir || 0));
@@ -303,29 +305,31 @@ function planReparto(){
   if (vd.monto) lineas.push({ clave: 'vivir', nombre: 'Para vivir hoy', monto: vivir, nota: (vd.fuente === 'estimado' ? `tu estimado: ${fmt(vd.monto)} por día` : `${fmt(vd.monto)} por día, ${vd.fuente === 'aprendido' ? 'según tus gastos' : `${Math.round(vd.peso * 100)}% según tus gastos`}`) + (delColchon ? ` · ${fmt(delColchon)} salen del colchón de vida` : '') });
   // 4. Resto de los compromisos: su parte de hoy.
   for (const s of comprometibles.filter(x => !vencidos.includes(x) && !prontos.includes(x)).sort(porFecha)){
-    const { pedido, c } = pedidoPonderado(s, hoy); sumar(s, tomar(pedido), notaVence(s, c));
+    const { pedido } = pedidoPonderado(s, hoy); sumar(s, tomar(pedido), notaVence(s));
   }
   // 5. Lo que sobra, según la fase.
   const fase = faseActual(activos, aportes);
   const delMes = comprometibles.filter(x => x.fechaObjetivo && x.fechaObjetivo <= addDaysStr(hoy, 30)).sort(porFecha);
   const siguientes = comprometibles.filter(x => x.fechaObjetivo && x.fechaObjetivo > addDaysStr(hoy, 30) && x.fechaObjetivo <= addDaysStr(hoy, 60)).sort(porFecha);
-  const adelantar = (lista, tope, nota) => { let q = Math.min(resto, Math.floor(tope)); for (const s of lista){ if (q <= 0) break; const m = tomar(Math.min(faltaDe(s), q)); q -= m; sumar(s, m, nota); } };
+  const adelantar = (lista, tope, nota) => { let q = Math.min(resto, Math.floor(tope)); for (const s of lista){ if (q <= 0) break; const m = tomar(Math.min(faltaDe(s), q)); q -= m; sumar(s, m, nota, true); } };
   let sinColchon = false;
   if (fase.n <= 2){
     adelantar(delMes, resto, 'adelanto para cubrir el mes');
   } else if (fase.n === 3){
     const total = resto;
-    if (colchon){ const m = tomar(Math.min(Math.max(0, metaColchon() - colchon.guardado), total / 2)); sumar(colchon, m, 'colchón de vida'); }
+    if (colchon){ const m = tomar(Math.min(Math.max(0, metaColchon() - colchon.guardado), total / 2)); sumar(colchon, m, 'colchón de vida', true); }
     else sinColchon = true;
     adelantar(siguientes, resto, 'reserva del mes que viene');
-    if (colchon) { const m = tomar(Math.max(0, metaColchon() - colchon.guardado - (aportes.get(colchon.id)?.monto || 0))); sumar(colchon, m, 'colchón de vida'); }
+    if (colchon) { const m = tomar(Math.max(0, metaColchon() - colchon.guardado - (aportes.get(colchon.id)?.monto || 0))); sumar(colchon, m, 'colchón de vida', true); }
   } else {
     const total = resto;
     adelantar(siguientes, total / 2, 'reserva del mes que viene');
-    for (const s of activos.filter(x => sobreTipo(x) === 'meta').sort(porFecha)){ const m = tomar(Math.min(faltaDe(s), Math.max(0, total / 4))); sumar(s, m, 'meta'); }
+    for (const s of activos.filter(x => sobreTipo(x) === 'meta').sort(porFecha)){ const m = tomar(Math.min(faltaDe(s), Math.max(0, total / 4))); sumar(s, m, 'meta', true); }
   }
-  for (const l of aportes.values()) lineas.push({ clave: l.sobre.id, sobreId: l.sobre.id, nombre: l.sobre.nombre, icon: l.sobre.icon, monto: l.monto, nota: [...new Set(l.notas)].filter(Boolean).join(' · ') });
-  return { hoy, ingreso, nuevo, previo, vivir: vivir + delColchon + (previo.vivir || 0), delColchon, yaRepartido, inicial, arrastre: usarArrastre ? arrastre : 0, lineas, libre: resto, sinColchon, fase };
+  for (const l of aportes.values()) lineas.push({ clave: l.sobre.id, sobreId: l.sobre.id, nombre: l.sobre.nombre, icon: l.sobre.icon, monto: l.monto, adelanto: Math.min(l.adelanto, l.monto), nota: [...new Set(l.notas)].filter(Boolean).join(' · ') });
+  const deHoy = lineas.filter(l => l.sobreId).reduce((a, l) => a + l.monto - (l.adelanto || 0), 0);
+  const adelantoTotal = lineas.filter(l => l.sobreId).reduce((a, l) => a + (l.adelanto || 0), 0);
+  return { hoy, ingreso, nuevo, previo, vivir: vivir + delColchon + (previo.vivir || 0), delColchon, yaRepartido, inicial, arrastre: usarArrastre ? arrastre : 0, lineas, libre: resto, sinColchon, fase, deHoy, adelantoTotal, trabajaHoy };
 }
 
 function gastadoHoy(hoy){
@@ -518,12 +522,17 @@ function renderReparto(){
   const aSobres = plan.inicial > 0 ? plan.lineas.filter(l => l.sobreId).reduce((a, l) => a + l.monto, 0) : 0;
   const vivirHoy = plan.lineas.filter(l => l.clave === 'vivir').reduce((a, l) => a + l.monto, 0);
   const destinos = plan.lineas.filter(l => l.sobreId && l.monto > 0).map(l => l.nombre);
-  const miniTitulo = aSobres > 0 ? `${fmt(aSobres)} para tus sobres`
+  const deHoy = plan.inicial > 0 ? plan.deHoy : 0;
+  const adel = plan.inicial > 0 ? plan.adelantoTotal : 0;
+  const miniTitulo = deHoy > 0 ? `Guardá ${fmt(deHoy)} hoy`
+    : adel > 0 ? `Podés adelantar ${fmt(adel)}`
     : plan.delColchon > 0 ? `Usá ${fmt(plan.delColchon)} del colchón`
-    : plan.yaRepartido > 0 ? 'Ya repartiste lo de hoy'
+    : plan.yaRepartido > 0 ? 'Ya guardaste lo de hoy'
     : plan.ingreso > 0 ? `Entraron ${fmt(plan.ingreso)}: queda libre`
     : 'Todavía no entró nada hoy';
-  const miniSub = aSobres > 0 ? `Si repartís quedan ${fmt(plan.libre + vivirHoy)} libres · ${escHtml(destinos.slice(0, 2).join(', '))}${destinos.length > 2 ? ` y ${destinos.length - 2} más` : ''}`
+  const miniSub = deHoy > 0 && adel > 0 ? `Y podés adelantar ${fmt(adel)} de lo libre`
+    : deHoy > 0 ? `${escHtml(destinos.slice(0, 2).join(', '))}${destinos.length > 2 ? ` y ${destinos.length - 2} más` : ''}`
+    : adel > 0 ? (plan.trabajaHoy ? 'Opcional: lo libre adelanta lo que vence' : 'Hoy no trabajás: es opcional')
     : vd.fuente === 'nada' ? 'Poné cuánto necesitás por día para vivir'
     : `Fase ${fase.n} · ${escHtml(fase.nombre)}`;
   const accion = aSobres > 0 || plan.delColchon > 0;
@@ -533,7 +542,7 @@ function renderReparto(){
       <span class="rm-titulo">${miniTitulo}</span>
       <span class="rm-sub">${miniSub}</span>
     </button>
-    ${accion ? `<button class="primary rm-btn" onclick="repartirHoy()">${aSobres > 0 ? 'Repartir' : 'Usar'}</button>`
+    ${accion ? `<button class="${deHoy > 0 || plan.delColchon > 0 ? 'primary' : 'ghost'} rm-btn" onclick="repartirHoy()">${deHoy > 0 ? 'Guardar' : aSobres > 0 ? 'Adelantar' : 'Usar'}</button>`
       : `<svg class="ic-svg chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
   </div>`;
 }

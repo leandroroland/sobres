@@ -46,6 +46,7 @@ function rangoComparable(mk){
 }
 // Desde cuándo usás Sobres: el primer movimiento que no es un cobro (los cobros de Cortly traen historial
 // de antes). Lo que se compara entró/salió arranca ahí: antes no hay gastos anotados.
+function yaAnota(){ return state.movimientos.some(m => !m.anulado && m.tipo !== 'ingreso'); }
 function inicioUso(){
   const fechas = state.movimientos.filter(m => !m.anulado && m.tipo !== 'ingreso').map(m => m.fecha).sort();
   if (fechas.length) return fechas[0];
@@ -129,27 +130,35 @@ function renderStats(){
   const entroAnt = totalIngresos(rc), salioAnt = totalSalidas(rc);
   const hayGastosAnt = comparable && salidas(rc).length > 0;
   const diasUso = diffDays(inicio, todayStr()) + 1;
-  const desdeTxt = r.recortado && !antesDeUsar ? `Desde el ${Number(inicio.slice(8, 10))} ${MESES_CORTOS[Number(inicio.slice(5, 7)) - 1]}, cuando empezaste a anotar` : '';
-  const tasa = entro > 0 ? Math.round(neto / entro * 100) : null;
+  // El % solo si hay gastos anotados en al menos la mitad de los días trabajados: si no, sonaría mejor de lo que es.
+  const diasConGasto = new Set(salidas(r).map(m => m.fecha)).size;
+  const constante = diasConGasto >= Math.max(1, incomeDaysList(r.desde, r.hasta).length) / 2;
+  const tasa = entro > 0 && diasUso >= 14 && constante ? Math.round(neto / entro * 100) : null;
+  const fechaIni = `${Number(inicio.slice(8, 10))} ${MESES_CORTOS[Number(inicio.slice(5, 7)) - 1]}`;
+  const totalMesTodo = totalIngresos(rMes);
   const nomAnt = nombreMes(mesAnterior(mk), true);
   const comparaTxt = r.enCurso ? `vs ${nomAnt} al día ${Number(rc.hasta.slice(8, 10))}` : `vs ${nomAnt}`;
 
   // 1. Resultado del mes
-  const resultado = antesDeUsar ? `<section class="card st-hero" aria-label="Resultado del mes">
+  const resultado = !yaAnota() ? `<section class="card st-hero" aria-label="Resultado del mes">
+    <span class="eyebrow">Todavía no anotaste gastos</span>
+    <p class="st-sub">Cuando anotes el primero, acá vas a ver cuánto te queda cada mes.</p>
+    ${totalMesTodo > 0 ? `<div class="st-ref"><span>Cobros de ${nombreMes(mk)}<small>solo de referencia</small></span><b>${fmt(totalMesTodo)}</b></div>` : ''}
+  </section>` : antesDeUsar ? `<section class="card st-hero" aria-label="Resultado del mes">
     <span class="eyebrow">Cobros de Cortly · referencia</span>
     <div class="st-neto st-neto-ref">${fmt(entro)}</div>
     <p class="st-sub">Se muestran para tener datos, pero no se cuentan: este mes es de antes de que empezaras a anotar gastos (${Number(inicio.slice(8, 10))} ${MESES_CORTOS[Number(inicio.slice(5, 7)) - 1]}), así que no hay cuánto te quedó.</p>
   </section>` : `<section class="card st-hero" aria-label="Resultado del mes">
     <span class="eyebrow">${neto >= 0 ? 'Te quedó' : 'Gastaste de más'}</span>
     <div class="st-neto" style="color:${neto >= 0 ? 'var(--green)' : 'var(--red)'}">${neto < 0 ? '−' : ''}${fmt(Math.abs(neto))}</div>
-    <p class="st-sub">${tasa == null ? 'Todavía no entró plata en este período' : tasa >= 0 ? `Guardás el <b>${tasa}%</b> de lo que entra` : 'Salió más de lo que entró'}</p>
+    <p class="st-sub">${entro <= 0 ? 'Todavía no entró plata en este período' : neto < 0 ? 'Salió más de lo que entró' : tasa != null ? `Te quedó el <b>${tasa}%</b> de lo que entró` : 'Lo que entró menos lo que anotaste que salió'}</p>
     <dl class="st-dos">
-      <div><dt>Entró</dt><dd>${fmt(entro)}</dd>${deltaHTML(pct(entro, entroAnt), 'sube')}</div>
+      <div><dt>Entró${r.recortado ? ` desde el ${fechaIni}` : ''}</dt><dd>${fmt(entro)}</dd>${deltaHTML(pct(entro, entroAnt), 'sube')}</div>
       <div><dt>Salió</dt><dd>${fmt(salio)}</dd>${hayGastosAnt ? deltaHTML(pct(salio, salioAnt), 'baja') : ''}</div>
     </dl>
-    ${r.recortado && usaCortly() ? `<div class="st-ref"><span>Cortly en todo ${nombreMes(mk)}<small>solo de referencia, no se cuenta</small></span><b>${fmt(totalIngresos(rMes))}</b></div>` : ''}
-    ${diasUso < 14 ? `<p class="st-aviso">Llevás ${diasUso} día${diasUso === 1 ? '' : 's'} anotando: tomalo como referencia, se afina con las semanas.</p>` : ''}
-    ${desdeTxt || hayGastosAnt ? `<p class="st-nota">${[desdeTxt, hayGastosAnt ? comparaTxt : ''].filter(Boolean).join(' · ')}${usaCortly() && !r.recortado ? ' · cobros de Cortly' : ''}</p>` : ''}
+    ${r.recortado && totalMesTodo > entro ? `<div class="st-ref"><span>Entró en todo ${nombreMes(mk)}<small>lo que ves en Movimientos; lo de antes del ${fechaIni} no se cuenta acá</small></span><b>${fmt(totalMesTodo)}</b></div>` : ''}
+    ${diasUso < 14 && yaAnota() ? `<p class="st-aviso">Llevás ${diasUso} día${diasUso === 1 ? '' : 's'} anotando: tomalo como referencia, se afina con las semanas.</p>` : ''}
+    ${hayGastosAnt ? `<p class="st-nota">${[hayGastosAnt ? comparaTxt : ''].filter(Boolean).join(' · ')}${usaCortly() && !r.recortado ? ' · cobros de Cortly' : ''}</p>` : ''}
   </section>`;
 
   // 2. Ritmo del día a día
@@ -205,7 +214,7 @@ function renderStats(){
   const diasMesIng = ingresosDias(rMes).filter(d => d.total > 0);
   const porDiaTrab = diasMesIng.length ? diasMesIng.reduce((a, d) => a + d.total, 0) / diasMesIng.length : 0;
   const diasTrabMes = Math.max(1, incomeDaysList(rMes.desde, rMes.hasta).length);
-  const LETRA = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+  const LETRA = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'];
   const sel = statsDiaSel != null ? porDow[statsDiaSel] : mejor;
   const cuando = dias.length >= 3 ? `<section aria-labelledby="st-cuando"><h2 class="section-title" id="st-cuando">Cuándo entra</h2>
     <div class="card">
