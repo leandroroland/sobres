@@ -31,14 +31,14 @@
     <div class="hero-amt" id="home-hoy" aria-live="polite">$0</div>
     <p class="hero-sub" id="home-hoy-sub"></p>
     <dl class="hero-stats">
-      <div><dt>Libre</dt><dd id="home-free">$0</dd></div>
+      <div class="disp-tap tocable" role="button" tabindex="0" onclick="abrirDisponible()" aria-label="Disponible: ver de dónde sale"><dt>Disponible <span class="disp-i" aria-hidden="true">i</span></dt><dd id="home-free">$0</dd></div>
       <div><dt>En sobres</dt><dd id="home-guardado">$0</dd></div>
       <div><dt>Guardar hoy</dt><dd id="home-min">$0</dd><div class="hero-meter" id="home-hoy-meter" aria-hidden="true"><span></span></div></div>
     </dl>
   </section>
   <div id="home-empezar"></div>
   <div class="anotar-head">
-    <h2 class="section-title" id="home-anotar-titulo">Anotar <button class="link-btn editar-cats" onclick="entrarEdicionCategorias()" aria-label="Editar categorías">Editar</button></h2>
+    <h2 class="section-title" id="home-anotar-titulo">Anotar</h2>
     <div class="seg-control mini" role="tablist" aria-label="Categorías">
       <button class="seg tab-gasto active" id="seg-gasto" role="tab" onclick="setCatTab('gasto')">Gasto</button>
       <button class="seg tab-ingreso" id="seg-ingreso" role="tab" onclick="setCatTab('ingreso')">Ingreso</button>
@@ -589,6 +589,14 @@
       <button onclick="kpBackspace()" aria-label="Borrar"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-backspace"/></svg></button>
     </div>
     <button class="primary" id="kp-confirm-btn" style="width:100%; margin-top:14px;" onclick="kpConfirm()">Registrar gasto</button>
+  </div>
+</div>
+
+<!-- SHEET: de dónde sale lo disponible -->
+<div class="sheet-overlay" id="sheet-disponible" onclick="closeSheetBg(event,'sheet-disponible')">
+  <div class="sheet" role="dialog" aria-labelledby="disp-titulo" onclick="event.stopPropagation()">
+    <h2 id="disp-titulo">Disponible</h2>
+    <div id="disp-body"></div>
   </div>
 </div>
 

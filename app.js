@@ -899,7 +899,7 @@ function renderHome(){
 
   const editSlot = document.getElementById('cat-edit-bar-slot');
   editSlot.innerHTML = catEditMode
-    ? `<div class="edit-bar"><span>Mantené presionado y arrastrá para reordenar</span><button onclick="exitCatEditMode()">Listo</button></div>` : '';
+    ? `<div class="edit-bar"><span>Tocá una para cambiar nombre o ícono · arrastrá para ordenar</span><button onclick="exitCatEditMode()">Listo</button></div>` : '';
 
   const list = catTab === 'gasto' ? state.categorias : state.categoriasIngreso;
   const grid = document.getElementById('home-categorias');

@@ -30,9 +30,13 @@ const assert = (ok, msg) => { if (!ok) { console.log('FALLA:', msg); process.exi
   const g3 = await h.ev(() => gastarHoyCalc());
   assert(g3.hoy === 0, 'a las 00:30 sin ingreso, para gastar hoy = 0');
   assert(g3.previo === Math.floor(g3.libre), `todo lo libre aparece como de días anteriores (${g3.previo})`);
-  const previoTxt = await p.textContent('#home-hoy-previo');
-  assert(/días anteriores/.test(previoTxt) && /usá esto/.test(previoTxt), 'recomienda usar lo de días anteriores');
+  assert(!(await p.$('#home-hoy-previo')), 'sin franja aparte: lo de antes está en Disponible');
   await h.snap('2-medianoche');
+  await p.click('.disp-tap'); await p.waitForSelector('#sheet-disponible.open');
+  const dispTxt = await p.textContent('#disp-body');
+  assert(/De días anteriores/.test(dispTxt) && /usá esto/.test(dispTxt), 'tocar Disponible muestra lo de días anteriores y la recomendación');
+  await h.snap('2b-disponible');
+  await h.closeSheets();
 
   // Reparto: entra plata y se confirma antes de anotar.
   await h.ev(() => { const c = state.cuentas.find(x => x.id === 'c_mp'); c.saldo += 60000; state.movimientos.push({ id: 'ing16', tipo: 'ingreso', fecha: todayStr(), hora: '12:00', catId: 'k_cortes', catNombre: 'Cortes', cuentaId: 'c_mp', cuentaNombre: 'Mercado Pago', monto: 60000 }); state.cuentasInfo = { c_rs: { alias: 'lrb.reserva.prov' } }; save(); renderAll(); });
@@ -66,7 +70,7 @@ const assert = (ok, msg) => { if (!ok) { console.log('FALLA:', msg); process.exi
 
   // Categoría: editar nombre
   await h.tab('Inicio');
-  await p.click('.editar-cats');
+  await h.ev(() => { catEditMode = true; renderHome(); }); // en la app: mantener presionado
   await p.click('.cat-card[data-cat-id="k_comida"]', { force: true });
   await p.waitForSelector('#sheet-categoria.open');
   assert((await p.inputValue('#cat-nombre')) === 'Comida', 'la hoja de editar trae el nombre');
@@ -99,6 +103,28 @@ const assert = (ok, msg) => { if (!ok) { console.log('FALLA:', msg); process.exi
   await h.snap('7-movimientos');
   await p.click('#screen-historial .back-btn'); await p.waitForTimeout(500);
   assert(await p.isVisible('#screen-stats'), 'volver lleva a Stats');
+
+  // Caso Leandro: Cortly trae todo el mes, pero empezó a anotar gastos hace 2 días.
+  await h.ev(() => {
+    state.movimientos = state.movimientos.filter(m => m.fecha >= '2026-12-15');
+    statsCortly = []; for (let d = 1; d <= 16; d++){ const f = '2026-12-' + String(d).padStart(2, '0'); if (new Date(f + 'T12:00').getDay() !== 0) statsCortly.push({ fecha: f, total: 40000, cortes: 4 }); }
+    for (let d = 1; d <= 30; d++) statsCortly.push({ fecha: '2026-11-' + String(d).padStart(2, '0'), total: 35000, cortes: 3 });
+    statsCortly.sort((a, b) => a.fecha.localeCompare(b.fecha));
+    statsMes = null; renderStats();
+  });
+  const neto = await p.textContent('.st-hero');
+  const inicio = await h.ev(() => inicioUso());
+  assert(inicio === '2026-12-15', 'inicio de uso = primer gasto/aporte (' + inicio + ')');
+  assert(/cuando empezaste a anotar/.test(neto), 'Stats aclara que cuenta desde que empezaste a anotar');
+  const entro = await h.ev(() => totalIngresos(recortar(rangoMes('2026-12'), inicioUso())));
+  assert(entro === 80000, `entró solo desde el inicio (${entro}), no todo el mes de Cortly`);
+  assert(!/▲|▼/.test(neto), 'sin comparación contra un mes sin gastos anotados');
+  assert(/Cortly en todo diciembre/.test(neto) && /no se cuenta/.test(neto), 'muestra lo de Cortly del mes como referencia');
+  await h.snap('8-stats-desde-inicio', true);
+  await p.click('.st-nav .icon-redondo'); await p.waitForTimeout(300);
+  const nov = await p.textContent('.st-hero');
+  assert(/referencia/.test(nov) && !/Te quedó/.test(nov), 'noviembre: cobros de Cortly como referencia, sin "te quedó"');
+  await h.snap('9-stats-mes-anterior', true);
 
   console.log('errores:', h.errors);
   if (h.errors.length) process.exitCode = 1;

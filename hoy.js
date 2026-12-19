@@ -64,19 +64,8 @@ renderDeudas = function(){
   sub.innerHTML = g.ingreso <= 0
     ? (trabaja ? 'Todavía no entró plata hoy' : 'Hoy no trabajás')
     : `De los <b>${fmt(g.ingreso)}</b> que entraron hoy${g.pendiente > 0 ? ', sin lo que va a sobres' : ''}`;
-  let prev = document.getElementById('home-hoy-previo');
-  if (!prev){
-    prev = document.createElement('div');
-    prev.id = 'home-hoy-previo';
-    sub.after(prev);
-  }
-  if (g.previo > 0){
-    const dias = textoDias(diasDeVivir(g.previo));
-    prev.className = 'hoy-previo';
-    prev.innerHTML = `<span class="hp-monto">+ ${fmt(g.previo)}</span>
-      <span class="hp-txt">de días anteriores<small>${consejoPrevio(g)}${dias ? ' · alcanza para ' + dias : ''}</small></span>`;
-    prev.hidden = false;
-  } else { prev.hidden = true; prev.innerHTML = ''; }
+  // Lo de días anteriores ya no va en una franja: está dentro de "Disponible" (tocar abre el detalle).
+  document.getElementById('home-hoy-previo')?.remove();
 };
 
 /* ---------- Categorías: tocar en modo edición = cambiar nombre e ícono ---------- */
@@ -95,7 +84,6 @@ abrirCategoriaKeypad = function(mode, catId){
 };
 const abrirNuevaCategoriaHoy = abrirNuevaCategoria;
 abrirNuevaCategoria = function(){ catEditandoId = null; return abrirNuevaCategoriaHoy.apply(this, arguments); };
-function entrarEdicionCategorias(){ catEditMode = true; renderHome(); }
 
 const fillSheetExtrasHoy = fillSheetExtras;
 fillSheetExtras = function(id){
@@ -382,3 +370,24 @@ repartirHoy = function(){ abrirConfirmarReparto(); };
 
 // Un render completo al cargar, con las reglas de este módulo.
 renderAll();
+
+/* ---------- Disponible: tocar muestra de dónde sale ---------- */
+function abrirDisponible(){ renderDisponible(); openSheet('sheet-disponible'); }
+function renderDisponible(){
+  const box = document.getElementById('disp-body');
+  if (!box) return;
+  const g = gastarHoyCalc();
+  const dias = textoDias(diasDeVivir(g.previo));
+  const cuentas = cuentasIngreso().filter(c => Math.abs(c.saldo) >= 1);
+  const fila = (t, v, sub, color) => `<div class="disp-fila"><span>${t}${sub ? `<small>${sub}</small>` : ''}</span><b${color ? ` style="color:${color}"` : ''}>${fmt(v)}</b></div>`;
+  box.innerHTML = `<p class="helper" style="margin-top:0">Lo que tenés en tus cuentas del día, sin contar lo guardado en sobres.</p>
+    <div class="disp-total">${fmt(g.libre)}</div>
+    <div class="disp-lista">
+      ${fila('Para gastar hoy', g.hoy, g.ingreso > 0 ? `de los ${fmt(g.ingreso)} que entraron hoy` : 'hoy todavía no entró plata')}
+      ${g.guardarDeHoy > 0 ? fila('Para guardar hoy', g.guardarDeHoy, 'lo que falta aportar a los sobres', 'var(--kraft)') : ''}
+      ${fila('De días anteriores', g.previo, dias ? 'alcanza para ' + dias : '', g.previo > 0 ? 'var(--green)' : '')}
+    </div>
+    ${g.previo > 0 ? `<p class="disp-consejo">${consejoPrevio(g)}.</p>` : ''}
+    ${cuentas.length ? `<h3 class="disp-sub">Dónde está</h3><div class="disp-lista">${cuentas.map(c => fila(escHtml(c.nombre), c.saldo)).join('')}</div>` : ''}
+    <button class="ghost" style="width:100%; margin-top:14px" onclick="closeSheet('sheet-disponible')">Cerrar</button>`;
+}
