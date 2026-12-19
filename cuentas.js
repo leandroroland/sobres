@@ -43,10 +43,45 @@ fillSheetExtras = function(id){
     document.getElementById('cd-tipo').textContent = cuentaEsReserva(c.id)
       ? (comprometido ? `Reserva · ${fmt(comprometido)} de sobres` : 'Reserva · sin sobres') : FUNCIONES_CUENTA[cuentaFuncion(c)].label;
     // A una reserva la plata entra aportando a un sobre, no como ingreso.
-    const btnIng = document.getElementById('cd-ingreso-btn');
-    if (btnIng) btnIng.style.display = cuentaEsReserva(c.id) ? 'none' : '';
+    const anotar = document.getElementById('cd-anotar');
+    if (anotar) anotar.style.display = cuentaEsReserva(c.id) ? 'none' : '';
+    // Últimos movimientos de esta cuenta (lo que explica su saldo).
+    const movs = state.movimientos.filter(m => { const x = movCuentas(m); return x.mas === c.id || x.menos === c.id; })
+      .sort((a, b) => (b.fecha + (b.hora || '')).localeCompare(a.fecha + (a.hora || ''))).slice(0, 8);
+    const box = document.getElementById('cd-movs');
+    if (box) box.innerHTML = movs.length ? `<h3 class="cd-movs-tit">Últimos movimientos</h3>
+      <div class="cd-movs-lista">${movs.map(m => { const x = movCuentas(m); const v = (x.mas === c.id ? 1 : -1) * m.monto;
+        return `<div class="disp-fila"><span>${escHtml(nombreMovCorto(m))}<small>${escHtml(diaLabel(m.fecha))}${m.hora ? ' · ' + escHtml(m.hora) : ''}</small></span><b style="color:${v > 0 ? 'var(--green)' : 'var(--text)'}">${v > 0 ? '+' : '−'}${fmt(Math.abs(v))}</b></div>`; }).join('')}</div>
+      <button class="link-btn" onclick="verMovimientosCuenta('${c.id}')">Ver todos</button>` : '';
   }
 };
+function nombreMovCorto(m){
+  if (m.tipo === 'gasto' || m.tipo === 'ingreso'){
+    const list = m.tipo === 'gasto' ? state.categorias : state.categoriasIngreso;
+    return ((list.find(x => x.id === m.catId) || {}).nombre) || m.catNombre || (m.tipo === 'gasto' ? 'Gasto' : 'Ingreso');
+  }
+  if (m.tipo === 'aporte') return 'A ' + (m.sobreNombre || 'un sobre');
+  if (m.tipo === 'retiro_sobre') return 'De ' + (m.sobreNombre || 'un sobre');
+  if (m.tipo === 'pago_sobre') return 'Pago de ' + (m.sobreNombre || 'sobre');
+  if (m.tipo === 'transferencia') return 'Transferencia';
+  if (m.tipo === 'ajuste') return m.inicial ? 'Saldo inicial' : 'Ajuste de saldo';
+  return m.tipo;
+}
+function abrirGastoDeCuenta(cuentaId){
+  document.getElementById('sheet-cuenta-detalle').classList.remove('open');
+  abrirCategoriaKeypad('gasto', null);
+  if (openSheetsCount > 1) openSheetsCount--;
+  const sel = document.getElementById('kp-cuenta'); if (sel) sel.value = cuentaId;
+}
+function verMovimientosCuenta(cuentaId){
+  closeSheet('sheet-cuenta-detalle');
+  showScreen('screen-historial');
+  if (typeof limpiarFiltrosHist === 'function') limpiarFiltrosHist();
+  const f = document.getElementById('hf-cuenta');
+  if (f){ if (typeof llenarFiltrosHistorial === 'function') llenarFiltrosHistorial(); f.value = cuentaId; }
+  if (typeof setHistFilter === 'function') setHistFilter('todo');
+  const d = document.getElementById('hist-mas-filtros'); if (d) d.open = true;
+}
 const crearCuentaBase = crearCuenta;
 crearCuenta = function(){
   const funcion = document.getElementById('cu-funcion').value;
@@ -170,6 +205,7 @@ abrirNuevaDeuda = function(){
   abrirNuevaDeudaBase();
   ['dd-compra', 'dd-cierre', 'dd-dia-vence', 'dd-monto-total'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('dd-preview').textContent = '';
+  const tj = document.getElementById('dd-tarjeta'); if (tj) tj.open = false;
 };
 const guardarDeudaBase = guardarDeuda;
 guardarDeuda = function(){

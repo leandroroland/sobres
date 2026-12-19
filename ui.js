@@ -162,6 +162,14 @@
     window.kpPress = function(){ vibrar(4); return base.apply(this, arguments); };
   }
 
+  /* ---------- Filas tocables (role="button" que no son <button>): Enter y Espacio también las abren ---------- */
+  document.addEventListener('keydown', e => {
+    const el = e.target;
+    if ((e.key === 'Enter' || e.key === ' ') && el && el.getAttribute && el.getAttribute('role') === 'button' && el.tagName !== 'BUTTON'){
+      e.preventDefault(); el.click();
+    }
+  });
+
   /* ---------- Aviso: reinicia el temporizador si llegan varios seguidos ---------- */
   if (typeof window.toast === 'function'){
     let timer = null;

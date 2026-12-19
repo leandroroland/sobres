@@ -37,6 +37,8 @@ function renderHomePlanResumen(){
       <svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></button>`;
     return;
   }
+  // Con sobres armados, el inicio no repite Plan: los avisos y el reparto ya dicen lo urgente.
+  box.innerHTML = ''; return;
   const pct = e.meta ? Math.min(100, Math.round(e.guardado / e.meta * 100)) : 0;
   const prox = proximosVencimientos(30).filter(x => x.v.dias > 3).slice(0, 3); // los de 0-3 días ya están arriba en avisos
   const estado = e.vencidos ? `<span style="color:var(--red)">${e.vencidos} vencido${e.vencidos === 1 ? '' : 's'}</span>`
@@ -67,7 +69,7 @@ function renderPlanResumen(){
   box.innerHTML = camino + `<div class="stat-row">
     <div class="stat"><span class="lbl">En sobres</span><span class="val" style="color:var(--kraft)">${fmt(e.guardado)}</span></div>
     <div class="stat"><span class="lbl">Falta juntar</span><span class="val">${fmt(e.falta)}</span></div>
-    <div class="stat"><span class="lbl">Deudas</span><span class="val" style="color:${deudaTotal ? 'var(--red)' : 'var(--text)'}">${fmt(deudaTotal)}</span></div>
+    <div class="stat"><span class="lbl">Deudas</span><span class="val">${fmt(deudaTotal)}</span></div>
   </div>`;
 }
 
@@ -183,7 +185,7 @@ function renderEmpezar(){
   if (!box) return;
   const logueado = typeof cloudUser !== 'undefined' && cloudUser;
   const pasos = [
-    { ok: state.cuentas.length > 0, txt: 'Sumá tus cuentas', sub: 'Efectivo, Mercado Pago, banco: con el saldo de hoy', fn: "showScreen('screen-cuentas'); openSheet('sheet-cuenta')" },
+    { ok: state.cuentas.some(c => Math.abs(c.saldo) >= 1) || state.movimientos.length > 0, txt: 'Poné el saldo de tus cuentas', sub: 'Efectivo, Mercado Pago, banco: con el saldo de hoy', fn: "showScreen('screen-cuentas')" },
     { ok: state.categorias.length > 0, txt: 'Creá tus categorías de gasto', sub: 'Súper, kiosco, nafta: las que usás todos los días', fn: "abrirNuevaCategoria('gasto')" },
     { ok: state.sobres.some(x => x.estado === 'activo') || (state.deudas || []).length > 0, txt: 'Armá tu primer sobre o deuda', sub: 'Alquiler, internet, cuotas: te digo cuánto guardar por día', fn: 'abrirNuevoSobre()' },
     { ok: !!logueado, txt: 'Conectá tu cuenta online', sub: 'Guarda todo en la nube y trae tus cobros de Cortly', fn: "showScreen('screen-ajustes')" },

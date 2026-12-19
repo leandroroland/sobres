@@ -115,11 +115,11 @@ const assert = (ok, msg) => { if (!ok) { console.log('FALLA:', msg); process.exi
   const neto = await p.textContent('.st-hero');
   const inicio = await h.ev(() => inicioUso());
   assert(inicio === '2026-12-15', 'inicio de uso = primer gasto/aporte (' + inicio + ')');
-  assert(/cuando empezaste a anotar/.test(neto), 'Stats aclara que cuenta desde que empezaste a anotar');
+  assert(/desde el 15 dic/.test(neto), 'Stats aclara que cuenta desde que empezaste a anotar');
   const entro = await h.ev(() => totalIngresos(recortar(rangoMes('2026-12'), inicioUso())));
   assert(entro === 80000, `entró solo desde el inicio (${entro}), no todo el mes de Cortly`);
   assert(!/▲|▼/.test(neto), 'sin comparación contra un mes sin gastos anotados');
-  assert(/Cortly en todo diciembre/.test(neto) && /no se cuenta/.test(neto), 'muestra lo de Cortly del mes como referencia');
+  assert(/en todo diciembre/.test(neto) && /no se cuenta/.test(neto), 'muestra lo de todo el mes como referencia');
   await h.snap('8-stats-desde-inicio', true);
   await p.click('.st-nav .icon-redondo'); await p.waitForTimeout(300);
   const nov = await p.textContent('.st-hero');

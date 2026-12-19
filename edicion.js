@@ -49,6 +49,7 @@ function abrirEditarDeuda(deudaId){
   val('dd-monto-total', d.montoTotal); val('dd-cuota', d.montoCuota);
   val('dd-total', d.cuotasTotal); val('dd-pagadas', d.cuotasPagadas || 0); val('dd-vence', d.proximoVencimiento);
   opcionesCategoriaGasto(document.getElementById('dd-cat'), d.catId);
+  const tj = document.getElementById('dd-tarjeta'); if (tj) tj.open = !!d.fechaCompra;
   document.getElementById('dd-preview').textContent = '';
   modoDeuda(true);
   openSheet('sheet-deuda');
@@ -142,10 +143,8 @@ guardarDeuda = function(){
 
 // Botón ✎ en la tarjeta de la deuda.
 const deudaCardHTMLEdic = deudaCardHTML;
-deudaCardHTML = function(d){
-  return deudaCardHTMLEdic(d).replace(/(<button[^>]*aria-label="Eliminar deuda")/,
-    `<button class="del-btn" onclick="abrirEditarDeuda('${d.id}')" aria-label="Editar">✎</button>$1`);
-};
+// (Editar ahora vive en el ⋮ de la tarjeta, junto con Eliminar.)
+deudaCardHTML = function(d){ return deudaCardHTMLEdic(d); };
 
 /* ---------- Editar un gasto: también de dónde salió ---------- */
 editable = function(m){ return editableRec(m); };   // los enlazados también se corrigen
@@ -160,7 +159,7 @@ abrirEditarMov = function(movId){
   const sobres = sobresParaGastar();
   const actual = m.sobreId && state.sobres.find(s => s.id === m.sobreId && s.estado === 'activo');
   if (actual && !sobres.includes(actual)) sobres.unshift(actual);
-  sel.innerHTML = `<option value="">Plata libre</option>` +
+  sel.innerHTML = `<option value="">Lo disponible</option>` +
     sobres.map(s => {
       // Lo que tendría el sobre si se deshace este gasto.
       const tendria = Math.max(0, s.guardado) + (s.id === m.sobreId ? (m.sobreCubierto || 0) : 0);

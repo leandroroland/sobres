@@ -114,7 +114,7 @@ function registrarGastoDeSobre(sobreId){
   if (!s) return;
   fuentePreferida = s.id;
   if (s.catId && state.categorias.some(c => c.id === s.catId)) abrirCategoriaKeypad('gasto', s.catId);
-  else openSheet('sheet-gasto');
+  else abrirCategoriaKeypad('gasto', null);
 }
 
 /* ---------- Vencimientos y días de gracia ---------- */
@@ -142,27 +142,32 @@ function colorVencimiento(v){ return v.vencido && !v.enGracia ? 'var(--red)' : (
 
 /* ---------- Pagar: confirmar el monto aproximado ---------- */
 const pagarSobreRec = pagarSobre;
+let montoRealOk = null; // el sobre al que ya se le confirmó el monto real
 pagarSobre = function(sobreId){
   const s = state.sobres.find(x => x.id === sobreId);
-  if (s && s.estimado && !s.deudaId){
-    const txt = prompt(`¿Cuánto vino ${s.nombre} esta vez? (era aproximado: ${fmt(s.monto)})`, String(s.monto));
-    if (txt === null) return;
-    const real = Math.round(parseFloat(String(txt).replace(/\./g, '').replace(',', '.')) * 100) / 100;
-    if (!real || real <= 0){ toast('Ingresá el monto real'); return; }
-    s.monto = real; s.montoConfirmadoEn = todayStr();
-    const sobra = centavos(s.guardado - real);
-    const destino = cuentasIngreso()[0];
-    if (sobra > 0 && destino){
-      // Lo guardado de más vuelve a la plata libre antes de pagar.
-      s.guardado = real;
-      const reserva = state.cuentas.find(c => c.id === s.cuentaId);
-      if (reserva) reserva.saldo = centavos(reserva.saldo - sobra);
-      destino.saldo = centavos(destino.saldo + sobra);
-      state.movimientos.push({ id: uid(), tipo: 'retiro_sobre', fecha: todayStr(), hora: horaAhora(), sobreId: s.id, sobreNombre: s.nombre,
-        reservaCuentaId: s.cuentaId, destinoCuentaId: destino.id, destinoCuentaNombre: destino.nombre, monto: sobra,
-        descripcion: 'Sobró: el monto real fue menor al aproximado' });
-    }
-    save();
+  if (s && s.estimado && !s.deudaId && montoRealOk !== sobreId){
+    pedir({ titulo: `¿Cuánto vino ${s.nombre}?`, texto: `Era aproximado: ${fmt(s.monto)}.`, ok: 'Pagar', campo: { label: 'Monto real', tipo: 'number', valor: String(s.monto) } }).then(txt => {
+      if (txt === null) return;
+      const real = Math.round(parseFloat(String(txt).replace(/\./g, '').replace(',', '.')) * 100) / 100;
+      if (!real || real <= 0){ toast('Ingresá el monto real'); return; }
+      s.monto = real; s.montoConfirmadoEn = todayStr();
+      const sobra = centavos(s.guardado - real);
+      const destino = cuentasIngreso()[0];
+      if (sobra > 0 && destino){
+        // Lo guardado de más vuelve a la plata libre antes de pagar.
+        s.guardado = real;
+        const reserva = state.cuentas.find(c => c.id === s.cuentaId);
+        if (reserva) reserva.saldo = centavos(reserva.saldo - sobra);
+        destino.saldo = centavos(destino.saldo + sobra);
+        state.movimientos.push({ id: uid(), tipo: 'retiro_sobre', fecha: todayStr(), hora: horaAhora(), sobreId: s.id, sobreNombre: s.nombre,
+          reservaCuentaId: s.cuentaId, destinoCuentaId: destino.id, destinoCuentaNombre: destino.nombre, monto: sobra,
+          descripcion: 'Sobró: el monto real fue menor al aproximado' });
+      }
+      save();
+      montoRealOk = sobreId;
+      try { pagarSobre(sobreId); } finally { montoRealOk = null; }
+    });
+    return;
   }
   pagarSobreRec(sobreId);
 };
@@ -338,7 +343,7 @@ renderMetricas = function(){
       ${sugs.map(s => `<div class="list-row" style="padding:8px 0">
         <div><div class="l-name">${escHtml(s.cat.icon || '')} ${escHtml(s.cat.nombre)}</div>
         <div class="l-sub">${s.n} veces en 60 días · ≈ ${fmt(s.porVez)}${s.cada ? ` cada ${s.cada} días` : ''} · ≈ ${fmt(s.porMes)} por mes</div></div>
-        <div class="l-right"><button style="padding:6px 12px; font-size:13px" onclick="crearSobreSugerido('${s.cat.id}')">Armar sobre</button></div>
+        <div class="l-right"><button style="padding:6px 12px; font-size:0.8125rem" onclick="crearSobreSugerido('${s.cat.id}')">Armar sobre</button></div>
       </div>`).join('')}
     </div>`);
 };

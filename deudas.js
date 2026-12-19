@@ -63,16 +63,33 @@ function guardarDeuda(){
   save(); closeSheet('sheet-deuda'); renderAll(); toast('Deuda agregada con su sobre de cuota');
 }
 
+// ⋮ de la deuda: editar o eliminar (eliminar no queda suelto en la tarjeta).
+let opcDeudaId = null;
+function abrirOpcionesDeuda(deudaId){
+  const d = (state.deudas || []).find(x => x.id === deudaId);
+  if (!d) return;
+  opcDeudaId = deudaId;
+  document.getElementById('do-titulo').textContent = d.nombre;
+  openSheet('sheet-deuda-opciones');
+}
+// Pasa de una hoja a la otra sin tocar el historial del navegador (si no, "atrás" cerraría la nueva).
+function abrirEditarDeudaDesdeOpciones(){
+  document.getElementById('sheet-deuda-opciones').classList.remove('open');
+  abrirEditarDeuda(opcDeudaId);
+  if (openSheetsCount > 1) openSheetsCount--;
+}
 function eliminarDeudaConfirm(deudaId){
   const d = state.deudas.find(x => x.id === deudaId);
   if (!d) return;
-  if (!confirm(`¿Eliminar la deuda "${d.nombre}"? Si su sobre está vacío también se elimina.`)) return;
-  d.estado = 'cancelada';
-  const s = sobreDeDeuda(d);
-  if (s && s.guardado <= 0) state.sobres = state.sobres.filter(x => x.id !== s.id);
-  else if (s) delete s.deudaId;
-  state.deudas = state.deudas.filter(x => x.id !== deudaId);
-  save(); renderAll(); toast('Deuda eliminada');
+  confirmar('Si su sobre está vacío, también se elimina.', { titulo: `¿Eliminar ${d.nombre}?`, ok: 'Eliminar', peligro: true }).then(ok => {
+    if (!ok) return;
+    d.estado = 'cancelada';
+    const s = sobreDeDeuda(d);
+    if (s && s.guardado <= 0) state.sobres = state.sobres.filter(x => x.id !== s.id);
+    else if (s) delete s.deudaId;
+    state.deudas = state.deudas.filter(x => x.id !== deudaId);
+    closeSheet('sheet-deuda-opciones'); save(); renderAll(); toast('Deuda eliminada');
+  });
 }
 
 /* ---------- Pagar la cuota (envuelve pagarSobre de app.js) ---------- */
@@ -115,7 +132,7 @@ function deudaCardHTML(d){
     const estadoHoy = c.vencido ? '' : !isIncomeDayToday() ? 'hoy no hace falta'
       : c.cubiertoHoy ? '<span style="color:var(--green)">✓ hoy cubierto</span>' : c.minimoHoy > 0 ? 'hoy ' + fmt(c.minimoHoy) : '';
     const extra = [];
-    if (typeof minimoSubio === "function" && minimoSubio(c)) extra.push(`<span style="color:var(--amber)">↑ subió de ${fmt(c.ritmoParejo)} por días sin aportar</span>`);
+    if (typeof minimoSubio === "function" && minimoSubio(c)) extra.push('<span style="color:var(--amber)">atrasado: hoy pide más</span>');
     if (s.guardado < 0) extra.push(`<span style="color:var(--red)">arrastra ${fmt(-s.guardado)} de déficit</span>`);
     const lista = s.guardado >= s.monto;
     cuota = `<div class="cuota-mes">
@@ -124,7 +141,7 @@ function deudaCardHTML(d){
       ${extra.length ? `<div class="faltante-row">${extra.join(' · ')}</div>` : ''}
       <div class="card-actions">
         ${c.vencido || lista ? '' : `<button onclick="abrirAportar('${s.id}')">${c.cubiertoHoy ? 'Aportar de más' : 'Aportar'}</button>`}
-        ${lista ? `<button class="primary" onclick="pagarSobre('${s.id}')">Pagar cuota</button>` : c.vencido ? `<button onclick="abrirAportar('${s.id}')">Aportar</button><button onclick="pagarSobre('${s.id}')">Pagar igual</button>` : ''}
+        ${lista ? `<button class="primary" onclick="pedirPagarSobre('${s.id}')">Pagar cuota</button>` : c.vencido ? `<button onclick="abrirAportar('${s.id}')">Aportar</button><button onclick="pedirPagarSobre('${s.id}')">Pagar igual</button>` : ''}
       </div>
     </div>`;
   }
@@ -138,7 +155,7 @@ function deudaCardHTML(d){
           <div class="card-sub">${d.acreedor ? escHtml(d.acreedor) + ' · ' : ''}${vence}</div>
         </div>
       </div>
-      <button style="padding:4px 7px; border:none; background:none; font-size:15px; color:var(--text-3);" onclick="eliminarDeudaConfirm('${d.id}')" aria-label="Eliminar deuda">✕</button>
+      <button onclick="abrirOpcionesDeuda('${d.id}')" aria-label="Opciones de la deuda">⋮</button>
     </div>
     ${d.cuotasTotal ? `<div class="faltante-row" style="margin-top:0">${d.cuotasPagadas || 0} de ${d.cuotasTotal} cuotas · quedan ${fmt(pend)}</div>` : ''}
     ${cuota}
@@ -152,7 +169,7 @@ function renderDeudas(){
   const total = ds.reduce((a, d) => a + (deudaPendiente(d) || 0), 0);
   tit.textContent = ds.length ? `Deudas · ${fmt(total)} pendiente` : 'Deudas';
   box.innerHTML = ds.length ? ds.map(deudaCardHTML).join('')
-    : `<div class="empty">Sin deudas cargadas. Tocá + → Nueva deuda para sumar una tarjeta o Go Cuotas.</div>`;
+    : `<div class="empty">Sin deudas. Tocá + → Deuda en cuotas para sumar una tarjeta o Go Cuotas.</div>`;
   const hoy = document.getElementById('home-hoy');
   if (hoy){
     const pend = pendienteGuardarHoy();

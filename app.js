@@ -109,11 +109,62 @@ function saldoNoAsignado(cuentaId){
   return Math.round((c.saldo - asignado) * 100) / 100;
 }
 // Gastar más de lo que hay en la cuenta se permite (la app puede estar desfasada), pero avisando.
-function okSaldoNegativo(cuenta, monto){
+// Si hace falta confirmar, se abre una hoja y la acción se repite sola al tocar "Sí" (reintento = nombre de la función global).
+let saldoNegConfirmado = false;
+function okSaldoNegativo(cuenta, monto, reintento){
   const queda = Math.round((cuenta.saldo - monto) * 100) / 100;
   if (queda >= 0 || cuenta.saldo - monto >= -0.005) return true;
-  return confirm(`${cuenta.nombre} tiene ${fmt(cuenta.saldo)}. Con este gasto queda en ${fmt(queda)}. ¿Registrarlo igual?`);
+  if (saldoNegConfirmado){ saldoNegConfirmado = false; return true; }
+  confirmar(`${cuenta.nombre} tiene ${fmt(cuenta.saldo)}. Con este gasto queda en ${fmt(queda)}.`, { titulo: '¿Anotarlo igual?', ok: 'Sí, anotar' })
+    .then(ok => { if (ok && reintento && typeof window[reintento] === 'function'){ saldoNegConfirmado = true; window[reintento](); } });
+  return false;
 }
+// Un monto muy por encima de lo normal (un 000 de más) pide confirmación.
+const MONTO_GRANDE = 2000000;
+let montoGrandeConfirmado = false;
+function okMontoGrande(monto, reintento){
+  if (monto < MONTO_GRANDE) return true;
+  if (montoGrandeConfirmado){ montoGrandeConfirmado = false; return true; }
+  confirmar(`Vas a anotar ${fmt(monto)}. ¿Está bien el monto?`, { titulo: '¿Es correcto?', ok: 'Sí, es correcto', no: 'Corregir' })
+    .then(ok => { if (ok && reintento && typeof window[reintento] === 'function'){ montoGrandeConfirmado = true; window[reintento](); } });
+  return false;
+}
+
+/* ---------- Confirmar o pedir un dato con una hoja de la app (no con los avisos del navegador) ---------- */
+let pedirResolver = null;
+function pedir({ titulo = '', texto = '', ok = 'Aceptar', no = 'Cancelar', peligro = false, campo = null } = {}){
+  if (pedirResolver) pedirResolver(null);
+  document.getElementById('cf-titulo').textContent = titulo;
+  const t = document.getElementById('cf-texto'); t.textContent = texto; t.hidden = !texto;
+  const okB = document.getElementById('cf-ok');
+  okB.textContent = ok; okB.className = peligro ? 'primary peligro-btn' : 'primary';
+  document.getElementById('cf-no').textContent = no;
+  const wrap = document.getElementById('cf-campo');
+  const inp = document.getElementById('cf-input');
+  wrap.hidden = !campo;
+  if (campo){
+    document.getElementById('cf-label').textContent = campo.label || '';
+    inp.type = campo.tipo || 'text';
+    inp.inputMode = campo.tipo === 'number' ? 'numeric' : '';
+    inp.value = campo.valor != null ? campo.valor : '';
+  }
+  openSheet('sheet-confirmar');
+  if (campo) setTimeout(() => inp.focus(), 50);
+  return new Promise(res => { pedirResolver = res; });
+}
+function pedirResponder(si){
+  const r = pedirResolver; pedirResolver = null;
+  const campo = !document.getElementById('cf-campo').hidden;
+  const v = document.getElementById('cf-input').value;
+  if (document.getElementById('sheet-confirmar').classList.contains('open')) closeSheet('sheet-confirmar');
+  if (r) r(si ? (campo ? v : true) : (campo ? null : false));
+}
+function confirmar(texto, opts = {}){ return pedir({ ...opts, texto }); }
+// Cerrar la hoja de cualquier forma (atrás, fondo, arrastrar) cuenta como "Cancelar".
+new MutationObserver(() => {
+  const el = document.getElementById('sheet-confirmar');
+  if (el && !el.classList.contains('open') && pedirResolver) pedirResponder(false);
+}).observe(document.getElementById('sheet-confirmar'), { attributes: true, attributeFilter: ['class'] });
 function cuentasIngreso(){ return state.cuentas.filter(c => !cuentaEsReserva(c.id)); }
 
 /* ---------- Fechas / cálculo de mínimo diario ---------- */
@@ -241,7 +292,7 @@ let catCreateMode = 'gasto';
 function fillSheetExtras(id){
   if (id === 'sheet-sobre'){
     const sel = document.getElementById('sb-cuenta');
-    sel.innerHTML = state.cuentas.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+    sel.innerHTML = state.cuentas.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('');
     if (editingSobreId){
       const s = state.sobres.find(x => x.id === editingSobreId);
       iconSelState['sb-icon-sel'] = s.icon; iconElegido['sb-icon-sel'] = true;
@@ -281,7 +332,7 @@ function fillSheetExtras(id){
   if (id === 'sheet-transferencia'){
     // A una cuenta con sobres no se transfiere: esa plata se suma con "Aportar" a un sobre.
     const dest = state.cuentas.filter(c => c.id !== opcCuentaId && !cuentaTieneSobres(c.id));
-    document.getElementById('tr-destino').innerHTML = dest.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+    document.getElementById('tr-destino').innerHTML = dest.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('');
     document.getElementById('tr-monto').value = '';
     const origen = state.cuentas.find(c => c.id === opcCuentaId);
     document.getElementById('tr-titulo').textContent = 'Transferir desde ' + (origen ? origen.nombre : '');
@@ -289,7 +340,7 @@ function fillSheetExtras(id){
   if (id === 'sheet-ingreso-cuenta'){
     const opciones = cuentasIngreso();
     document.getElementById('ic-cuenta').innerHTML = opciones.length
-      ? opciones.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('')
+      ? opciones.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('')
       : '<option value="">No hay cuentas de ingreso</option>';
     if (opcCuentaId) document.getElementById('ic-cuenta').value = opcCuentaId;
     document.getElementById('ic-monto').value = '';
@@ -303,22 +354,22 @@ function fillSheetExtras(id){
   if (id === 'sheet-aportar'){
     const origenes = cuentasIngreso();
     document.getElementById('aportar-origen').innerHTML = origenes.length
-      ? origenes.map(c => `<option value="${c.id}">${c.nombre} · ${fmt(c.saldo)}</option>`).join('')
+      ? origenes.map(c => `<option value="${c.id}">${escHtml(c.nombre)} · ${fmt(c.saldo)}</option>`).join('')
       : '<option value="">Sin cuentas de ingreso disponibles</option>';
   }
   if (id === 'sheet-retirar'){
     const opciones = cuentasIngreso();
     document.getElementById('retirar-destino').innerHTML = opciones.length
-      ? opciones.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('')
+      ? opciones.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('')
       : '<option value="">No hay cuentas de ingreso</option>';
   }
   if (id === 'sheet-gasto'){
     document.getElementById('gasto-monto').value = '';
     document.getElementById('gasto-cat-select').innerHTML = '<option value="">Sin categoría</option>' +
-      state.categorias.map(c => `<option value="${c.id}">${c.icon} ${c.nombre}</option>`).join('');
+      state.categorias.map(c => `<option value="${c.id}">${escHtml(c.icon)} ${escHtml(c.nombre)}</option>`).join('');
     const cuentas = cuentasIngreso();
     document.getElementById('gasto-cuenta').innerHTML = cuentas.length
-      ? cuentas.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('')
+      ? cuentas.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('')
       : '<option value="">No hay cuentas de ingreso</option>';
     document.getElementById('gasto-fecha').value = nowDatetimeLocal();
   }
@@ -343,7 +394,13 @@ function pickIcon(containerId, key, ic){
 /* ---------- Menu "+": entradas hacia cada flujo ---------- */
 function abrirNuevoSobre(){ editingSobreId = null; switchSheet('sheet-add-menu', 'sheet-sobre'); }
 function abrirNuevaCategoria(tipo){ catCreateMode = tipo; switchSheet('sheet-add-menu', 'sheet-categoria'); }
-function abrirGastoLibre(){ switchSheet('sheet-add-menu', 'sheet-gasto'); }
+// Un solo camino para anotar un gasto: el teclado (desde + se elige la categoría ahí mismo).
+function abrirGastoLibre(){
+  // Pasa del menú al teclado sin tocar el historial del navegador (si no, "atrás" cerraría el teclado).
+  document.getElementById('sheet-add-menu').classList.remove('open');
+  abrirCategoriaKeypad('gasto', null);
+  if (openSheetsCount > 1) openSheetsCount--;
+}
 function abrirIngresoRapido(){ opcCuentaId = null; switchSheet('sheet-add-menu', 'sheet-ingreso-cuenta'); }
 
 /* ---------- Crear / editar sobre ---------- */
@@ -401,9 +458,11 @@ function eliminarSobreConfirm(sobreId){
     document.getElementById('retirar-info').textContent = `Antes de eliminar "${s.nombre}", elegí a qué cuenta vuelven los ${fmt(s.guardado)} guardados.`;
     return;
   }
-  if (!confirm(`¿Eliminar el sobre "${s.nombre}"? Esto no se puede deshacer.`)) return;
-  state.sobres = state.sobres.filter(x => x.id !== sobreId);
-  save(); closeSheet('sheet-sobre-opciones'); renderAll(); toast('Sobre eliminado');
+  confirmar('No se puede deshacer.', { titulo: `¿Eliminar ${s.nombre}?`, ok: 'Eliminar', peligro: true }).then(ok => {
+    if (!ok) return;
+    state.sobres = state.sobres.filter(x => x.id !== sobreId);
+    save(); closeSheet('sheet-sobre-opciones'); renderAll(); toast('Sobre eliminado');
+  });
 }
 function abrirRetirarSobre(sobreId){
   opcSobreId = sobreId;
@@ -518,14 +577,35 @@ function pagarSobre(sobreId){
   save(); renderAll();
   toast(deuda > 0 ? `Pagado con déficit de ${fmt(deuda)}` : 'Sobre pagado');
 }
+// Pagar pide confirmación (un toque de más no saca plata) y deja Deshacer.
+function pedirPagarSobre(sobreId){
+  const s = state.sobres.find(x => x.id === sobreId);
+  if (!s) return;
+  const falta = Math.max(0, s.monto - s.guardado);
+  // Con faltante o monto aproximado, las hojas propias de esos casos ya preguntan.
+  if (falta > 0.005 || (s.estimado && !s.deudaId)) return pagarSobre(sobreId);
+  const res = state.cuentas.find(c => c.id === s.cuentaId);
+  confirmar(`Salen ${fmt(Math.max(0, s.guardado))} de ${res ? res.nombre : 'la reserva'}.`, { titulo: `¿Pagar ${s.nombre}?`, ok: 'Sí, pagar' }).then(ok => {
+    if (!ok) return;
+    const antes = new Set(state.movimientos.map(m => m.id));
+    pagarSobre(sobreId);
+    const nuevos = state.movimientos.filter(m => !antes.has(m.id) && ['pago_sobre', 'retiro_sobre'].includes(m.tipo)).map(m => m.id);
+    if (!nuevos.length) return;
+    toast(`Pagaste ${s.nombre}`, { label: 'Deshacer', fn: () => {
+      nuevos.slice().reverse().forEach(id => revertirYAnular(id, 'Deshecho al pagar'));
+      save(); renderAll(); toast('Pago deshecho');
+    } });
+  });
+}
 function extenderSobre(sobreId){
   const sobre = state.sobres.find(s => s.id === sobreId);
-  const nueva = prompt('Nueva fecha objetivo (YYYY-MM-DD):', sobre.fechaObjetivo);
-  if (!nueva) return;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(nueva)){ toast('Formato de fecha inválido'); return; }
-  sobre.fechaObjetivo = nueva;
-  delete sobre.diaMes; // la próxima renovación toma el día de la fecha extendida
-  save(); renderAll(); toast('Fecha extendida');
+  pedir({ titulo: `Nueva fecha para ${sobre.nombre}`, ok: 'Cambiar fecha', campo: { label: 'Para cuándo', tipo: 'date', valor: sobre.fechaObjetivo } }).then(nueva => {
+    if (!nueva) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nueva)){ toast('Elegí una fecha'); return; }
+    sobre.fechaObjetivo = nueva;
+    delete sobre.diaMes; // la próxima renovación toma el día de la fecha extendida
+    save(); renderAll(); toast('Fecha cambiada');
+  });
 }
 
 /* ---------- Calendario de sobre (pasado / hoy / futuro) ---------- */
@@ -596,10 +676,12 @@ function eliminarCategoriaConfirm(tipo, catId){
   const list = tipo === 'gasto' ? state.categorias : state.categoriasIngreso;
   const cat = list.find(c => c.id === catId);
   if (!cat) return;
-  if (!confirm(`Eliminar "${cat.nombre}"? Los movimientos ya registrados se mantienen en el historial, pero quedan sin esta categoría.`)) return;
-  if (tipo === 'gasto') state.categorias = state.categorias.filter(c => c.id !== catId);
-  else state.categoriasIngreso = state.categoriasIngreso.filter(c => c.id !== catId);
-  save(); renderHome(); toast('Categoría eliminada');
+  confirmar('Lo ya anotado queda en el historial, sin esta categoría.', { titulo: `¿Eliminar ${cat.nombre}?`, ok: 'Eliminar', peligro: true }).then(ok => {
+    if (!ok) return;
+    if (tipo === 'gasto') state.categorias = state.categorias.filter(c => c.id !== catId);
+    else state.categoriasIngreso = state.categoriasIngreso.filter(c => c.id !== catId);
+    save(); renderHome(); toast('Categoría eliminada');
+  });
 }
 function totalCategoria(tipo, catId){
   const mk = monthKey();
@@ -615,11 +697,16 @@ function abrirCategoriaKeypad(mode, catId){
   kpMode = mode; kpCatId = catId; kpValue = '';
   const list = mode === 'gasto' ? state.categorias : state.categoriasIngreso;
   const cat = list.find(c => c.id === catId);
-  document.getElementById('kp-label').textContent = cat ? cat.nombre : '';
+  // Sin categoría (desde + o desde un sobre): se elige en el mismo teclado.
+  const lbl = document.getElementById('kp-label'), selCat = document.getElementById('kp-cat');
+  lbl.textContent = cat ? cat.nombre : '';
+  lbl.hidden = !cat;
+  selCat.hidden = !!cat;
+  if (!cat) selCat.innerHTML = `<option value="">${mode === 'gasto' ? 'Gasto sin categoría' : 'Ingreso sin categoría'}</option>` + list.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.icon || '')} ${escHtml(c.nombre)}</option>`).join('');
   document.getElementById('kp-display').textContent = fmt(0);
   const cuentas = cuentasIngreso();
   document.getElementById('kp-cuenta').innerHTML = cuentas.length
-    ? cuentas.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('')
+    ? cuentas.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('')
     : '<option value="">No hay cuentas de ingreso</option>';
   document.getElementById('kp-fecha').value = nowDatetimeLocal();
   document.getElementById('kp-confirm-btn').textContent = mode === 'gasto' ? 'Registrar gasto' : 'Registrar ingreso';
@@ -628,7 +715,7 @@ function abrirCategoriaKeypad(mode, catId){
 function kpPress(d){
   if (kpValue === '0') kpValue = '';
   kpValue += d;
-  if (kpValue.length > 9) kpValue = kpValue.slice(0,9);
+  if (kpValue.length > 8) kpValue = kpValue.slice(0,8);
   document.getElementById('kp-display').textContent = fmt(parseInt(kpValue || '0', 10));
 }
 function kpBackspace(){
@@ -645,7 +732,8 @@ function kpConfirm(){
   const [fecha, hora] = dt.split('T');
   const list = kpMode === 'gasto' ? state.categorias : state.categoriasIngreso;
   const cat = list.find(c => c.id === kpCatId);
-  if (kpMode === 'gasto' && !okSaldoNegativo(cuenta, monto)) return;
+  if (!okMontoGrande(monto, 'kpConfirm')) return;
+  if (kpMode === 'gasto' && !okSaldoNegativo(cuenta, monto, 'kpConfirm')) return;
   if (kpMode === 'gasto'){
     cuenta.saldo -= monto;
     state.movimientos.push({ id: uid(), tipo: 'gasto', fecha, hora, catId: kpCatId, catNombre: cat ? cat.nombre : '', cuentaId, cuentaNombre: cuenta.nombre, monto });
@@ -667,7 +755,8 @@ function confirmarGasto(){
   if (!cuentaId){ toast('Elegí una cuenta'); return; }
   const [fecha, hora] = dt.split('T');
   const cuenta = state.cuentas.find(c => c.id === cuentaId);
-  if (!okSaldoNegativo(cuenta, monto)) return;
+  if (!okMontoGrande(monto, 'confirmarGasto')) return;
+  if (!okSaldoNegativo(cuenta, monto, 'confirmarGasto')) return;
   cuenta.saldo -= monto;
   const cat = catId ? state.categorias.find(c => c.id === catId) : null;
   state.movimientos.push({ id: uid(), tipo: 'gasto', fecha, hora, catId, catNombre: cat ? cat.nombre : '', cuentaId, cuentaNombre: cuenta.nombre, monto });
@@ -744,16 +833,18 @@ function eliminarCuentaConfirm(cuentaId){
   if (enUso){ toast('Esta cuenta tiene sobres activos, movelos antes de eliminarla'); return; }
   const c = state.cuentas.find(x => x.id === cuentaId);
   if (Math.abs(c.saldo) >= 0.01){ toast(`Tiene ${fmt(c.saldo)}. Transferí o corregí el saldo a $0 antes de eliminarla`); return; }
-  if (!confirm(`¿Eliminar la cuenta "${c.nombre}"? Sus movimientos quedan en el historial.`)) return;
-  state.cuentas = state.cuentas.filter(x => x.id !== cuentaId);
-  save(); closeSheet('sheet-cuenta-detalle'); renderAll(); toast('Cuenta eliminada');
+  confirmar('Sus movimientos quedan en el historial.', { titulo: `¿Eliminar ${c.nombre}?`, ok: 'Eliminar', peligro: true }).then(ok => {
+    if (!ok) return;
+    state.cuentas = state.cuentas.filter(x => x.id !== cuentaId);
+    save(); closeSheet('sheet-cuenta-detalle'); renderAll(); toast('Cuenta eliminada');
+  });
 }
 
 /* ---------- Eliminar movimiento del historial (deshace su efecto) ---------- */
 function eliminarMovimiento(movId){
   const m = state.movimientos.find(x => x.id === movId);
   if (!m) return;
-  if (!confirm('¿Eliminar este movimiento? Se deshace su efecto en cuentas y sobres.')) return;
+  // La confirmación (con motivo) la hace la hoja de anular de historial.js.
   const cuenta = id => state.cuentas.find(c => c.id === id);
   const sobre = id => state.sobres.find(s => s.id === id);
   if (m.tipo === 'aporte'){
@@ -845,10 +936,10 @@ function sobreCardHTML(sobre){
   const actions = c.vencido
     ? `<div class="card-actions">
          <button onclick="extenderSobre('${sobre.id}')">Extender fecha</button>
-         <button onclick="pagarSobre('${sobre.id}')">Pagar igual</button>
+         <button onclick="pedirPagarSobre('${sobre.id}')">Pagar igual</button>
        </div>`
     : `<div class="card-actions">
-         ${sobre.guardado >= sobre.monto ? `<button class="primary" onclick="pagarSobre('${sobre.id}')">Pagar sobre</button>`
+         ${sobre.guardado >= sobre.monto ? `<button class="primary" onclick="pedirPagarSobre('${sobre.id}')">Pagar sobre</button>`
            : `<button onclick="abrirAportar('${sobre.id}')">${c.cubiertoHoy ? 'Aportar de más' : 'Aportar'}</button>`}
        </div>`;
   const faltanteLine = (!c.vencido && sobre.estado === 'activo' && c.faltante > 0)
@@ -857,16 +948,16 @@ function sobreCardHTML(sobre){
   <div class="card sobre-card sobre-flap ${c.vencido ? 'overdue' : ''}" data-sobre="${sobre.id}">
     <div class="card-top">
       <div class="card-left">
-        <div class="icon-box" style="background:var(--${color}-bg); color:var(--${color})">${sobre.icon}</div>
+        <div class="icon-box" style="background:var(--${color}-bg); color:var(--${color})">${escHtml(sobre.icon)}</div>
         <div>
-          <div class="card-name">${sobre.nombre}</div>
+          <div class="card-name">${escHtml(sobre.nombre)}</div>
           <div class="card-sub">${sub}</div>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:4px;">
         ${badge}
-        <button style="padding:4px 7px; border:none; background:none; font-size:15px; color:var(--text-3);" onclick="abrirCalendarioSobre('${sobre.id}')" aria-label="Calendario del sobre">📅</button>
-        <button style="padding:4px 7px; border:none; background:none; font-size:16px; color:var(--text-3);" onclick="abrirOpcionesSobre('${sobre.id}')" aria-label="Opciones del sobre">⋮</button>
+        <button style="padding:4px 7px; border:none; background:none; font-size:0.9375rem; color:var(--text-3);" onclick="abrirCalendarioSobre('${sobre.id}')" aria-label="Calendario del sobre">📅</button>
+        <button style="padding:4px 7px; border:none; background:none; font-size:1rem; color:var(--text-3);" onclick="abrirOpcionesSobre('${sobre.id}')" aria-label="Opciones del sobre">⋮</button>
       </div>
     </div>
     <div class="progress"><div class="fill ${c.vencido?'danger':''}" style="width:${pctClamped}%"></div></div>
@@ -899,7 +990,7 @@ function renderHome(){
 
   const editSlot = document.getElementById('cat-edit-bar-slot');
   editSlot.innerHTML = catEditMode
-    ? `<div class="edit-bar"><span>Tocá una para cambiar nombre o ícono · arrastrá para ordenar</span><button onclick="exitCatEditMode()">Listo</button></div>` : '';
+    ? `<div class="edit-bar"><span>Tocá una para cambiarla o eliminarla. Arrastrá para ordenar.</span><button onclick="exitCatEditMode()">Listo</button></div>` : '';
 
   const list = catTab === 'gasto' ? state.categorias : state.categoriasIngreso;
   const grid = document.getElementById('home-categorias');
@@ -909,10 +1000,9 @@ function renderHome(){
         const color = colorFor(cat.id);
         const total = totalCategoria(catTab, cat.id);
         return `<button class="cat-card" data-cat-id="${cat.id}" onclick="abrirCategoriaKeypad('${catTab}','${cat.id}')">
-          ${catEditMode ? `<span class="cat-del-badge" onclick="event.stopPropagation(); eliminarCategoriaConfirm('${catTab}','${cat.id}')">✕</span>` : ''}
-          <div class="icon-box" style="background:var(--${color}-bg); color:var(--${color})">${cat.icon}</div>
-          <div class="name">${cat.nombre}</div>
-          <div class="amt">${fmt(total)} <span>· ${MESES_CORTOS[new Date().getMonth()]}</span></div>
+          <div class="icon-box" style="background:var(--${color}-bg); color:var(--${color})">${escHtml(cat.icon)}</div>
+          <div class="name">${escHtml(cat.nombre)}</div>
+          <div class="amt">${total > 0 ? `${fmt(total)} <span>en ${MESES_CORTOS[new Date().getMonth()]}</span>` : '&nbsp;'}</div>
         </button>`;
       }).join('')
     : `<div class="empty" style="grid-column:1/-1;">Sin categorías de ${catTab === 'gasto' ? 'gasto' : 'ingreso'} todavía.</div>`;
@@ -930,7 +1020,7 @@ function renderCuentas(){
     <button class="card acc-card" data-cuenta-id="${c.id}" style="display:block; width:100%; text-align:left;" onclick="abrirOpcionesCuenta('${c.id}')">
       <div class="card-top" style="margin-bottom:0">
         <div>
-          <div class="card-name">${c.nombre}</div>
+          <div class="card-name">${escHtml(c.nombre)}</div>
           <span class="badge ${reserva ? 'reserva' : 'ingresobadge'}">${reserva ? 'reserva' : 'ingreso'}</span>
         </div>
         <div style="font-weight:600">${fmt(c.saldo)}</div>
@@ -1012,7 +1102,7 @@ function movRowHTML(m){
     nombre = 'Transferencia'; donde = `${m.origenNombre || ''} → ${m.destinoNombre || ''}`;
     signo = ''; color = 'var(--text-2)';
   } else {
-    nombre = (state.categorias.find(c => c.id === m.catId)||{}).nombre || m.catNombre || 'Gasto suelto'; donde = m.cuentaNombre || '';
+    nombre = (state.categorias.find(c => c.id === m.catId)||{}).nombre || m.catNombre || 'Gasto'; donde = m.cuentaNombre || '';
     signo = '-'; color = 'var(--red)';
   }
   nombre = escHtml(nombre);
@@ -1065,8 +1155,10 @@ function toggleDiaIngreso(n){
   save(); renderAjustes(); renderHome();
 }
 function resetAll(){
-  if (!confirm('¿Borrar todos los datos de la app? Esto no se puede deshacer.')) return;
-  state = defaultState(); save(); renderAll(); toast('Datos borrados');
+  confirmar('Se borra todo lo de este teléfono. No se puede deshacer. Antes podés exportar una copia.', { titulo: '¿Borrar todos los datos?', ok: 'Borrar todo', peligro: true }).then(ok => {
+    if (!ok) return;
+    state = defaultState(); save(); renderAll(); toast('Datos borrados');
+  });
 }
 
 /* ---------- Exportar / importar ---------- */
@@ -1100,10 +1192,12 @@ function importarDatos(input){
     const data = (parsed && parsed.app === 'sobres' && parsed.data) ? parsed.data : parsed;
     if (!datosValidos(data)){ toast('El archivo no tiene datos de Sobres'); return; }
     const resumen = `${data.cuentas.length} cuentas, ${data.sobres.length} sobres y ${data.movimientos.length} movimientos`;
-    if (!confirm(`¿Importar ${resumen}? Esto reemplaza todos los datos actuales y no se puede deshacer.`)) return;
-    state = Object.assign(defaultState(), data);
-    if (!state.cuentas.length) state.cuentas = defaultState().cuentas;
-    save(); renderAll(); toast('Datos importados');
+    confirmar(`Reemplaza todo lo que hay ahora por ${resumen}. No se puede deshacer.`, { titulo: '¿Importar este archivo?', ok: 'Importar', peligro: true }).then(ok => {
+      if (!ok) return;
+      state = Object.assign(defaultState(), data);
+      if (!state.cuentas.length) state.cuentas = defaultState().cuentas;
+      save(); renderAll(); toast('Datos importados');
+    });
   };
   reader.onerror = () => toast('No se pudo leer el archivo');
   reader.readAsText(file);

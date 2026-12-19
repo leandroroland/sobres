@@ -8,7 +8,9 @@
 <meta name="theme-color" content="#f6f5f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151310" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -122,7 +124,7 @@
     </details>
   </div>
   <div class="hist-totales" id="hist-resumen"></div>
-  <button class="ghost" id="hf-anulados-btn" style="width:100%; margin-bottom:10px; font-size:12.5px" onclick="toggleVerAnulados()"></button>
+  <button class="ghost" id="hf-anulados-btn" style="width:100%; margin-bottom:10px; font-size:0.7812rem" onclick="toggleVerAnulados()"></button>
   <div id="historial-list"></div>
   <div class="hist-herr hist-pie">
     <details class="mas hist-mas" id="hist-mas-exportar">
@@ -220,11 +222,10 @@
     <h2>Añadir</h2>
     <div class="add-menu">
       <p class="add-grupo">Anotar</p>
-      <button class="primary" onclick="abrirGastoLibre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg></span><span class="t">Gasto<small>Con nota, fecha o sin categoría</small></span></button>
-      <button onclick="abrirIngresoRapido()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="t">Ingreso<small>Plata que entra a una cuenta</small></span></button>
+      <button onclick="abrirGastoLibre()"><span class="ic-wrap ic-salida"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-out"/></svg></span><span class="t">Gasto<small>Plata que sale</small></span></button>
+      <button onclick="abrirIngresoRapido()"><span class="ic-wrap ic-entrada"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-in"/></svg></span><span class="t">Ingreso<small>Plata que entra</small></span></button>
       <p class="add-grupo">Planificar</p>
-      <button onclick="abrirNuevoSobre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-envelope"/></svg></span><span class="t">Sobre<small>Gasto fijo, meta o reserva</small></span></button>
-      <button onclick="abrirGastoRecurrente()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg></span><span class="t">Gasto recurrente<small>Internet, monotributo, nafta</small></span></button>
+      <button onclick="abrirNuevoSobre()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-envelope"/></svg></span><span class="t">Sobre<small>Alquiler, internet, nafta, una meta</small></span></button>
       <button onclick="abrirNuevaDeuda()"><span class="ic-wrap"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-card"/></svg></span><span class="t">Deuda en cuotas<small>Tarjeta, Go Cuotas, préstamo</small></span></button>
       <p class="add-grupo">Categorías</p>
       <div class="add-fila">
@@ -262,7 +263,7 @@
         <option value="mensual">Todos los meses</option>
       </select></div>
     </div>
-    <label for="sb-uso">¿Cómo se usa la plata?</label>
+    <label for="sb-uso">Cómo se usa</label>
     <select id="sb-uso" onchange="actualizarUsoSobre()">
       <option value="pago">Se paga de una vez</option>
       <option value="consumo">Se gasta de a poco</option>
@@ -275,9 +276,9 @@
       <input id="sb-cada-dias" type="number" min="1" max="90" inputmode="numeric" placeholder="Ej: 18">
     </div>
     <div id="sb-pago-box">
-      <label for="sb-gracia">Días de gracia (opcional)</label>
+      <label for="sb-gracia">Días de margen (opcional)</label>
       <input id="sb-gracia" type="number" min="0" max="60" inputmode="numeric" placeholder="Ej: 7">
-      <p class="helper">Lo que sigue andando después de vencer. Te aviso antes del corte.</p>
+      <p class="helper">Cuántos días sigue andando si vence sin pagar (internet: 7). Te aviso antes del corte.</p>
       <label class="check-row" style="display:flex; gap:10px; align-items:center; margin-top:12px"><input type="checkbox" id="sb-estimado"> El monto es aproximado (lo confirmás al pagar)</label>
     </div>
     <label for="sb-cuenta">Se guarda en</label>
@@ -300,17 +301,20 @@
     <h2 id="dd-titulo">Nueva deuda en cuotas</h2>
     <label for="dd-nombre">¿Qué compraste o qué debés?</label>
     <input id="dd-nombre" placeholder="Ej: Zapatillas, Celular">
-    <label>¿Con qué / a quién?</label>
+    <label for="dd-acreedor">¿Con qué o a quién?</label>
     <input id="dd-acreedor" list="dd-acreedores" placeholder="Ej: Tarjeta mamá">
     <datalist id="dd-acreedores">
       <option value="Tarjeta mamá"><option value="Tarjeta hermano"><option value="Go Cuotas">
     </datalist>
-    <label>Fecha de compra (si es con tarjeta)</label>
-    <input id="dd-compra" type="date" onchange="actualizarPreviewTarjeta()">
-    <div style="display:flex; gap:10px">
-      <div style="flex:1"><label>Día de cierre</label><input id="dd-cierre" type="number" min="1" max="31" placeholder="Ej: 25" oninput="actualizarPreviewTarjeta()"></div>
-      <div style="flex:1"><label>Día de vencimiento</label><input id="dd-dia-vence" type="number" min="1" max="31" placeholder="Ej: 5" oninput="actualizarPreviewTarjeta()"></div>
-    </div>
+    <details class="mas" id="dd-tarjeta">
+      <summary>Es con tarjeta: calcular la primera cuota</summary>
+      <label for="dd-compra">Fecha de compra</label>
+      <input id="dd-compra" type="date" onchange="actualizarPreviewTarjeta()">
+      <div class="fila-2">
+        <div><label for="dd-cierre">Día de cierre</label><input id="dd-cierre" type="number" inputmode="numeric" min="1" max="31" placeholder="Ej: 25" oninput="actualizarPreviewTarjeta()"></div>
+        <div><label for="dd-dia-vence">Día de vencimiento</label><input id="dd-dia-vence" type="number" inputmode="numeric" min="1" max="31" placeholder="Ej: 5" oninput="actualizarPreviewTarjeta()"></div>
+      </div>
+    </details>
     <label for="dd-cat">Categoría de la compra (opcional)</label>
     <select id="dd-cat"></select>
     <div class="fila-2">
@@ -319,11 +323,11 @@
       <div><label for="dd-monto-total">Total (opcional)</label>
       <input id="dd-monto-total" type="number" inputmode="numeric" placeholder="Ej: 150000" oninput="actualizarPreviewTarjeta()"></div>
     </div>
-    <div style="display:flex; gap:10px">
-      <div style="flex:1"><label>Cuotas en total</label><input id="dd-total" type="number" placeholder="Ej: 6" oninput="actualizarPreviewTarjeta()"></div>
-      <div style="flex:1"><label>Ya pagadas</label><input id="dd-pagadas" type="number" placeholder="0" oninput="actualizarPreviewTarjeta()"></div>
+    <div class="fila-2">
+      <div><label for="dd-total">Cuotas en total</label><input id="dd-total" type="number" inputmode="numeric" placeholder="Ej: 6" oninput="actualizarPreviewTarjeta()"></div>
+      <div><label for="dd-pagadas">Ya pagadas</label><input id="dd-pagadas" type="number" inputmode="numeric" placeholder="0" oninput="actualizarPreviewTarjeta()"></div>
     </div>
-    <label>Próximo vencimiento</label>
+    <label for="dd-vence">Próxima cuota vence</label>
     <input id="dd-vence" type="date">
     <p class="helper" id="dd-preview"></p>
     <label for="dd-cuenta">La cuota se guarda en</label>
@@ -338,7 +342,7 @@
 <div class="sheet-overlay" id="sheet-categoria" onclick="closeSheetBg(event,'sheet-categoria')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="cat-titulo">Nueva categoría</h2>
-    <label>Nombre</label>
+    <label for="cat-nombre">Nombre</label>
     <input id="cat-nombre" placeholder="Ej: Comida, Nafta" oninput="sugerirIcono('cat-nombre','cat-icons','cat-icon-sel')">
     <label>Ícono</label>
     <div class="icon-picker icon-picker-fila" id="cat-icons"></div>
@@ -350,11 +354,11 @@
 <div class="sheet-overlay" id="sheet-cuenta" onclick="closeSheetBg(event,'sheet-cuenta')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2>Nueva cuenta</h2>
-    <label>Nombre</label>
+    <label for="cu-nombre">Nombre</label>
     <input id="cu-nombre" placeholder="Ej: Banco, Efectivo">
-    <label>Saldo inicial</label>
+    <label for="cu-saldo">Saldo inicial</label>
     <input id="cu-saldo" type="number" placeholder="0">
-    <label>¿Para qué es?</label>
+    <label for="cu-funcion">¿Para qué es?</label>
     <select id="cu-funcion">
       <option value="efectivo">Caja / efectivo del local</option>
       <option value="digital">Banco / billetera (transferencias, QR, débito)</option>
@@ -370,9 +374,9 @@
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="aportar-titulo">Aportar</h2>
     <div class="helper" id="aportar-info"></div>
-    <label>Cuenta de origen</label>
+    <label for="aportar-origen">Cuenta de origen</label>
     <select id="aportar-origen"></select>
-    <label>Monto</label>
+    <label for="aportar-monto">Monto</label>
     <input id="aportar-monto" type="number" placeholder="0">
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarAporte()">Guardar</button>
   </div>
@@ -382,18 +386,18 @@
 <div class="sheet-overlay" id="sheet-gasto" onclick="closeSheetBg(event,'sheet-gasto')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2>Registrar gasto suelto</h2>
-    <label>Monto</label>
+    <label for="gasto-monto">Monto</label>
     <input id="gasto-monto" type="number" placeholder="0">
-    <label>Categoría (opcional)</label>
+    <label for="gasto-cat-select">Categoría (opcional)</label>
     <select id="gasto-cat-select"></select>
     <label for="gasto-cuenta">Cuenta</label>
     <select id="gasto-cuenta" onchange="actualizarHintFuente('gasto')"></select>
     <label for="gasto-fuente">Sale de</label>
     <select id="gasto-fuente" onchange="actualizarHintFuente('gasto')"></select>
     <p class="helper" id="gasto-fuente-hint"></p>
-    <label>Fecha y hora</label>
+    <label for="gasto-fecha">Fecha y hora</label>
     <input id="gasto-fecha" type="datetime-local">
-    <label>Nota (opcional)</label>
+    <label for="gasto-nota">Nota (opcional)</label>
     <input id="gasto-nota" placeholder="Ej: cuchillas x10">
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarGasto()">Registrar</button>
   </div>
@@ -412,19 +416,30 @@
   </div>
 </div>
 
+<!-- SHEET: opciones de una deuda -->
+<div class="sheet-overlay" id="sheet-deuda-opciones" onclick="closeSheetBg(event,'sheet-deuda-opciones')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2 id="do-titulo">Deuda</h2>
+    <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+      <button onclick="abrirEditarDeudaDesdeOpciones()">Editar deuda</button>
+      <button style="color:var(--red)" onclick="eliminarDeudaConfirm(opcDeudaId)">Eliminar deuda</button>
+    </div>
+  </div>
+</div>
+
 <!-- SHEET: pagar con déficit -->
 <div class="sheet-overlay" id="sheet-deficit" onclick="closeSheetBg(event,'sheet-deficit')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="df-titulo">Pagar</h2>
     <div class="helper" id="df-info"></div>
-    <label>Monto a cubrir ahora</label>
+    <label for="df-monto">Monto a cubrir ahora</label>
     <input id="df-monto" type="number">
     <div id="df-respaldo-box">
-      <label>Desde el fondo de respaldo</label>
+      <label for="df-respaldo">Desde el fondo de respaldo</label>
       <select id="df-respaldo"></select>
       <button style="width:100%; margin-top:8px" onclick="confirmarDeficit('respaldo')">Cubrir con el fondo de respaldo</button>
     </div>
-    <label>Desde plata libre</label>
+    <label for="df-cuenta">Desde plata libre</label>
     <select id="df-cuenta"></select>
     <button style="width:100%; margin-top:8px" onclick="confirmarDeficit('cuenta')">Cubrir con esta cuenta</button>
     <button class="ghost" id="df-pendiente-btn" style="width:100%; margin-top:16px; color:var(--amber)" onclick="confirmarDeficit('pendiente')">Dejarlo pendiente</button>
@@ -437,9 +452,10 @@
   <div class="sheet" onclick="event.stopPropagation()">
     <h2>Anular movimiento</h2>
     <div class="helper" id="an-info"></div>
-    <label>Motivo</label>
+    <label for="an-motivo">Motivo</label>
     <input id="an-motivo" placeholder="Ej: lo cargué dos veces">
-    <button class="primary" style="width:100%; margin-top:18px; background:var(--red)" onclick="confirmarAnular()">Anular</button>
+    <button class="primary peligro-btn" style="width:100%; margin-top:18px" onclick="confirmarAnular()">Anular</button>
+    <button class="ghost" style="width:100%; margin-top:6px" onclick="closeSheet('sheet-anular')">Cancelar</button>
   </div>
 </div>
 
@@ -447,15 +463,15 @@
 <div class="sheet-overlay" id="sheet-editar-mov" onclick="closeSheetBg(event,'sheet-editar-mov')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="em-titulo">Editar</h2>
-    <label>Monto</label>
+    <label for="em-monto">Monto</label>
     <input id="em-monto" type="number">
-    <label>Fecha y hora</label>
+    <label for="em-fecha">Fecha y hora</label>
     <input id="em-fecha" type="datetime-local">
-    <label>Cuenta</label>
+    <label for="em-cuenta">Cuenta</label>
     <select id="em-cuenta"></select>
-    <label>Categoría</label>
+    <label for="em-cat">Categoría</label>
     <select id="em-cat"></select>
-    <label>Nota</label>
+    <label for="em-nota">Nota</label>
     <input id="em-nota">
     <div id="em-fuente-box">
       <label for="em-fuente">Sale de</label>
@@ -480,9 +496,9 @@
   <div class="sheet" onclick="event.stopPropagation()">
     <h2>Quitar dinero</h2>
     <div class="helper" id="retirar-info"></div>
-    <label>Devolver a la cuenta</label>
+    <label for="retirar-destino">Devolver a la cuenta</label>
     <select id="retirar-destino"></select>
-    <label>Monto a quitar</label>
+    <label for="retirar-monto">Monto a quitar</label>
     <input id="retirar-monto" type="number" placeholder="0">
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarRetiro()">Quitar</button>
   </div>
@@ -493,14 +509,18 @@
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="cd-nombre">Cuenta</h2>
     <div style="text-align:center; margin:6px 0 18px;">
-      <div style="font-size:12px; color:var(--text-3);" id="cd-tipo">Saldo actual</div>
-      <div style="font-size:30px; font-weight:700; letter-spacing:-.02em; margin-top:2px; font-variant-numeric:tabular-nums" id="cd-saldo">$0,00</div>
+      <div style="font-size:0.75rem; color:var(--text-3);" id="cd-tipo">Saldo actual</div>
+      <div style="font-size:1.875rem; font-weight:700; letter-spacing:-.02em; margin-top:2px; font-variant-numeric:tabular-nums" id="cd-saldo">$0,00</div>
     </div>
     <div style="display:flex; flex-direction:column; gap:10px;">
-      <button class="primary" id="cd-ingreso-btn" onclick="abrirIngresoCuenta(opcCuentaId)">Anotar un ingreso</button>
+      <div class="fila-2" id="cd-anotar">
+        <button id="cd-gasto-btn" onclick="abrirGastoDeCuenta(opcCuentaId)">Anotar gasto</button>
+        <button id="cd-ingreso-btn" onclick="abrirIngresoCuenta(opcCuentaId)">Anotar ingreso</button>
+      </div>
       <button onclick="abrirTransferencia(opcCuentaId)">Transferir a otra cuenta</button>
       <button onclick="abrirEditarCuenta(opcCuentaId)">Editar cuenta</button>
     </div>
+    <div id="cd-movs"></div>
     <button class="btn-link-peligro" onclick="eliminarCuentaConfirm(opcCuentaId)">Eliminar cuenta</button>
   </div>
 </div>
@@ -509,9 +529,9 @@
 <div class="sheet-overlay" id="sheet-ingreso-cuenta" onclick="closeSheetBg(event,'sheet-ingreso-cuenta')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2>Ingreso rápido</h2>
-    <label>Cuenta destino</label>
+    <label for="ic-cuenta">Cuenta destino</label>
     <select id="ic-cuenta"></select>
-    <label>Monto</label>
+    <label for="ic-monto">Monto</label>
     <input id="ic-monto" type="number" placeholder="0">
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarIngresoCuenta()">Registrar ingreso</button>
   </div>
@@ -521,9 +541,9 @@
 <div class="sheet-overlay" id="sheet-transferencia" onclick="closeSheetBg(event,'sheet-transferencia')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="tr-titulo">Transferir</h2>
-    <label>Hacia</label>
+    <label for="tr-destino">Hacia</label>
     <select id="tr-destino"></select>
-    <label>Monto</label>
+    <label for="tr-monto">Monto</label>
     <input id="tr-monto" type="number" placeholder="0">
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarTransferencia()">Transferir</button>
   </div>
@@ -533,21 +553,21 @@
 <div class="sheet-overlay" id="sheet-editar-cuenta" onclick="closeSheetBg(event,'sheet-editar-cuenta')">
   <div class="sheet" onclick="event.stopPropagation()">
     <h2>Editar cuenta</h2>
-    <label>Nombre</label>
+    <label for="ec-nombre">Nombre</label>
     <input id="ec-nombre">
-    <label>¿Para qué es?</label>
+    <label for="ec-funcion">¿Para qué es?</label>
     <select id="ec-funcion">
       <option value="efectivo">Caja / efectivo del local</option>
       <option value="digital">Banco / billetera (transferencias, QR, débito)</option>
       <option value="reserva">Reserva (plata comprometida en sobres)</option>
     </select>
-    <label>Alias o CBU (opcional)</label>
+    <label for="ec-alias">Alias o CBU (opcional)</label>
     <input id="ec-alias" autocomplete="off" placeholder="Ej: lrb.studio.mp">
     <p class="helper">Lo uso en el reparto para decirte a dónde transferir.</p>
-    <label>Corregir saldo (lo que hay de verdad)</label>
+    <label for="ec-saldo">Corregir saldo (lo que hay de verdad)</label>
     <input id="ec-saldo" type="number">
     <p class="helper" id="ec-saldo-actual"></p>
-    <label>Motivo de la corrección</label>
+    <label for="ec-motivo">Motivo de la corrección</label>
     <input id="ec-motivo" placeholder="Ej: conté la caja y había menos">
     <p class="helper">La diferencia queda en el Historial como ajuste, con fecha, motivo y saldo de antes y después.</p>
     <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarEditarCuenta()">Guardar cambios</button>
@@ -558,8 +578,10 @@
 <div class="sheet-overlay" id="sheet-keypad" onclick="closeSheetBg(event,'sheet-keypad')">
   <div class="sheet" onclick="event.stopPropagation()">
     <div style="text-align:center;">
-      <div style="font-size:13px; color:var(--text-2);" id="kp-label">Gasto</div>
-      <div style="font-size:34px; font-weight:600; margin:8px 0 14px;" id="kp-display">$0</div>
+      <div style="font-size:var(--fs-sm); color:var(--text-2);" id="kp-label">Gasto</div>
+      <label for="kp-cat" class="sr-only">Categoría</label>
+      <select id="kp-cat" class="kp-cat" hidden onchange="kpCatId = this.value || null; if (typeof llenarFuentes === 'function') llenarFuentes('kp', kpCatId)"></select>
+      <div class="kp-display" id="kp-display">$0</div>
     </div>
     <div class="kp-opciones">
       <div><label style="margin-top:0;" for="kp-cuenta">Cuenta</label>
@@ -615,6 +637,17 @@
   </div>
 </div>
 
+<!-- SHEET: confirmar o pedir un dato (reemplaza los avisos del navegador). Va última para quedar arriba de otras hojas. -->
+<div class="sheet-overlay" id="sheet-confirmar" onclick="closeSheetBg(event,'sheet-confirmar')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <h2 id="cf-titulo"></h2>
+    <p class="helper" id="cf-texto"></p>
+    <div id="cf-campo" hidden><label for="cf-input" id="cf-label"></label><input id="cf-input"></div>
+    <button class="primary" id="cf-ok" style="width:100%; margin-top:14px" onclick="pedirResponder(true)">Aceptar</button>
+    <button class="ghost" id="cf-no" style="width:100%; margin-top:6px" onclick="pedirResponder(false)">Cancelar</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -623,7 +656,9 @@
     <g id="i-envelope" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/></g>
     <g id="i-wallet" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><path d="M17 14h.01"/></g>
     <g id="i-history" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></g>
-    <g id="i-settings" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></g>
+    <g id="i-settings" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g>
+    <g id="i-out" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></g>
+    <g id="i-in" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></g>
     <g id="i-plan" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c.55 0 1-.45.95-1A10 10 0 0 0 13 2.05c-.55-.05-1 .4-1 .95v8a1 1 0 0 0 1 1z"/><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/></g>
     <g id="i-stats" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></g>
     <g id="i-calendar" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></g>

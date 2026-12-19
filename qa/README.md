@@ -17,6 +17,7 @@ node qa/<script>.js        # OUT=carpeta para las capturas
 | `edicion.js` | Editar deudas, sobres y de dónde salió un gasto |
 | `reparto.js` | Reparto del ingreso del día, fases y pronóstico |
 | `hoy.js` | Para gastar hoy (ingreso del día, medianoche), confirmar reparto, editar categoría, plan por fecha, Stats → Movimientos |
+| `auditoria.js` | Arreglos de la auditoría: reparto = Guardar hoy + adelanto, pagar con confirmación y Deshacer, hojas propias, un solo teclado, Stats honesto, deuda con ⋮, cuenta con movimientos |
 | `visual.js` | Capturas claro/oscuro y chequeos de accesibilidad |
 
 `lib.js` → `h.click(sel)` usa la copia visible del botón o cambia a la pestaña donde está.

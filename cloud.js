@@ -382,7 +382,7 @@ function traducirError(msg){
   return msg;
 }
 async function cloudSalir(){
-  if (!confirm('¿Cerrar sesión? Tus datos quedan guardados en la nube y en este teléfono.')) return;
+  if (!(await confirmar('Tus datos quedan en la nube y en este teléfono.', { titulo: '¿Cerrar sesión?', ok: 'Cerrar sesión' }))) return;
   await sb.auth.signOut();
   cloud = null; localStorage.removeItem(CLOUD_KEY);
   renderCloud();
