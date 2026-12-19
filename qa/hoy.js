@@ -88,7 +88,7 @@ const assert = (ok, msg) => { if (!ok) { console.log('FALLA:', msg); process.exi
   assert(fechas.every((f, i) => i === 0 || f >= fechas[i - 1]), 'plan ordenado por fecha: ' + fechas.join(', '));
   assert(await p.isVisible('#home-sobres [data-sobre]') && !(await p.isVisible('#home-deudas')), 'sobres y deudas en una sola lista');
   const cuch = await p.textContent('[data-sobre="s_cuch"]');
-  assert(/juntaste \$25\.000/.test(cuch), 'sobre listo dice cuánto juntaste');
+  assert(/✓ listo/.test(cuch) && /\$25\.000/.test(cuch), 'sobre listo, sin repetir el monto');
   await h.snap('5-plan-por-fecha', true);
 
   // Stats y movimientos
@@ -119,7 +119,7 @@ const assert = (ok, msg) => { if (!ok) { console.log('FALLA:', msg); process.exi
   const entro = await h.ev(() => totalIngresos(recortar(rangoMes('2026-12'), inicioUso())));
   assert(entro === 80000, `entró solo desde el inicio (${entro}), no todo el mes de Cortly`);
   assert(!/▲|▼/.test(neto), 'sin comparación contra un mes sin gastos anotados');
-  assert(/en todo diciembre/.test(neto) && /no se cuenta/.test(neto), 'muestra lo de todo el mes como referencia');
+  assert(/en todo diciembre/.test(neto) && /no cuenta/.test(neto), 'muestra lo de todo el mes como referencia');
   await h.snap('8-stats-desde-inicio', true);
   await p.click('.st-nav .icon-redondo'); await p.waitForTimeout(300);
   const nov = await p.textContent('.st-hero');

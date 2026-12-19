@@ -21,6 +21,9 @@ function actualizarUsoSobre(){
 }
 document.getElementById('sb-tipo')?.addEventListener('change', e => {
   if (editingSobreId) return;
+  // Un gasto fijo se repite cada mes; una meta o el respaldo se juntan una vez.
+  if (e.target.value === 'fijo') document.getElementById('sb-recurrencia').value = 'mensual';
+  if (e.target.value === 'meta' || e.target.value === 'respaldo') document.getElementById('sb-recurrencia').value = 'unico';
   document.getElementById('sb-uso').value = e.target.value === 'operacion' ? 'consumo' : 'pago';
   actualizarUsoSobre();
 });

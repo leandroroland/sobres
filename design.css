@@ -736,7 +736,6 @@ details.mas[open] > summary::after{ transform:rotate(-135deg) translate(-2px,-2p
 .link-btn{ background:none; border:none; min-height:32px; padding:4px 0; color:var(--accent); font-size:var(--fs-sm); font-weight:var(--fw-medium); }
 .ultimos-card{ padding:var(--s1) var(--s4); }
 .hoy-resumen{ display:flex; justify-content:space-between; font-size:var(--fs-xs); color:var(--text-3); padding:var(--s2) 0; border-bottom:1px solid var(--border); }
-#home-anotar-titulo{ margin-top:var(--s5) !important; }
 #home-avisos:not(:empty){ margin-top:var(--s5); }
 #home-reparto{ margin-top:var(--s5); }
 
@@ -764,7 +763,7 @@ details.mas[open] > summary::after{ transform:rotate(-135deg) translate(-2px,-2p
 
 /* ---------- 26. Minimal (dic 16): anotar ---------- */
 .anotar-head{ display:flex; align-items:center; justify-content:space-between; gap:var(--s3); margin:var(--s6) 0 var(--s3); }
-.anotar-head .section-title{ margin:0 !important; }
+.anotar-head .section-title, #home-anotar-titulo{ margin:0 !important; line-height:1.2; }
 .seg-control.mini{ width:auto; margin:0; padding:3px; border-radius:var(--r-pill); }
 .seg-control.mini .seg{ min-height:32px; padding:0 14px; font-size:var(--fs-xs); border-radius:var(--r-pill); }
 .seg-control.mini::before{ top:3px; bottom:3px; left:3px; width:calc(50% - 3px); border-radius:var(--r-pill); }
@@ -837,7 +836,7 @@ button[aria-label="Calendario del sobre"]{ display:none !important; }
 .lista-ajustes > button .ic-svg{ color:var(--text-3); }
 .lista-ajustes > button.peligro, .lista-ajustes > button.peligro .ic-svg{ color:var(--red); }
 .settings-group{ margin-bottom:var(--s6); }
-.settings-group > h2{ font-size:var(--fs-sm) !important; font-weight:var(--fw-semi); color:var(--text-2); margin:0 0 var(--s2) var(--s1); }
+.settings-group > h2{ font-size:var(--fs-sm) !important; font-weight:var(--fw-semi); color:var(--text-2); margin:0 0 var(--s2); }
 .ajuste-fila small{ font-size:var(--fs-xs); color:var(--text-3); }
 
 /* ---------- 32. Navegación: + en el centro de la barra, Ajustes en el engranaje ---------- */
@@ -1065,3 +1064,7 @@ button.primary.peligro-btn{ background:var(--red); border-color:var(--red); colo
 
 /* Detalle de cuenta: sus últimos movimientos */
 .cd-movs-tit{ font-size:var(--fs-sm); font-weight:var(--fw-semi); color:var(--text-2); margin:var(--s5) 0 var(--s1); }
+
+/* ---------- 40. Ronda dic 19 b: montos legibles ---------- */
+.eco-monto{ display:block; min-height:0; margin-top:4px; font-size:var(--fs-xs); color:var(--text-3); font-variant-numeric:tabular-nums; }
+.eco-monto:empty{ display:none; }

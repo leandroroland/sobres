@@ -193,3 +193,31 @@
     };
   }
 })();
+
+/* ---------- Montos legibles: debajo del campo se ve "$12.000" mientras escribís ---------- */
+(function(){
+  const IDS = ['sb-monto', 'dd-cuota', 'dd-monto-total', 'cu-saldo', 'aportar-monto', 'gasto-monto', 'df-monto', 'em-monto', 'retirar-monto', 'ic-monto', 'tr-monto', 'ec-saldo'];
+  const SIN_SIGNO = ['sb-monto', 'dd-cuota', 'dd-monto-total', 'aportar-monto', 'gasto-monto', 'df-monto', 'em-monto', 'retirar-monto', 'ic-monto', 'tr-monto'];
+  function eco(inp){
+    let s = inp.nextElementSibling;
+    if (!s || !s.classList.contains('eco-monto')){
+      s = document.createElement('small'); s.className = 'eco-monto'; s.setAttribute('aria-hidden', 'true');
+      inp.after(s);
+    }
+    const v = Number(inp.value);
+    s.textContent = inp.value !== '' && Number.isFinite(v) && Math.abs(v) >= 1000 ? fmt(v) : '';
+  }
+  function todos(){ IDS.forEach(id => { const el = document.getElementById(id); if (el) eco(el); }); }
+  IDS.forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    if (SIN_SIGNO.includes(id) && !el.hasAttribute('inputmode')) el.setAttribute('inputmode', 'numeric');
+    el.addEventListener('input', () => eco(el));
+  });
+  // Valores puestos desde el código (al abrir una hoja o tocar un atajo) también se ven.
+  if (typeof openSheet === 'function'){
+    const base = openSheet;
+    window.openSheet = openSheet = function(...a){ const r = base.apply(this, a); requestAnimationFrame(todos); return r; };
+  }
+  document.addEventListener('click', e => { if (e.target.closest('.sheet')) setTimeout(todos, 0); });
+  todos();
+})();

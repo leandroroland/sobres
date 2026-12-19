@@ -132,7 +132,7 @@ function deudaCardHTML(d){
     const estadoHoy = c.vencido ? '' : !isIncomeDayToday() ? 'hoy no hace falta'
       : c.cubiertoHoy ? '<span style="color:var(--green)">✓ hoy cubierto</span>' : c.minimoHoy > 0 ? 'hoy ' + fmt(c.minimoHoy) : '';
     const extra = [];
-    if (typeof minimoSubio === "function" && minimoSubio(c)) extra.push('<span style="color:var(--amber)">atrasado: hoy pide más</span>');
+    if (typeof minimoSubio === "function" && minimoSubio(c)) extra.push('<span style="color:var(--amber)">venís atrasado, hoy toca más</span>');
     if (s.guardado < 0) extra.push(`<span style="color:var(--red)">arrastra ${fmt(-s.guardado)} de déficit</span>`);
     const lista = s.guardado >= s.monto;
     cuota = `<div class="cuota-mes">
