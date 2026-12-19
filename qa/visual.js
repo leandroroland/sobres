@@ -28,12 +28,12 @@ const SEED = require('./seed');
     console.log(modo, vw, 'CHEQUEOS:', [...new Set(checks)].join('\n  '));
     await p.screenshot({ path: `${out}/${modo}-home.png`, fullPage: true });
     for (const [sheet, fn] of [['sheet-add-menu', 'openAddMenu()'], ['sheet-sobre', "editingSobreId=null; openSheet('sheet-sobre')"], ['sheet-deuda', "openSheet('sheet-add-menu'); abrirNuevaDeuda()"],
-      ['sheet-keypad', "abrirCategoriaKeypad('gasto','k_comida')"], ['sheet-aportar', "abrirAportar('s_alq')"], ['sheet-deficit', "pagarSobre('s_alq')"], ['sheet-cuenta-detalle', "opcCuentaId='c_rs'; openSheet('sheet-cuenta-detalle')"]]) {
+      ['sheet-keypad', "abrirCategoriaKeypad('gasto','k_comida')"], ['sheet-aportar', "abrirAportar('s_alq')"], ['sheet-deficit', "pagarSobre('s_alq')"], ['sheet-cuenta-detalle', "opcCuentaId='c_rs'; openSheet('sheet-cuenta-detalle')"], ['sheet-reparto-ok', 'abrirConfirmarReparto()'], ['sheet-categoria', "catEditMode=true; abrirCategoriaKeypad('gasto','k_comida'); catEditMode=false"]]) {
       await p.evaluate(f => eval(f), fn); await p.waitForTimeout(500);
       await p.screenshot({ path: `${out}/${modo}-${sheet}.png` });
       await p.evaluate(() => document.querySelectorAll('.sheet-overlay.open').forEach(el => closeSheet(el.id))); await p.waitForTimeout(300);
     }
-    for (const t of ['Plan', 'Cuentas', 'Historial', 'Ajustes']) { if (t === 'Ajustes') await p.evaluate(() => showScreen('screen-ajustes')); else await p.click(`.tab:has-text("${t}")`); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/${modo}-${t}.png`, fullPage: true }); }
+    for (const t of ['Plan', 'Cuentas', 'Stats', 'Ajustes']) { if (t === 'Ajustes') await p.evaluate(() => showScreen('screen-ajustes')); else await p.click(`.tab:has-text("${t}")`); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/${modo}-${t}.png`, fullPage: true }); }
     console.log('errores', errs);
     await ctx.close();
   }

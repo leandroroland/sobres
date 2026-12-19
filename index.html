@@ -38,7 +38,7 @@
   </section>
   <div id="home-empezar"></div>
   <div class="anotar-head">
-    <h2 class="section-title" id="home-anotar-titulo">Anotar</h2>
+    <h2 class="section-title" id="home-anotar-titulo">Anotar <button class="link-btn editar-cats" onclick="entrarEdicionCategorias()" aria-label="Editar categorías">Editar</button></h2>
     <div class="seg-control mini" role="tablist" aria-label="Categorías">
       <button class="seg tab-gasto active" id="seg-gasto" role="tab" onclick="setCatTab('gasto')">Gasto</button>
       <button class="seg tab-ingreso" id="seg-ingreso" role="tab" onclick="setCatTab('ingreso')">Ingreso</button>
@@ -77,9 +77,18 @@
   <button class="ghost" style="width:100%; margin-top:4px;" onclick="openSheet('sheet-cuenta')"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Añadir cuenta</button>
 </main>
 
-<!-- HISTORIAL -->
+<!-- STATS: cómo viene tu plata (el historial cuelga de acá) -->
+<main class="screen" id="screen-stats" aria-label="Stats">
+  <div class="topbar topbar-acciones"><h1>Stats</h1><button class="link-pill" onclick="showScreen('screen-historial')"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg>Movimientos</button></div>
+  <div id="stats-body"></div>
+</main>
+
+<!-- HISTORIAL (se abre desde Stats, desde "Ver todo" del inicio y desde cada categoría) -->
 <main class="screen" id="screen-historial" aria-label="Historial">
-  <div class="topbar"><h1>Historial</h1></div>
+  <div class="topbar topbar-back">
+    <button class="back-btn" onclick="volverDeHistorial()" aria-label="Volver"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Movimientos</h1>
+  </div>
   <div class="hist-filters" id="hist-filters">
     <button class="chip" data-f="hoy" onclick="setHistFilter('hoy')">Hoy</button>
     <button class="chip" data-f="7d" onclick="setHistFilter('7d')">7 días</button>
@@ -198,9 +207,9 @@
   <nav class="tabbar" aria-label="Secciones">
     <span class="tab-ind" aria-hidden="true"></span>
     <button class="tab active" data-screen="screen-home" onclick="showScreen('screen-home')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg></span><span class="lbl">Inicio</span></button>
-    <button class="tab" data-screen="screen-plan" onclick="showScreen('screen-plan')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plan"/></svg></span><span class="lbl">Plan</span></button>
+    <button class="tab" data-screen="screen-plan" onclick="showScreen('screen-plan')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg></span><span class="lbl">Plan</span></button>
     <button class="fab tab-plus" onclick="openAddMenu()" aria-label="Añadir"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></button>
-    <button class="tab" data-screen="screen-historial" onclick="showScreen('screen-historial')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg></span><span class="lbl">Historial</span></button>
+    <button class="tab" data-screen="screen-stats" data-sub="screen-historial" onclick="showScreen('screen-stats')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-stats"/></svg></span><span class="lbl">Stats</span></button>
     <button class="tab" data-screen="screen-cuentas" onclick="showScreen('screen-cuentas')"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wallet"/></svg></span><span class="lbl">Cuentas</span></button>
   </nav>
 </div>
@@ -532,6 +541,9 @@
       <option value="digital">Banco / billetera (transferencias, QR, débito)</option>
       <option value="reserva">Reserva (plata comprometida en sobres)</option>
     </select>
+    <label>Alias o CBU (opcional)</label>
+    <input id="ec-alias" autocomplete="off" placeholder="Ej: lrb.studio.mp">
+    <p class="helper">Lo uso en el reparto para decirte a dónde transferir.</p>
     <label>Corregir saldo (lo que hay de verdad)</label>
     <input id="ec-saldo" type="number">
     <p class="helper" id="ec-saldo-actual"></p>
@@ -580,6 +592,14 @@
   </div>
 </div>
 
+<!-- SHEET: confirmar el reparto (a dónde va cada peso) -->
+<div class="sheet-overlay" id="sheet-reparto-ok" onclick="closeSheetBg(event,'sheet-reparto-ok')">
+  <div class="sheet" role="dialog" aria-labelledby="reparto-ok-titulo" onclick="event.stopPropagation()">
+    <h2 id="reparto-ok-titulo">Confirmá el reparto</h2>
+    <div id="reparto-ok-body"></div>
+  </div>
+</div>
+
 <div class="sheet-overlay" id="sheet-reparto" onclick="closeSheetBg(event,'sheet-reparto')">
   <div class="sheet" onclick="event.stopPropagation()" role="dialog" aria-labelledby="reparto-sheet-titulo">
     <h2 id="reparto-sheet-titulo">Reparto de hoy</h2>
@@ -597,6 +617,8 @@
     <g id="i-history" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></g>
     <g id="i-settings" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></g>
     <g id="i-plan" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c.55 0 1-.45.95-1A10 10 0 0 0 13 2.05c-.55-.05-1 .4-1 .95v8a1 1 0 0 0 1 1z"/><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/></g>
+    <g id="i-stats" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></g>
+    <g id="i-calendar" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></g>
     <g id="i-plus" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></g>
     <g id="i-minus" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></g>
     <g id="i-envelope" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6 8.5-6"/></g>
@@ -621,6 +643,8 @@
 <script src="cortly-hist.js"></script>
 <script src="reparto.js"></script>
 <script src="pulido.js"></script>
+<script src="hoy.js"></script>
+<script src="stats.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

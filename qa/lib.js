@@ -47,6 +47,8 @@ async function start(opts = {}) {
     async tab(name) {
       // Ajustes no es pestaña: se abre con el engranaje del inicio.
       if (name === 'Ajustes') await page.evaluate(() => showScreen('screen-ajustes'));
+      // Historial ("Movimientos") cuelga de Stats.
+      else if (name === 'Historial') await page.evaluate(() => showScreen('screen-historial'));
       else await page.click(`.tab:has-text("${name}")`);
       await page.waitForTimeout(400);
     },

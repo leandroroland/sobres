@@ -170,7 +170,7 @@ function showScreen(id){
   catEditMode = false; cuentaEditMode = false;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.screen === id));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.screen === id || (t.dataset.sub || '').split(' ').includes(id)));
   renderAll();
 }
 function setCatTab(tab){
@@ -1003,7 +1003,7 @@ function movRowHTML(m){
     nombre = 'Sacado de ' + sobreNom(); donde = m.destinoCuentaNombre ? 'a ' + m.destinoCuentaNombre : '';
     signo = ''; color = 'var(--text-2)';
   } else if (m.tipo === 'ingreso'){
-    nombre = m.catNombre || 'Ingreso'; donde = [m.origen === 'cortly' ? 'Cortly' : '', m.cuentaNombre].filter(Boolean).join(' · ');
+    nombre = ((state.categoriasIngreso.find(c => c.id === m.catId) || {}).nombre) || m.catNombre || 'Ingreso'; donde = [m.origen === 'cortly' ? 'Cortly' : '', m.cuentaNombre].filter(Boolean).join(' · ');
     signo = '+'; color = 'var(--green)';
   } else if (m.tipo === 'ajuste'){
     nombre = m.inicial ? 'Saldo inicial' : 'Ajuste de saldo'; donde = m.cuentaNombre || '';
@@ -1012,7 +1012,7 @@ function movRowHTML(m){
     nombre = 'Transferencia'; donde = `${m.origenNombre || ''} → ${m.destinoNombre || ''}`;
     signo = ''; color = 'var(--text-2)';
   } else {
-    nombre = m.catNombre || (state.categorias.find(c => c.id === m.catId)||{}).nombre || 'Gasto suelto'; donde = m.cuentaNombre || '';
+    nombre = (state.categorias.find(c => c.id === m.catId)||{}).nombre || m.catNombre || 'Gasto suelto'; donde = m.cuentaNombre || '';
     signo = '-'; color = 'var(--red)';
   }
   nombre = escHtml(nombre);

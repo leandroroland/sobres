@@ -38,7 +38,7 @@ const SEED = require('./seed');
   h.note('con estimado 13000: ' + plan2);
   const disp0 = await h.ev(() => disponibleLibre());
   await h.closeSheets();
-  await h.click('#home-reparto button.primary');
+  await h.click('#home-reparto button.primary'); await page.waitForSelector('#sheet-reparto-ok.open'); await page.click('#reparto-ok-body .primary'); await page.waitForTimeout(250);
   const disp1 = await h.ev(() => disponibleLibre());
   h.note(`toast="${await h.toast()}" libre ${disp0} -> ${disp1}`);
   h.note('INV después: ' + (await h.invariants()).join(' | '));
@@ -49,7 +49,7 @@ const SEED = require('./seed');
   await h.ev(() => { const c = state.cuentas.find(x => x.id === 'c_ef'); c.saldo += 15000; state.movimientos.push({ id: 'hoy2', tipo: 'ingreso', fecha: todayStr(), hora: '20:30', catId: 'k_cortes', catNombre: 'Cortes', cuentaId: 'c_ef', cuentaNombre: 'Efectivo', monto: 15000 }); save(); renderAll(); });
   const plan4 = await h.ev(() => { const p = planReparto(); return `nuevo=${p.nuevo} inicial=${p.inicial} extra=${p.extra} libre=${p.libre} | ` + p.lineas.map(l => `${l.nombre}=${l.monto}`).join(', '); });
   h.note('segundo corte: ' + plan4);
-  await h.click('#home-reparto button.primary');
+  await h.click('#home-reparto button.primary'); await page.waitForSelector('#sheet-reparto-ok.open'); await page.click('#reparto-ok-body .primary'); await page.waitForTimeout(250);
   h.note(`toast="${await h.toast()}" INV: ` + (await h.invariants()).join(' | '));
   // Un gasto fijo vencido (internet) va primero y entero.
   await h.ev(() => { state.sobres.push({ id: 's_int', nombre: 'Internet', icon: '📶', monto: 14000, fechaObjetivo: '2026-12-03', recurrencia: 'mensual', cuentaId: 'c_rs', guardado: 0, estado: 'activo', creadoEn: '2026-11-03', tipo: 'fijo' });
