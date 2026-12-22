@@ -214,7 +214,7 @@ sobreCalc = function(sobre){
   const p = parteDeHoy(hoy, fechaLimite(sobre.fechaObjetivo, hoy));
   if (!p) return c;
   const ap = c.aportadoHoy != null ? c.aportadoHoy : aportadoHoy(sobre.id);
-  const faltabaAlEmpezar = c.faltante + ap;
+  const faltabaAlEmpezar = Math.max(0, c.faltante + ap - retiradoHoy(sobre.id));
   const parejo = faltabaAlEmpezar / p.dias;
   c.minimoHoy = Math.min(Math.ceil(faltabaAlEmpezar * p.parte - 0.005), Math.ceil(faltabaAlEmpezar));
   c.cubiertoHoy = c.minimoHoy > 0 && ap >= c.minimoHoy - 0.01;
@@ -257,6 +257,14 @@ const REPARTO_DIAS_COLCHON = 5;
 function metaColchon(){ return REPARTO_DIAS_COLCHON * (vivirDelDia().monto || 0); }
 function colchonVida(activos){ return (activos || state.sobres.filter(s => s.estado === 'activo')).find(x => sobreTipo(x) === 'respaldo'); }
 
+function esCuentaLibre(id){ return cuentasIngreso().some(c => c.id === id); }
+// Los gastos del día consumen primero lo que retiraste hoy de los sobres (para eso lo sacaste).
+function gastadoLibreHoy(){
+  const hoy = todayStr();
+  return state.movimientos.filter(m => m.tipo === 'gasto' && m.fecha === hoy && !m.anulado && !m.sobreId && esCuentaLibre(m.cuentaId)).reduce((a, m) => a + m.monto, 0);
+}
+function retiradoSinGastar(){ return Math.max(0, Math.min(retiradoHoy() - gastadoLibreHoy(), disponibleLibre())); }
+
 function planReparto(){
   const hoy = todayStr();
   const cfg = repartoConfig();
@@ -271,7 +279,8 @@ function planReparto(){
   // Plata de días anteriores que quedó sin repartir: mientras falte cubrir algo o el colchón, también entra,
   // dejando siempre un día de vivir en tus cuentas.
   const vdPrevio = vivirDelDia();
-  const arrastre = Math.max(0, libreReal - base - Math.max(vdPrevio.monto, 0));
+  // Lo que retiraste hoy de un sobre es para usarlo: el reparto no propone volver a guardarlo.
+  const arrastre = Math.max(0, libreReal - base - Math.max(vdPrevio.monto, 0) - retiradoSinGastar());
   const usarArrastre = faseActual(state.sobres.filter(s => s.estado === 'activo')).n <= 3;
   let resto = base + (usarArrastre ? arrastre : 0);
   const inicial = resto;

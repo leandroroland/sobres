@@ -46,7 +46,8 @@ sobreCalc = function(sobre){
   if (c.vencido || sobre.estado !== 'activo' || !sobre.fechaObjetivo) return c;
   // Mínimo de hoy: lo que faltaba al empezar el día, repartido en los días de trabajo que quedan (hoy incluido).
   if (c.diasRestantes > 0 && isIncomeDayToday()){
-    const faltabaAlEmpezar = c.faltante + c.aportadoHoy;
+    // Lo que retirás hoy no se vuelve a pedir hoy: se reparte desde mañana.
+    const faltabaAlEmpezar = Math.max(0, c.faltante + c.aportadoHoy - retiradoHoy(sobre.id));
     // En pesos enteros, redondeado para arriba: así "cubierto" es exacto y el último día cierra justo.
     c.minimoHoy = faltabaAlEmpezar > 0 ? Math.min(Math.ceil(faltabaAlEmpezar / c.diasRestantes - 0.005), Math.ceil(faltabaAlEmpezar)) : 0;
     c.cubiertoHoy = c.minimoHoy > 0 && c.aportadoHoy >= c.minimoHoy - 0.01;
@@ -59,7 +60,7 @@ sobreCalc = function(sobre){
     const deficitInicial = sobre.deficitInicial || 0;
     if (total > 0){
       c.esperado = -deficitInicial + (sobre.monto + deficitInicial) * (pasados / total);
-      const guardadoAlEmpezar = sobre.guardado - c.aportadoHoy;
+      const guardadoAlEmpezar = sobre.guardado - c.aportadoHoy + retiradoHoy(sobre.id);
       c.atraso = Math.max(0, centavos(c.esperado - guardadoAlEmpezar));
       // Lo que había que guardar por día si ibas parejo desde el principio. Si hoy el mínimo es más alto,
       // es porque hubo días sin aportar: eso es lo que se muestra (el atraso en sí no baja aunque cumplas).

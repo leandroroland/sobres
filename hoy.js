@@ -9,14 +9,14 @@
  */
 
 /* ---------- Para gastar hoy ---------- */
-function esCuentaLibre(id){ return cuentasIngreso().some(c => c.id === id); }
 function gastarHoyCalc(){
   const hoy = todayStr();
   const movs = state.movimientos.filter(m => m.fecha === hoy && !m.anulado);
   // Lo que entró hoy a tus cuentas del día.
   const ingreso = movs.filter(m => m.tipo === 'ingreso' && esCuentaLibre(m.cuentaId)).reduce((a, m) => a + m.monto, 0);
   // Lo que ya salió hoy de esas cuentas: gastos (los que salen de un sobre no cuentan: ya estaban guardados) y aportes.
-  const gastado = movs.filter(m => m.tipo === 'gasto' && !m.sobreId && esCuentaLibre(m.cuentaId)).reduce((a, m) => a + m.monto, 0);
+  const gastado = Math.max(0, gastadoLibreHoy() - retiradoHoy());
+  const retirado = retiradoSinGastar();
   const aportado = movs.filter(m => m.tipo === 'aporte' && esCuentaLibre(m.origenCuentaId)).reduce((a, m) => a + m.monto, 0);
   const libre = disponibleLibre();
   const pendiente = pendienteGuardarHoy();
@@ -24,8 +24,8 @@ function gastarHoyCalc(){
   const guardarDeHoy = Math.min(pendiente, Math.max(0, queda)); // lo que falta guardar sale de lo de hoy
   const hoyLibre = Math.max(0, Math.min(queda - pendiente, libre));
   // Lo de días anteriores: lo libre que no es de hoy ni está apartado para los sobres de hoy.
-  const previo = Math.max(0, Math.floor(libre - hoyLibre - guardarDeHoy));
-  return { ingreso, gastado, aportado, pendiente, guardarDeHoy, hoy: Math.floor(hoyLibre), previo, libre };
+  const previo = Math.max(0, Math.floor(libre - hoyLibre - guardarDeHoy - retirado));
+  return { ingreso, gastado, aportado, retirado: Math.floor(retirado), pendiente, guardarDeHoy, hoy: Math.floor(hoyLibre), previo, libre };
 }
 // Lo que muestra el panel: lo de hoy. (El resto de la app que usa podesGastarHoy también.)
 podesGastarHoy = function(){ return gastarHoyCalc().hoy; };
@@ -401,9 +401,10 @@ function renderDisponible(){
     <div class="disp-lista">
       ${fila('Para gastar hoy', g.hoy, g.ingreso > 0 ? `de los ${fmt(g.ingreso)} que entraron hoy` : 'hoy todavía no entró plata')}
       ${g.guardarDeHoy > 0 ? fila('Para guardar hoy', g.guardarDeHoy, 'lo que falta aportar a los sobres', 'var(--kraft)') : ''}
+      ${g.retirado > 0 ? fila('Retirado de sobres hoy', g.retirado, '', 'var(--green)') : ''}
       ${fila('De días anteriores', g.previo, dias ? 'alcanza para ' + dias : '', g.previo > 0 ? 'var(--green)' : '')}
     </div>
-    ${g.previo > 0 ? `<p class="disp-consejo">${consejoPrevio(g)}.</p>` : ''}
+    ${g.previo > 0 ? `<p class="disp-consejo">${consejoPrevio(g)}</p>` : ''}
     ${cuentas.length ? `<h3 class="disp-sub">Dónde está</h3><div class="disp-lista">${cuentas.map(c => fila(escHtml(c.nombre), c.saldo)).join('')}</div>` : ''}
     <button class="ghost" style="width:100%; margin-top:14px" onclick="closeSheet('sheet-disponible')">Cerrar</button>`;
 }

@@ -410,7 +410,7 @@
     <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
       <button onclick="closeSheet('sheet-sobre-opciones'); abrirCalendarioSobre(opcSobreId)">Ver calendario</button>
       <button onclick="abrirEditarSobre(opcSobreId)">Editar sobre</button>
-      <button id="so-retirar-btn" onclick="eliminarTrasRetiro = false; abrirRetirarSobre(opcSobreId)">Quitar dinero (corregir error)</button>
+      <button id="so-retirar-btn" onclick="abrirRetirarSobre(opcSobreId)">Retirar plata</button>
       <button style="color:var(--red)" onclick="eliminarSobreConfirm(opcSobreId)">Eliminar sobre</button>
     </div>
   </div>
@@ -494,13 +494,15 @@
 <!-- SHEET: quitar dinero de sobre -->
 <div class="sheet-overlay" id="sheet-retirar" onclick="closeSheetBg(event,'sheet-retirar')">
   <div class="sheet" onclick="event.stopPropagation()">
-    <h2>Quitar dinero</h2>
+    <h2 id="retirar-titulo">Retirar</h2>
     <div class="helper" id="retirar-info"></div>
-    <label for="retirar-destino">Devolver a la cuenta</label>
+    <label for="retirar-monto">Monto</label>
+    <input id="retirar-monto" type="number" placeholder="0" oninput="actualizarEfectoRetiro()">
+    <div class="rapidos" id="retirar-rapidos"></div>
+    <label for="retirar-destino">Pasa a</label>
     <select id="retirar-destino"></select>
-    <label for="retirar-monto">Monto a quitar</label>
-    <input id="retirar-monto" type="number" placeholder="0">
-    <button class="primary" style="width:100%; margin-top:18px;" onclick="confirmarRetiro()">Quitar</button>
+    <p class="helper" id="retirar-efecto" aria-live="polite"></p>
+    <button class="primary" id="retirar-btn" style="width:100%; margin-top:10px;" onclick="confirmarRetiro()">Retirar</button>
   </div>
 </div>
 
