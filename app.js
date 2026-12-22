@@ -188,6 +188,13 @@ function aportadoHoy(sobreId){
     .filter(m => m.tipo === 'aporte' && m.sobreId === sobreId && m.fecha === hoy)
     .reduce((a,m) => a + m.monto, 0);
 }
+// Lo que sacaste hoy de los sobres para usar (sin lo que ya salió pegado a un gasto de ese sobre).
+function retiradoHoy(sobreId){
+  const hoy = todayStr();
+  return state.movimientos
+    .filter(m => m.tipo === 'retiro_sobre' && !m.gastoId && m.fecha === hoy && (!sobreId || m.sobreId === sobreId))
+    .reduce((a,m) => a + m.monto, 0);
+}
 function aportadoEnFecha(sobreId, fecha){
   return state.movimientos
     .filter(m => m.tipo === 'aporte' && m.sobreId === sobreId && m.fecha === fecha)
@@ -452,10 +459,7 @@ function eliminarSobreConfirm(sobreId){
   const s = state.sobres.find(x => x.id === sobreId);
   if (s.guardado > 0.005){
     // La plata no puede quedar trabada en la reserva: primero vuelve a una cuenta de uso diario.
-    eliminarTrasRetiro = true;
-    abrirRetirarSobre(sobreId);
-    document.getElementById('retirar-monto').value = Math.round(s.guardado * 100) / 100;
-    document.getElementById('retirar-info').textContent = `Antes de eliminar "${s.nombre}", elegí a qué cuenta vuelven los ${fmt(s.guardado)} guardados.`;
+    abrirRetirarSobre(sobreId, true);
     return;
   }
   confirmar('No se puede deshacer.', { titulo: `¿Eliminar ${s.nombre}?`, ok: 'Eliminar', peligro: true }).then(ok => {
@@ -464,39 +468,88 @@ function eliminarSobreConfirm(sobreId){
     save(); closeSheet('sheet-sobre-opciones'); renderAll(); toast('Sobre eliminado');
   });
 }
-function abrirRetirarSobre(sobreId){
-  opcSobreId = sobreId;
+// Retirar lo guardado (de un sobre o de la cuota de una deuda): la app avisa el efecto pero nunca lo impide.
+function abrirRetirarSobre(sobreId, paraEliminar){
   const s = state.sobres.find(x => x.id === sobreId);
-  document.getElementById('retirar-info').textContent = `Guardado actualmente: ${fmt(s.guardado)}`;
-  document.getElementById('retirar-monto').value = '';
-  switchSheet('sheet-sobre-opciones', 'sheet-retirar');
+  if (!s) return;
+  if (!cuentasIngreso().length){ toast('Agregá una cuenta para el día: ahí vuelve la plata'); return; }
+  eliminarTrasRetiro = !!paraEliminar;
+  opcSobreId = sobreId;
+  const abierta = ['sheet-sobre-opciones', 'sheet-deuda-opciones'].find(id => document.getElementById(id).classList.contains('open'));
+  if (abierta) switchSheet(abierta, 'sheet-retirar'); else openSheet('sheet-retirar');
+  const deuda = s.deudaId && (state.deudas || []).find(d => d.id === s.deudaId);
+  document.getElementById('retirar-titulo').textContent = 'Retirar de ' + (deuda ? deuda.nombre : s.nombre);
+  document.getElementById('retirar-info').textContent = paraEliminar
+    ? `Antes de eliminar "${s.nombre}", elegí a qué cuenta vuelven los ${fmt(s.guardado)} guardados.`
+    : `Hay ${fmt(s.guardado)} ${deuda ? 'para la próxima cuota' : 'guardados'}.`;
+  // Vuelve, si se puede, a la cuenta de donde salió el último aporte.
+  const ultimo = state.movimientos.filter(m => m.tipo === 'aporte' && m.sobreId === s.id).pop();
+  if (ultimo && cuentasIngreso().some(c => c.id === ultimo.origenCuentaId)) document.getElementById('retirar-destino').value = ultimo.origenCuentaId;
+  const chips = paraEliminar ? [] : [['Todo', 1], ['La mitad', 0.5]];
+  document.getElementById('retirar-rapidos').innerHTML = chips.map(([t, p]) => {
+    const v = p === 1 ? centavos(s.guardado) : Math.round(s.guardado * p);
+    return `<button type="button" class="chip" onclick="ponerMontoRetiro(${v})">${t} · ${fmt(v)}</button>`;
+  }).join('');
+  ponerMontoRetiro(paraEliminar ? centavos(s.guardado) : '');
+}
+function ponerMontoRetiro(v){
+  document.getElementById('retirar-monto').value = v;
+  actualizarEfectoRetiro();
+}
+function montoRetiro(s){
+  const monto = parseFloat(document.getElementById('retirar-monto').value);
+  return monto > 0 ? centavos(Math.min(monto, Math.max(0, s.guardado))) : 0;
+}
+// Qué cambia si retirás: lo que va a faltar y cuánto más por día de trabajo (desde mañana).
+function efectoRetiro(s, monto){
+  const antes = sobreCalc(s).faltante;
+  const falta = centavos(sobreCalc({ ...s, guardado: s.guardado - monto }).faltante);
+  if (falta <= 0) return 'Igual te queda completo.';
+  if (sobreTipo(s) === 'respaldo') return `Te quedan ${fmt(s.guardado - monto)} para imprevistos.`;
+  const hoy = todayStr();
+  if (!s.fechaObjetivo || s.fechaObjetivo < hoy) return `Ya venció: te van a faltar ${fmt(falta)}.`;
+  const dias = countIncomeDays(addDaysStr(hoy, 1), s.fechaObjetivo);
+  const base = `Te van a faltar ${fmt(falta)} para el ${fechaCorta(s.fechaObjetivo)}`;
+  if (!dias) return `${base} y no te quedan días de trabajo antes.`;
+  return `${base}: unos ${fmt(Math.ceil((falta - antes) / dias))} más por día de trabajo.`;
+}
+function actualizarEfectoRetiro(){
+  const s = state.sobres.find(x => x.id === opcSobreId);
+  if (!s) return;
+  const pedido = parseFloat(document.getElementById('retirar-monto').value);
+  const monto = montoRetiro(s);
+  const tope = pedido > s.guardado + 0.005 ? `Hay ${fmt(s.guardado)}: se retira eso. ` : '';
+  document.getElementById('retirar-efecto').textContent = monto > 0 && !eliminarTrasRetiro ? tope + efectoRetiro(s, monto) : '';
+  document.getElementById('retirar-btn').textContent = monto > 0 ? `Retirar ${fmt(monto)}` : 'Retirar';
 }
 function confirmarRetiro(){
-  const monto = parseFloat(document.getElementById('retirar-monto').value);
   const destinoId = document.getElementById('retirar-destino').value;
-  if (!monto || monto <= 0){ toast('Ingresá un monto'); return; }
-  if (!destinoId){ toast('Elegí a qué cuenta devolver el dinero'); return; }
   const s = state.sobres.find(x => x.id === opcSobreId);
-  const real = Math.min(monto, Math.max(0, s.guardado));
-  const reserva = state.cuentas.find(c => c.id === s.cuentaId);
+  if (!s) return;
+  const real = montoRetiro(s);
+  if (!real){ toast('Ingresá un monto'); return; }
   const destino = state.cuentas.find(c => c.id === destinoId);
-  s.guardado -= real;
-  if (reserva) reserva.saldo -= real;
-  if (destino) destino.saldo += real;
-  state.movimientos.push({
+  if (!destino){ toast('Elegí a qué cuenta vuelve la plata'); return; }
+  const reserva = state.cuentas.find(c => c.id === s.cuentaId);
+  s.guardado = centavos(s.guardado - real);
+  if (reserva) reserva.saldo = centavos(reserva.saldo - real);
+  destino.saldo = centavos(destino.saldo + real);
+  const mov = {
     id: uid(), tipo: 'retiro_sobre', fecha: todayStr(),
     sobreId: s.id, sobreNombre: s.nombre,
-    reservaCuentaId: s.cuentaId, destinoCuentaId: destinoId, destinoCuentaNombre: destino ? destino.nombre : '',
+    reservaCuentaId: s.cuentaId, destinoCuentaId: destinoId, destinoCuentaNombre: destino.nombre,
     monto: real, hora: horaAhora()
-  });
-  if (eliminarTrasRetiro && s.guardado <= 0.005){
-    eliminarTrasRetiro = false;
-    state.sobres = state.sobres.filter(x => x.id !== s.id);
-    save(); closeSheet('sheet-retirar'); renderAll(); toast(`Sobre eliminado. ${fmt(real)} volvieron a ${destino ? destino.nombre : 'la cuenta'}`);
-    return;
-  }
+  };
+  state.movimientos.push(mov);
+  const eliminar = eliminarTrasRetiro && s.guardado <= 0.005;
   eliminarTrasRetiro = false;
-  save(); closeSheet('sheet-retirar'); renderAll(); toast('Dinero retirado del sobre');
+  if (eliminar) state.sobres = state.sobres.filter(x => x.id !== s.id);
+  save(); closeSheet('sheet-retirar'); renderAll();
+  if (eliminar){ toast(`Sobre eliminado. ${fmt(real)} volvieron a ${destino.nombre}`); return; }
+  toast(`${fmt(real)} ahora en ${destino.nombre}`, { label: 'Deshacer', fn: () => {
+    if (!revertirYAnular(mov.id, 'Deshecho al retirar')) return;
+    save(); renderAll(); toast('Retiro deshecho');
+  } });
 }
 
 /* ---------- Aportar a sobre ---------- */
@@ -920,6 +973,7 @@ function renderAll(){
   renderAjustes();
 }
 
+function botonRetirar(s){ return s.guardado > 0.005 ? `<button class="retirar" onclick="abrirRetirarSobre('${s.id}')">Retirar</button>` : ''; }
 function sobreCardHTML(sobre){
   const c = sobreCalc(sobre);
   const pct = Math.min(100, Math.round((sobre.guardado / sobre.monto) * 100));
@@ -935,10 +989,12 @@ function sobreCardHTML(sobre){
   }
   const actions = c.vencido
     ? `<div class="card-actions">
-         <button onclick="extenderSobre('${sobre.id}')">Extender fecha</button>
+         ${botonRetirar(sobre)}
+         <button onclick="extenderSobre('${sobre.id}')">Extender</button>
          <button onclick="pedirPagarSobre('${sobre.id}')">Pagar igual</button>
        </div>`
     : `<div class="card-actions">
+         ${botonRetirar(sobre)}
          ${sobre.guardado >= sobre.monto ? `<button class="primary" onclick="pedirPagarSobre('${sobre.id}')">Pagar sobre</button>`
            : `<button onclick="abrirAportar('${sobre.id}')">${c.cubiertoHoy ? 'Aportar de más' : 'Aportar'}</button>`}
        </div>`;

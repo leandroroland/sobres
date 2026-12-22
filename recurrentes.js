@@ -195,6 +195,7 @@ sobreCardHTML = function(s){
     html = html.replace(/<div class="card-sub">[\s\S]*?<\/div>/, `<div class="card-sub">${sub}</div>`)
       .replace(/<div class="card-actions">[\s\S]*?<\/div>/, `<div class="consumo-row faltante-row">${partes.join(' · ')}</div>
        <div class="card-actions">
+         ${botonRetirar(s)}
          ${c.faltante > 0 ? `<button onclick="abrirAportar('${s.id}')">${c.cubiertoHoy ? 'Aportar de más' : 'Aportar'}</button>` : ''}
          <button onclick="registrarGastoDeSobre('${s.id}')">Registrar gasto</button>
        </div>`);

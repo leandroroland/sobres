@@ -140,6 +140,7 @@ function deudaCardHTML(d){
       <div class="progress"><div class="fill ${c.vencido ? 'danger' : ''}" style="width:${pct}%"></div></div>
       ${extra.length ? `<div class="faltante-row">${extra.join(' · ')}</div>` : ''}
       <div class="card-actions">
+        ${botonRetirar(s)}
         ${c.vencido || lista ? '' : `<button onclick="abrirAportar('${s.id}')">${c.cubiertoHoy ? 'Aportar de más' : 'Aportar'}</button>`}
         ${lista ? `<button class="primary" onclick="pedirPagarSobre('${s.id}')">Pagar cuota</button>` : c.vencido ? `<button onclick="abrirAportar('${s.id}')">Aportar</button><button onclick="pedirPagarSobre('${s.id}')">Pagar igual</button>` : ''}
       </div>

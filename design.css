@@ -786,9 +786,11 @@ details.mas[open] > summary::after{ transform:rotate(-135deg) translate(-2px,-2p
 #screen-plan .card.overdue{ border-color:var(--red-border); }
 button[aria-label="Calendario del sobre"]{ display:none !important; }
 .sobre-card .progress-row b, .deuda-card .progress-row b{ color:var(--text); font-weight:var(--fw-semi); }
-.sobre-card .card-actions, .deuda-card .card-actions{ justify-content:flex-end; margin-top:var(--s2); }
+.sobre-card .card-actions, .deuda-card .card-actions{ justify-content:flex-end; flex-wrap:wrap; margin-top:var(--s2); }
 .sobre-card .card-actions button, .deuda-card .card-actions button{ flex:0 0 auto; min-height:36px !important; padding:6px 18px; border-radius:var(--r-pill); font-size:var(--fs-sm); }
 .sobre-card .card-actions button:not(.primary), .deuda-card .card-actions button:not(.primary){ background:var(--accent-bg); color:var(--accent); border-color:transparent; }
+/* Retirar: siempre a mano, pero más callado que Aportar o Pagar. */
+.sobre-card .card-actions button.retirar:not(.primary), .deuda-card .card-actions button.retirar:not(.primary){ background:none; color:var(--text-2); padding-inline:12px; }
 .sobre-card .faltante-row, .deuda-card .faltante-row{ font-size:var(--fs-xs); }
 .mes-card{ margin-bottom:var(--s2) !important; }
 .mes-val{ font-size:var(--fs-xl); font-weight:var(--fw-semi); letter-spacing:-0.02em; margin-top:2px; }

@@ -95,3 +95,9 @@ Hojas con `role="dialog"`, foco al abrir y vuelta al cerrar, fondo `inert`. Pest
 - **Montos legibles**: bajo cada campo de plata se ve “$12.000” mientras escribís (`.eco-monto`, en ui.js).
 - **Stats**: barras de “En qué se va” con el color de la categoría (rojo solo es error o salida puntual); “A este ritmo gastás en el mes”; “Fijos del mes” sin “$0 de $0” cuando falta información.
 - **Textos cortos**: “✓ listo” (el monto ya está al lado), “venís atrasado, hoy toca más”, “Faltan $X. ¿De dónde salen?”, anular muestra la fecha como “13 dic”. “Limpiar filtros” solo aparece si hay algo filtrado.
+
+## Retirar (dic 22)
+- **Retirar** está en cada tarjeta de sobre y de deuda que tenga plata guardada (gris, más callado que Aportar o Pagar) y en el ⋮ del sobre. En una deuda saca lo juntado para la próxima cuota; las cuotas ya pagadas no se tocan.
+- La hoja avisa el efecto en una línea (“Te van a faltar $X para el 10 ene: unos $Y más por día de trabajo”) y **nunca lo impide**. Vuelve por defecto a la cuenta del último aporte. Después, aviso con Deshacer.
+- Lo retirado hoy es para usar: no sube el “guardar hoy”, el reparto no propone volver a guardarlo y los gastos del día lo consumen primero. Se ve en Disponible como “Retirado de sobres hoy”. Desde el día siguiente, lo que falta se reparte en los días de trabajo que quedan.
+- Probado en `qa/retirar.js`.
