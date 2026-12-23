@@ -2,7 +2,7 @@
 // Así cada vez que se abre la app con internet se cargan los archivos nuevos,
 // sin tener que cambiar el nombre de la caché en cada versión.
 const CACHE = 'sobres-offline';
-const FILES = ['./', './index.html', './design.css', './ui.js', './app.js', './deudas.js', './sobres.js', './cuentas.js', './enlaces.js', './historial.js', './recurrentes.js', './edicion.js', './cloud.js', './cortly-hist.js', './reparto.js', './pulido.js', './hoy.js', './stats.js', './iconos.js', './iconos.json', './vendor/supabase.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon.svg'];
+const FILES = ['./', './index.html', './design.css', './ui.js', './app.js', './deudas.js', './sobres.js', './cuentas.js', './enlaces.js', './historial.js', './recurrentes.js', './edicion.js', './cloud.js', './cortly-hist.js', './reparto.js', './pulido.js', './hoy.js', './stats.js', './saldo.js', './iconos.js', './iconos.json', './vendor/supabase.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon.svg'];
 const TIMEOUT_MS = 1500; // con señal mala en el local, a los 1,5 s se usa la copia guardada (la nueva queda para la próxima)
 
 self.addEventListener('install', e => {

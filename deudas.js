@@ -32,7 +32,7 @@ function podesGastarHoy(){ return Math.max(0, disponibleLibre() - pendienteGuard
 /* ---------- Alta ---------- */
 function abrirNuevaDeuda(){
   const sel = document.getElementById('dd-cuenta');
-  sel.innerHTML = state.cuentas.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('');
+  sel.innerHTML = state.cuentas.map(opcionCuentaHTML).join('');
   const reserva = state.cuentas.find(c => cuentaEsReserva(c.id));
   if (reserva) sel.value = reserva.id;
   ['dd-nombre','dd-acreedor','dd-cuota','dd-total','dd-pagadas','dd-vence'].forEach(id => document.getElementById(id).value = '');

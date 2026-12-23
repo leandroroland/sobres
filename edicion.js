@@ -41,7 +41,7 @@ function abrirEditarDeuda(deudaId){
   editingDeudaId = d.id;
   const s = sobreDeDeuda(d);
   const sel = document.getElementById('dd-cuenta');
-  sel.innerHTML = state.cuentas.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('');
+  sel.innerHTML = state.cuentas.map(opcionCuentaHTML).join('');
   sel.value = (s && s.cuentaId) || d.cuentaId || '';
   const val = (id, v) => { document.getElementById(id).value = v ?? ''; };
   val('dd-nombre', d.nombre); val('dd-acreedor', d.acreedor);

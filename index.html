@@ -592,7 +592,7 @@
     </div>
     <div class="kp-opciones">
       <div><label style="margin-top:0;" for="kp-cuenta">Cuenta</label>
-      <select id="kp-cuenta" onchange="actualizarHintFuente('kp')"></select></div>
+      <span class="kp-cuenta-box"><select id="kp-cuenta" onchange="actualizarHintFuente('kp')"></select><span id="kp-cuenta-nombre" aria-hidden="true"></span></span></div>
       <div><label style="margin-top:0;" for="kp-fuente">Sale de</label>
       <select id="kp-fuente" onchange="actualizarHintFuente('kp')"></select></div>
     </div>
@@ -695,6 +695,7 @@
 <script src="pulido.js"></script>
 <script src="hoy.js"></script>
 <script src="stats.js"></script>
+<script src="saldo.js"></script>
 <script src="iconos.js"></script>
 <script src="ui.js"></script>
 </body>

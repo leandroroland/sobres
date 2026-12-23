@@ -126,7 +126,7 @@ function abrirSheetDeficit(nombre, falta, mensual){
     : '<option value="">No tenés un fondo de respaldo con plata</option>';
   const libres = cuentasIngreso();
   document.getElementById('df-cuenta').innerHTML = libres.length
-    ? libres.map(c => `<option value="${c.id}">${escHtml(c.nombre)} · ${fmt(c.saldo)}</option>`).join('')
+    ? libres.map(opcionCuentaHTML).join('')
     : '<option value="">No hay cuentas de ingreso</option>';
   document.getElementById('df-monto').value = falta;
   document.getElementById('df-pendiente-btn').textContent = deficitPendienteId ? 'Dejarlo pendiente'

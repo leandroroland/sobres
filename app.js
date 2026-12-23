@@ -166,6 +166,8 @@ new MutationObserver(() => {
   const el = document.getElementById('sheet-confirmar');
   if (el && !el.classList.contains('open') && pedirResolver) pedirResponder(false);
 }).observe(document.getElementById('sheet-confirmar'), { attributes: true, attributeFilter: ['class'] });
+// Opción de una cuenta en un selector: siempre con su saldo.
+function opcionCuentaHTML(c){ return `<option value="${c.id}">${escHtml(c.nombre)} · ${fmt(c.saldo)}</option>`; }
 function cuentasIngreso(){ return state.cuentas.filter(c => !cuentaEsReserva(c.id)); }
 
 /* ---------- Fechas / cálculo de mínimo diario ---------- */
@@ -300,7 +302,7 @@ let catCreateMode = 'gasto';
 function fillSheetExtras(id){
   if (id === 'sheet-sobre'){
     const sel = document.getElementById('sb-cuenta');
-    sel.innerHTML = state.cuentas.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('');
+    sel.innerHTML = state.cuentas.map(opcionCuentaHTML).join('');
     if (editingSobreId){
       const s = state.sobres.find(x => x.id === editingSobreId);
       iconSelState['sb-icon-sel'] = s.icon; iconElegido['sb-icon-sel'] = true;
@@ -340,7 +342,7 @@ function fillSheetExtras(id){
   if (id === 'sheet-transferencia'){
     // A una cuenta con sobres no se transfiere: esa plata se suma con "Aportar" a un sobre.
     const dest = state.cuentas.filter(c => c.id !== opcCuentaId && !cuentaTieneSobres(c.id));
-    document.getElementById('tr-destino').innerHTML = dest.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('');
+    document.getElementById('tr-destino').innerHTML = dest.map(opcionCuentaHTML).join('');
     document.getElementById('tr-monto').value = '';
     const origen = state.cuentas.find(c => c.id === opcCuentaId);
     document.getElementById('tr-titulo').textContent = 'Transferir desde ' + (origen ? origen.nombre : '');
@@ -348,7 +350,7 @@ function fillSheetExtras(id){
   if (id === 'sheet-ingreso-cuenta'){
     const opciones = cuentasIngreso();
     document.getElementById('ic-cuenta').innerHTML = opciones.length
-      ? opciones.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('')
+      ? opciones.map(opcionCuentaHTML).join('')
       : '<option value="">No hay cuentas de ingreso</option>';
     if (opcCuentaId) document.getElementById('ic-cuenta').value = opcCuentaId;
     document.getElementById('ic-monto').value = '';
@@ -362,13 +364,13 @@ function fillSheetExtras(id){
   if (id === 'sheet-aportar'){
     const origenes = cuentasIngreso();
     document.getElementById('aportar-origen').innerHTML = origenes.length
-      ? origenes.map(c => `<option value="${c.id}">${escHtml(c.nombre)} · ${fmt(c.saldo)}</option>`).join('')
+      ? origenes.map(opcionCuentaHTML).join('')
       : '<option value="">Sin cuentas de ingreso disponibles</option>';
   }
   if (id === 'sheet-retirar'){
     const opciones = cuentasIngreso();
     document.getElementById('retirar-destino').innerHTML = opciones.length
-      ? opciones.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('')
+      ? opciones.map(opcionCuentaHTML).join('')
       : '<option value="">No hay cuentas de ingreso</option>';
   }
   if (id === 'sheet-gasto'){
@@ -377,7 +379,7 @@ function fillSheetExtras(id){
       state.categorias.map(c => `<option value="${c.id}">${escHtml(c.icon)} ${escHtml(c.nombre)}</option>`).join('');
     const cuentas = cuentasIngreso();
     document.getElementById('gasto-cuenta').innerHTML = cuentas.length
-      ? cuentas.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('')
+      ? cuentas.map(opcionCuentaHTML).join('')
       : '<option value="">No hay cuentas de ingreso</option>';
     document.getElementById('gasto-fecha').value = nowDatetimeLocal();
   }
@@ -639,7 +641,7 @@ function pedirPagarSobre(sobreId){
   // Con faltante o monto aproximado, las hojas propias de esos casos ya preguntan.
   if (falta > 0.005 || (s.estimado && !s.deudaId)) return pagarSobre(sobreId);
   const res = state.cuentas.find(c => c.id === s.cuentaId);
-  confirmar(`Salen ${fmt(Math.max(0, s.guardado))} de ${res ? res.nombre : 'la reserva'}.`, { titulo: `¿Pagar ${s.nombre}?`, ok: 'Sí, pagar' }).then(ok => {
+  confirmar(`Salen ${fmt(Math.max(0, s.guardado))} de ${res ? res.nombre : 'la reserva'}.${res ? ` Quedan ${fmt(res.saldo - Math.max(0, s.guardado))}.` : ''}`, { titulo: `¿Pagar ${s.nombre}?`, ok: 'Sí, pagar' }).then(ok => {
     if (!ok) return;
     const antes = new Set(state.movimientos.map(m => m.id));
     pagarSobre(sobreId);
@@ -760,7 +762,7 @@ function abrirCategoriaKeypad(mode, catId){
   document.getElementById('kp-display').textContent = fmt(0);
   const cuentas = cuentasIngreso();
   document.getElementById('kp-cuenta').innerHTML = cuentas.length
-    ? cuentas.map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('')
+    ? cuentas.map(opcionCuentaHTML).join('')
     : '<option value="">No hay cuentas de ingreso</option>';
   document.getElementById('kp-fecha').value = nowDatetimeLocal();
   document.getElementById('kp-confirm-btn').textContent = mode === 'gasto' ? 'Registrar gasto' : 'Registrar ingreso';
