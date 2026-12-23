@@ -20,6 +20,7 @@ node qa/<script>.js        # OUT=carpeta para las capturas
 | `auditoria.js` | Arreglos de la auditoría: reparto = Guardar hoy + adelanto, pagar con confirmación y Deshacer, hojas propias, un solo teclado, Stats honesto, deuda con ⋮, cuenta con movimientos |
 | `retirar.js` | Retirar de un sobre o de la cuota de una deuda: queda libre, efecto, Deshacer (DARK=1 para oscuro) |
 | `saldo.js` | Saldo de la cuenta o sobre elegido en cada hoja, y que coincida con lo que queda después de anotar (DARK=1 para oscuro) |
+| `iconos.js` | Selector de íconos de categorías: gestos que no cierran la hoja, búsqueda, pestañas, borrador, teclado, sin conexión |
 | `visual.js` | Capturas claro/oscuro y chequeos de accesibilidad |
 
 `lib.js` → `h.click(sel)` usa la copia visible del botón o cambia a la pestaña donde está.

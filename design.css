@@ -1080,3 +1080,26 @@ button.primary.peligro-btn{ background:var(--red); border-color:var(--red); colo
 .kp-cuenta-box select{ width:100%; color:transparent; }
 .kp-cuenta-box option{ color:var(--text); }
 #kp-cuenta-nombre{ position:absolute; inset:0 34px 0 14px; display:flex; align-items:center; pointer-events:none; font-size:var(--fs-sm); white-space:nowrap; overflow:hidden; }
+
+/* ---------- 50. Selector de íconos (categorías) ---------- */
+.cat-nombre-fila{ display:flex; gap:var(--s2); align-items:center; }
+.cat-nombre-fila input{ flex:1; min-width:0; }
+.cat-elegido{ flex:0 0 48px; height:48px; border-radius:var(--r-md); background:var(--accent-bg); display:flex; align-items:center; justify-content:center; font-size:1.625rem; line-height:1; }
+.ic-grupos{ display:flex; gap:2px; margin-top:var(--s2); }
+.ic-grupos[hidden]{ display:none; }
+.ic-grupos button{ flex:1 1 0; min-width:0; height:var(--touch); min-height:var(--touch); padding:0; font-size:1.125rem; background:none; border-color:transparent; border-radius:var(--r-sm); filter:grayscale(1); opacity:.6; }
+.ic-grupos button.sel{ background:var(--surface-2); filter:none; opacity:1; }
+.ic-grilla{
+  position:relative; display:grid; grid-template-columns:repeat(auto-fill, minmax(46px, 1fr)); grid-auto-rows:46px; align-content:start; gap:2px;
+  height:clamp(142px, 30dvh, 238px); margin-top:var(--s2);
+  overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y;
+}
+.ic-grupos[hidden] + .ic-grilla{ height:calc(clamp(142px, 30dvh, 238px) + var(--touch) + var(--s2)); } /* al buscar, la hoja no cambia de alto */
+#cat-eliminar[hidden]{ display:none; }
+.ic-grilla button{ padding:0; min-height:0; height:46px; font-size:1.5rem; line-height:1; background:none; border-color:transparent; border-radius:var(--r-sm); }
+.ic-grilla button.sel{ border-color:var(--accent); background:var(--accent-bg); box-shadow:0 0 0 1px var(--accent) inset; }
+.ic-grilla p{ grid-column:1 / -1; margin:var(--s4) 0; text-align:center; font-size:var(--fs-sm); color:var(--text-3); }
+/* Con el teclado del celular abierto, la hoja queda arriba del teclado */
+#sheet-categoria.con-teclado{ padding-bottom:var(--teclado, 0px); }
+#sheet-categoria.con-teclado .sheet{ max-height:calc(var(--visible, 100dvh) - 12px); }
+#sheet-categoria.con-teclado .ic-grilla{ height:142px; }

@@ -108,3 +108,10 @@ Hojas con `role="dialog"`, foco al abrir y vuelta al cerrar, fondo `inert`. Pest
 - En el teclado el campo es angosto: cerrado muestra solo el nombre y la línea trae todo (“Naranja X: $84.000 · quedan $79.500”). Si el gasto sale de un sobre, muestra el saldo del sobre y cuánto sale de la cuenta si no alcanza.
 - Pagar un sobre o cuota dice cuánto sale y cuánto queda en la reserva.
 - Probado en `qa/saldo.js`.
+
+## Íconos de categorías (dic 23)
+- **Selector** (`iconos.js`): ícono elegido al lado del nombre, buscador en español, pestañas y una grilla que se desliza hacia abajo (nunca de costado: en Android choca con el gesto “atrás”). ⭐ = sugeridos según el nombre y los de siempre.
+- **Biblioteca**: `iconos.json`, unos mil emojis de emojibase (MIT) con palabras de acá (bondi, nafta, birra). Se arma con `tools/iconos.js`. Son emojis y no SVG porque el ícono se guarda como texto, se sincroniza igual y sale también en los `<select>`. Hasta Emoji 13, para que se vean en Android viejos.
+- **Cerrar hojas deslizando**: solo si el gesto arranca claramente hacia abajo y fuera de una lista con scroll propio.
+- **Borrador**: si la hoja de categoría nueva se cierra sin crear, al reabrirla en los 5 minutos siguientes sigue lo cargado.
+- Probado en `qa/iconos.js`.

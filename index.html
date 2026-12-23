@@ -343,9 +343,14 @@
   <div class="sheet" onclick="event.stopPropagation()">
     <h2 id="cat-titulo">Nueva categoría</h2>
     <label for="cat-nombre">Nombre</label>
-    <input id="cat-nombre" placeholder="Ej: Comida, Nafta" oninput="sugerirIcono('cat-nombre','cat-icons','cat-icon-sel')">
-    <label>Ícono</label>
-    <div class="icon-picker icon-picker-fila" id="cat-icons"></div>
+    <div class="cat-nombre-fila">
+      <span class="cat-elegido" id="cat-elegido" aria-hidden="true"></span>
+      <input id="cat-nombre" placeholder="Ej: Comida, Nafta" oninput="sugerirIcono('cat-nombre','cat-icons','cat-icon-sel')">
+    </div>
+    <label for="cat-buscar">Ícono</label>
+    <input id="cat-buscar" type="search" placeholder="Buscar: pan, moto, mate…" autocomplete="off" enterkeyhint="search">
+    <div class="ic-grupos" id="cat-grupos" role="group" aria-label="Grupos de íconos"></div>
+    <div class="ic-grilla" id="cat-icons" role="group" aria-label="Íconos"></div>
     <button class="primary" style="width:100%; margin-top:18px;" onclick="crearCategoria()">Crear categoría</button>
   </div>
 </div>
@@ -691,6 +696,7 @@
 <script src="hoy.js"></script>
 <script src="stats.js"></script>
 <script src="saldo.js"></script>
+<script src="iconos.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

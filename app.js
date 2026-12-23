@@ -42,7 +42,8 @@ function fechaCorta(f){
 // Ícono según el nombre, para no arrancar siempre con la casita.
 const ICONO_POR_PALABRA = [
   [/alquiler|local|casa|expensa/i, '🏠'], [/luz|electric|gas|agua|servicio/i, '💡'], [/internet|wifi|celu|tel[eé]fono|plan/i, '📱'],
-  [/comida|almuerzo|cena|super|mercado|verduler/i, '🍔'], [/caf[eé]|merienda/i, '☕'], [/nafta|combustible|moto|auto|patente|seguro/i, '⛽'],
+  [/s[uú]per|mercado(?! ?pago)/i, '🛒'], [/kiosco|almac[eé]n|despensa/i, '🏪'], [/delivery|pedidos ?ya|rappi/i, '🍕'],
+  [/comida|almuerzo|cena|verduler/i, '🍔'], [/caf[eé]|merienda/i, '☕'], [/nafta|combustible|moto|auto|patente|seguro/i, '⛽'],
   [/cuchilla|navaja|tijera|m[aá]quina|herramienta/i, '✂️'], [/insumo|producto|gel|talco|shampoo|cera/i, '🧴'],
   [/corte|barba|barber/i, '💇'], [/propina/i, '🎁'], [/tarjeta|cuota|deuda|pr[eé]stamo/i, '💳'], [/monotributo|impuesto|afip|arca|ingresos brutos/i, '🧾'],
   [/salud|m[eé]dic|farmacia|remedio/i, '💊'], [/ropa|zapatilla/i, '👕'], [/perro|gato|mascota|veterin/i, '🐾'],
@@ -1322,41 +1323,58 @@ function setupReorder(containerId, itemSelector, idAttr, getArray, onEnterEdit, 
 }
 
 /* ---------- Cerrar sheets con swipe hacia abajo (gesto nativo mobile) ---------- */
+// Solo cierra si el gesto arranca claramente hacia abajo. Deslizar de costado, o dentro de una
+// lista con scroll propio (los íconos), nunca mueve ni cierra la hoja.
+function tieneScrollPropio(el, sheetEl){
+  for (; el && el !== sheetEl; el = el.parentElement){
+    if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true;
+  }
+  return false;
+}
 function attachSwipeToClose(){
   document.querySelectorAll('.sheet-overlay .sheet').forEach(sheetEl => {
-    let startY = null, lastY = 0, lastT = 0, velocity = 0, isDragging = false;
+    // fase: null = sin gesto · 'espera' = todavía no se sabe la dirección · 'arrastre' = baja la hoja
+    let fase = null, startX = 0, startY = 0, lastY = 0, lastT = 0, velocity = 0;
     const reset = () => { sheetEl.style.transition = ''; sheetEl.style.transform = ''; };
+    const volver = () => {
+      sheetEl.style.transition = 'transform 360ms cubic-bezier(0.16, 1, 0.3, 1)';
+      sheetEl.style.transform = '';
+      setTimeout(reset, 380);
+    };
+    const soltar = () => { if (fase === 'arrastre') volver(); fase = null; };
     sheetEl.addEventListener('touchstart', e => {
-      if (sheetEl.scrollTop <= 0){
-        startY = lastY = e.touches[0].clientY; lastT = e.timeStamp; velocity = 0; isDragging = true;
-      }
+      if (e.touches.length > 1){ soltar(); return; }
+      if (sheetEl.scrollTop > 0 || tieneScrollPropio(e.target, sheetEl)){ fase = null; return; }
+      startX = e.touches[0].clientX; startY = lastY = e.touches[0].clientY;
+      lastT = e.timeStamp; velocity = 0; fase = 'espera';
     }, {passive:true});
     sheetEl.addEventListener('touchmove', e => {
-      if (!isDragging || startY === null) return;
+      if (!fase) return;
       const y = e.touches[0].clientY;
-      const dy = y - startY;
+      const dx = e.touches[0].clientX - startX, dy = y - startY;
+      if (fase === 'espera'){
+        if (Math.hypot(dx, dy) < 10) return;
+        if (dy <= Math.abs(dx) * 1.5){ fase = null; return; }
+        fase = 'arrastre';
+      }
       const dt = Math.max(1, e.timeStamp - lastT);
       velocity = (y - lastY) / dt; lastY = y; lastT = e.timeStamp;
-      if (dy > 0){ sheetEl.style.transition = 'none'; sheetEl.style.transform = `translateY(${dy}px)`; }
+      sheetEl.style.transition = 'none';
+      sheetEl.style.transform = `translateY(${Math.max(0, dy)}px)`;
     }, {passive:true});
+    sheetEl.addEventListener('touchcancel', soltar);
     sheetEl.addEventListener('touchend', e => {
-      if (!isDragging) return;
+      if (fase !== 'arrastre'){ fase = null; return; }
       const dy = e.changedTouches[0].clientY - startY;
-      isDragging = false; startY = null;
       // Se cierra si se arrastró lejos o con un gesto rápido hacia abajo.
-      if (dy > 110 || (dy > 30 && velocity > 0.5)){
+      if (dy > 110 || (dy > 50 && velocity > 0.5)){
+        fase = null;
         const overlay = sheetEl.closest('.sheet-overlay');
         sheetEl.style.transition = 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)';
         sheetEl.style.transform = 'translateY(100%)';
         if (overlay) closeSheet(overlay.id);
         setTimeout(reset, 340);
-      } else if (dy > 0){
-        sheetEl.style.transition = 'transform 360ms cubic-bezier(0.16, 1, 0.3, 1)';
-        sheetEl.style.transform = '';
-        setTimeout(reset, 380);
-      } else {
-        reset();
-      }
+      } else soltar();
     });
   });
 }
