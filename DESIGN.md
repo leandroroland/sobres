@@ -101,3 +101,10 @@ Hojas con `role="dialog"`, foco al abrir y vuelta al cerrar, fondo `inert`. Pest
 - La hoja avisa el efecto en una línea (“Te van a faltar $X para el 10 ene: unos $Y más por día de trabajo”) y **nunca lo impide**. Vuelve por defecto a la cuenta del último aporte. Después, aviso con Deshacer.
 - Lo retirado hoy es para usar: no sube el “guardar hoy”, el reparto no propone volver a guardarlo y los gastos del día lo consumen primero. Se ve en Disponible como “Retirado de sobres hoy”. Desde el día siguiente, lo que falta se reparte en los días de trabajo que quedan.
 - Probado en `qa/retirar.js`.
+
+## Íconos de categorías (dic 23)
+- **Selector** (`iconos.js`): ícono elegido al lado del nombre, buscador en español, pestañas y una grilla que se desliza hacia abajo (nunca de costado: en Android choca con el gesto “atrás”). ⭐ = sugeridos según el nombre y los de siempre.
+- **Biblioteca**: `iconos.json`, unos mil emojis de emojibase (MIT) con palabras de acá (bondi, nafta, birra). Se arma con `tools/iconos.js`. Son emojis y no SVG porque el ícono se guarda como texto, se sincroniza igual y sale también en los `<select>`. Hasta Emoji 13, para que se vean en Android viejos.
+- **Cerrar hojas deslizando**: solo si el gesto arranca claramente hacia abajo y fuera de una lista con scroll propio.
+- **Borrador**: si la hoja de categoría nueva se cierra sin crear, al reabrirla en los 5 minutos siguientes sigue lo cargado.
+- Probado en `qa/iconos.js`.
