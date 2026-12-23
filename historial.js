@@ -161,7 +161,7 @@ function abrirEditarMov(movId){
   document.getElementById('em-titulo').textContent = m.tipo === 'gasto' ? 'Editar gasto' : 'Editar ingreso';
   document.getElementById('em-monto').value = m.monto;
   document.getElementById('em-fecha').value = `${m.fecha}T${(m.hora || '12:00').slice(0, 5)}`;
-  document.getElementById('em-cuenta').innerHTML = state.cuentas.filter(c => c.id === m.cuentaId || !cuentaEsReserva(c.id)).map(c => `<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('');
+  document.getElementById('em-cuenta').innerHTML = state.cuentas.filter(c => c.id === m.cuentaId || !cuentaEsReserva(c.id)).map(opcionCuentaHTML).join('');
   document.getElementById('em-cuenta').value = m.cuentaId;
   document.getElementById('em-cat').innerHTML = '<option value="">Sin categoría</option>' +
     cats.map(c => `<option value="${c.id}">${escHtml(c.icon || '')} ${escHtml(c.nombre)}</option>`).join('');

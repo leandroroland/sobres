@@ -101,3 +101,10 @@ Hojas con `role="dialog"`, foco al abrir y vuelta al cerrar, fondo `inert`. Pest
 - La hoja avisa el efecto en una línea (“Te van a faltar $X para el 10 ene: unos $Y más por día de trabajo”) y **nunca lo impide**. Vuelve por defecto a la cuenta del último aporte. Después, aviso con Deshacer.
 - Lo retirado hoy es para usar: no sube el “guardar hoy”, el reparto no propone volver a guardarlo y los gastos del día lo consumen primero. Se ve en Disponible como “Retirado de sobres hoy”. Desde el día siguiente, lo que falta se reparte en los días de trabajo que quedan.
 - Probado en `qa/retirar.js`.
+
+## Saldo a la vista (dic 23)
+- Todo selector de cuenta muestra el saldo en cada opción (`opcionCuentaHTML`): gasto, aportar, retirar, transferir, déficit, sobre, deuda y corregir un movimiento.
+- Debajo, una línea (`.saldo-ver`, en `saldo.js`) dice cómo queda con el monto escrito: “Quedan $X”, o “Faltan $X” en ámbar. Avisa, no bloquea.
+- En el teclado el campo es angosto: cerrado muestra solo el nombre y la línea trae todo (“Naranja X: $84.000 · quedan $79.500”). Si el gasto sale de un sobre, muestra el saldo del sobre y cuánto sale de la cuenta si no alcanza.
+- Pagar un sobre o cuota dice cuánto sale y cuánto queda en la reserva.
+- Probado en `qa/saldo.js`.

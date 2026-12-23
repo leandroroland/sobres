@@ -39,14 +39,9 @@ function actualizarHintFuente(pref){
   const sel = document.getElementById(pref + '-fuente');
   const hint = document.getElementById(pref + '-fuente-hint');
   if (!sel || !hint) return;
-  const v = sel.value;
-  const cuentaSel = document.getElementById(pref === 'kp' ? 'kp-cuenta' : 'gasto-cuenta');
-  const cuenta = state.cuentas.find(c => c.id === cuentaSel.value);
-  if (v === FUENTE_CUOTAS){
+  // De una cuenta o de un sobre, lo que hay y lo que queda lo muestra saldo.js.
+  if (sel.value === FUENTE_CUOTAS){
     hint.textContent = 'No sale plata hoy: se crea la deuda con sus cuotas y cada cuota se guarda en su sobre.';
-  } else if (v){
-    const s = state.sobres.find(x => x.id === v);
-    hint.textContent = s ? `Lo que tenga ${s.nombre} (${fmt(Math.max(0, s.guardado))}) pasa a ${cuenta ? cuenta.nombre : 'la cuenta'} para pagarlo; si el gasto es mayor, el resto sale de tu plata libre.` : '';
   } else hint.textContent = '';
 }
 

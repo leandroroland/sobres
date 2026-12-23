@@ -1070,3 +1070,13 @@ button.primary.peligro-btn{ background:var(--red); border-color:var(--red); colo
 /* ---------- 40. Ronda dic 19 b: montos legibles ---------- */
 .eco-monto{ display:block; min-height:0; margin-top:4px; font-size:var(--fs-xs); color:var(--text-3); font-variant-numeric:tabular-nums; }
 .eco-monto:empty{ display:none; }
+
+/* ---------- 41. Saldo a la vista al elegir cuenta (saldo.js) ---------- */
+.saldo-ver{ margin:6px 0 0; font-size:var(--fs-xs); line-height:1.4; color:var(--text-2); font-variant-numeric:tabular-nums; }
+.saldo-ver.mal{ color:var(--amber); font-weight:var(--fw-medium); }
+.saldo-ver:empty{ display:none; }
+/* En el teclado el campo es angosto: cerrado muestra solo el nombre (un monto cortado confunde); la lista sí trae el saldo. */
+.kp-cuenta-box{ position:relative; display:block; }
+.kp-cuenta-box select{ width:100%; color:transparent; }
+.kp-cuenta-box option{ color:var(--text); }
+#kp-cuenta-nombre{ position:absolute; inset:0 34px 0 14px; display:flex; align-items:center; pointer-events:none; font-size:var(--fs-sm); white-space:nowrap; overflow:hidden; }
